@@ -83,6 +83,7 @@ export async function sitemapPages(ctx: Ctx): Promise<SitemapPage[]> {
     ...(posts.length ? [{ path: '/blog', lastmod: day(posts[0].updated_at), priority: 0.5, langs: 'pair' as const }] : []),
     ...directories.map((path): SitemapPage => ({ path, lastmod: day(now), priority: 0.5, langs: 'every' })),
     { path: '/about', priority: 0.3, langs: 'every' },
+    { path: '/privacy', priority: 0.3, langs: 'every' },
   ];
 }
 

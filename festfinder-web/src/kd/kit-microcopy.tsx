@@ -19,6 +19,7 @@ import * as WEB_COPY from './web/copy';
 import * as DIRECTORY_COPY from './web/directory/copy';
 import * as EVENT_COPY from './web/event/copy';
 import * as LIST_COPY from './web/list/copy';
+import * as PRIVACY_COPY from './web/privacy/copy';
 
 const COLS = 'minmax(160px,1.3fr) minmax(160px,1.3fr) minmax(140px,1fr) minmax(140px,1fr) minmax(140px,1fr)';
 const isPair = (v: unknown): v is { en: string; vi: string } => !!v && typeof v === 'object' && typeof (v as { en?: unknown }).en === 'string' && typeof (v as { vi?: unknown }).vi === 'string';
@@ -26,7 +27,7 @@ const isPair = (v: unknown): v is { en: string; vi: string } => !!v && typeof v 
 /** The dictionaries of the public pages, flattened to their lines. */
 function lines(): { en: string; vi: string; from: string }[] {
   const out = new Map<string, { en: string; vi: string; from: string }>();
-  const mods: [string, Record<string, unknown>][] = [['copy', COMMON_COPY], ['sign-in', SIGN_IN_COPY], ['web', WEB_COPY], ['list', LIST_COPY], ['event', EVENT_COPY], ['artist', ARTIST_COPY], ['directory', DIRECTORY_COPY], ['about', ABOUT_COPY]];
+  const mods: [string, Record<string, unknown>][] = [['copy', COMMON_COPY], ['sign-in', SIGN_IN_COPY], ['web', WEB_COPY], ['list', LIST_COPY], ['event', EVENT_COPY], ['artist', ARTIST_COPY], ['directory', DIRECTORY_COPY], ['about', ABOUT_COPY], ['privacy', PRIVACY_COPY]];
   for (const [from, mod] of mods) {
     for (const dict of Object.values(mod)) {
       if (!dict || typeof dict !== 'object') continue;
