@@ -5,14 +5,15 @@
  * (/go/<event>, files) it is a plain link: a full load, never prefetched.
  */
 import type { Lang } from './copy';
+import NextLink from 'next/link';
 import { isCutOver } from './cutover';
-import { IntentLink, SightLink, type LinkProps } from './link-client';
+import { IntentLink, type LinkProps } from './link-client';
 
 type Props = LinkProps & { prefetch?: 'viewport' };
 
 export function KdLink({ href, scroll, prefetch, ...rest }: Props) {
   if (!isCutOver(href)) return <a href={href} {...rest} />;
-  if (prefetch === 'viewport') return <SightLink href={href} scroll={scroll} {...rest} />;
+  if (prefetch === 'viewport') return <NextLink href={href} scroll={scroll} {...rest} />;
   return <IntentLink href={href} scroll={scroll} {...rest} />;
 }
 
