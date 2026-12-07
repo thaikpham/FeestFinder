@@ -28,7 +28,7 @@ trình duyệt ──► feestfinder.com ──► Worker "feestfinder-web"   (N
 | `VERCEL=1` → proxy ký IP khách | `FF_EDGE=cloudflare` → proxy ký `CF-Connecting-IP`, `CF-IPCountry` |
 | Push `main` tự deploy | GitHub Actions → **Cloudflare** → Run workflow (thủ công, cho đến khi bạn muốn tự động) |
 
-Không đổi: Supabase (database, Storage qua S3), pg_cron gọi `https://feestfinder.com/internal/jobs` mỗi phút, toàn bộ code API.
+Không đổi: Supabase (database, Storage qua S3), pg_cron gọi mỗi phút, từ 2026-12-07 thẳng tới `https://api.feestfinder.com/internal/jobs` (DNS cũ còn trong cache của Supabase đưa `feestfinder.com` về Vercel), toàn bộ code API.
 
 ## Cần chuẩn bị
 

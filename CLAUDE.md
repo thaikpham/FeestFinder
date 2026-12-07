@@ -95,7 +95,7 @@ Outside development, the `/ui` URLs in CSS carry `?v=<content hash>`:
 - Map tiles: R2 bucket `feestfinder-tiles`, served from `https://tiles.feestfinder.com`, keys `tiles/<planet build>/feestfinder-cities.pmtiles` and `feestfinder-world.pmtiles`. Upload with `npx wrangler r2 object put feestfinder-tiles/tiles/<build>/<file> --file <path> --remote`; the bucket's CORS allows `https://feestfinder.com` and `http://localhost:3000`. After a new build, point `MAP_OVERVIEW_URL` and `MAP_TILES_URL` at the new folder (API secrets and GitHub variables) and redeploy both.
 - Work happens on a branch and reaches `main` by merge. CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests. The GitHub repository is `kitsbui/FeestFinder`.
 - There are no per-branch preview deployments on Cloudflare yet (`docs/CLOUDFLARE.md`).
-- pg_cron calls `POST https://feestfinder.com/internal/jobs` every minute; the web Worker's proxy forwards it with its `Authorization`.
+- pg_cron calls `POST https://api.feestfinder.com/internal/jobs` every minute, straight to the API Worker (since 2026-12-07: resolvers that still held the domain's old records sent `feestfinder.com` to Vercel); `routes/internal.ts` checks only its `Authorization`.
 - There is no way back to the API's old screens: they were removed on 2026-10-09. To undo a bad release, roll the Worker back to an earlier version: `npx wrangler rollback` in its folder, or Deployments in the Cloudflare dashboard.
 
 ## Checking a change
