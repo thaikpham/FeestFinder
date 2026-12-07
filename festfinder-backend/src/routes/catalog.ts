@@ -26,6 +26,7 @@ import { badgesOf } from '../services/badges.ts';
 import { momentsOf } from './moments.ts';
 import { organizerCounts } from '../services/follows.ts';
 import { FESTIVAL_BRANDS } from '../lib/festivals.ts';
+import { currentEventSlug, queryPart } from '../services/event-slug.ts';
 
 const PRICE_BANDS = ['free', 'under', 'over'] as const;
 const BBOX = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/;
@@ -291,9 +292,14 @@ export default async function catalogRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get<{ Params: { idOrSlug: string } }>('/events/:idOrSlug', async (req) => {
+  app.get<{ Params: { idOrSlug: string } }>('/events/:idOrSlug', async (req, reply) => {
     const now = ctx.clock.now();
     const ev = await findEvent(ctx, req.params.idOrSlug);
+    // The address a listing had before its title was set (event_slug_history) moves on, query and all.
+    if (!ev) {
+      const current = await currentEventSlug(ctx.db, req.params.idOrSlug);
+      if (current) return reply.code(301).header('location', `/events/${encodeURIComponent(current)}${queryPart(req.url)}`).send();
+    }
     const visible = ev && ev.status === 'live' && !ev.held_for_reports;
     if (!ev || (!visible && !(await canPreview(ctx, req, ev.organizer_id, ev.submitted_by)))) throw notFound(L('Event not found', 'Không tìm thấy sự kiện'));
     const userId = req.session?.user?.id ?? null;

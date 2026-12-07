@@ -3,8 +3,7 @@ import { z } from 'zod';
 import { json, many, one } from '../../db/index.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { BADGES, GENRES, L, REJECT_REASONS, REPORT_CATEGORY, REPORT_CODES, type Localized } from '../../lib/i18n.ts';
-import { formatVnPhone, searchNormalize, slugify } from '../../lib/contact.ts';
-import { randomCode } from '../../lib/crypto.ts';
+import { formatVnPhone, searchNormalize } from '../../lib/contact.ts';
 import { toCsv } from '../../lib/csv.ts';
 import { addDays, atVn, monthEnd, vnDate, weekendRange } from '../../lib/time.ts';
 import { bool, csv, dateStr, limit, parse, uuid } from '../../lib/validate.ts';
@@ -23,6 +22,7 @@ import {
 } from '../organizer/events.ts';
 
 import { STATUSES, GENRE_LABEL, ORG_TYPES, AREA_GROUPS, ENTRY_MODES, AGES, SIGNUP, ARTS, minutesSince, actorOf, diffRows, missingForPublish, publishByTeam } from './ops-shared.ts';
+import { freshEventSlug, settleEventSlug } from '../../services/event-slug.ts';
 /*
  * The team's operations (the Console's catalogue screens; once /ops): what the FeestFinder team needs beyond moderation — the whole catalogue with filters, listings created or fixed by the team, venues,
  * organiser onboarding, accounts and orders — plus the option lists every form draws from,
@@ -297,7 +297,7 @@ export default async function adminOpsRoutes(app: FastifyInstance) {
       const title = body.title?.trim() || 'Untitled event';
       const ev = await one<any>(q,
         `insert into events (slug, organizer_id, title, status, art, featured, badge) values ($1,$2,$3,'draft',$4,$5,$6) returning id`,
-        [`${slugify(title) || 'event'}-${randomCode(4).toLowerCase()}`, org.id, title, org.art ?? ARTS[0], body.featured ?? false, body.badge ?? null]);
+        [await freshEventSlug(q, title), org.id, title, org.art ?? ARTS[0], body.featured ?? false, body.badge ?? null]);
       await applyDraft(q, ev.id, body);
       await appendAudit(q, {
         at: now, ...actorOf(s), action: 'listing.created_by_team', targetType: 'event', targetId: ev.id, targetLabel: title,
@@ -400,6 +400,7 @@ export default async function adminOpsRoutes(app: FastifyInstance) {
         await tell(L('Event marked cancelled', 'Sự kiện được đánh dấu huỷ'), L(`${ev.title} now shows as cancelled.`, `${ev.title} đang hiển thị là đã huỷ.`));
         return L('Marked cancelled', 'Đã đánh dấu huỷ');
       }
+      await settleEventSlug(q, id);
       await q.query(`update events set status = 'live', genre = coalesce(genre, 'EDM'), decided_at = $2, published_at = coalesce(published_at, $2) where id = $1`, [id, now]);
       await appendAudit(q, { at: now, ...actorOf(s), action: 'listing.restored', targetType: 'event', targetId: id, targetLabel: ev.title, diff: [{ f: 'status', a: ev.status, b: 'live' }] });
       return L('Restored and live again', 'Đã khôi phục, tin đang chạy lại');

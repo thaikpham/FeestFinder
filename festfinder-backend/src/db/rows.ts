@@ -581,6 +581,11 @@ export interface Rows {
     channel: string;
     created_at: Date;
   };
+  event_slug_history: {
+    slug: string;
+    event_id: string;
+    created_at: Date;
+  };
   event_sources: {
     id: string;
     event_id: string;

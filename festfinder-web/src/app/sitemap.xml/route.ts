@@ -5,7 +5,7 @@
  *
  * A route handler rendered on request, not a metadata `sitemap.ts`: Vercel served that one as a
  * file fixed at build time, so new pages waited for the next deploy and a build that ran before
- * the API knew a route kept a short list until then (2026-10-21). Vercel's CDN keeps each answer
+ * the API knew a route kept a short list until then (2026-10-21). The edge keeps each answer
  * 15 minutes; when the API cannot answer, a 503 tells crawlers to come back rather than giving
  * them a shorter list.
  */
@@ -31,7 +31,18 @@ function urls(p: Page): string[] {
   return langs.map((l) => url(at(vi, l), l === 'vi' ? p.priority : Math.round(p.priority * (l === 'en' ? 8 : 6)) / 10, links));
 }
 
+/**
+ * On Cloudflare (FF_EDGE) a Worker's answer never reaches the CDN cache by itself: the Workers
+ * Cache API keeps it 15 minutes instead (the key is this address, the copy says s-maxage=900).
+ */
+const edgeCache = (): Cache | null =>
+  process.env.FF_EDGE === 'cloudflare' ? ((globalThis as { caches?: { default?: Cache } }).caches?.default ?? null) : null;
+const KEY = `${SITE_URL}/sitemap.xml`;
+
 export async function GET(): Promise<Response> {
+  const cache = edgeCache();
+  const hit = await cache?.match(KEY).catch(() => undefined);
+  if (hit) return new Response(hit.body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' } });
   let pages: Page[] | null = null;
   try {
     pages = (await api<{ pages: Page[] }>('/seo/sitemap', { revalidate: 0 }))?.pages ?? null;
@@ -45,6 +56,7 @@ export async function GET(): Promise<Response> {
   const body = pages.flatMap(urls).slice(0, 50_000);
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
     + body.join('\n') + '\n</urlset>\n';
+  await cache?.put(KEY, new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, s-maxage=900' } })).catch(() => undefined);
   return new Response(xml, {
     headers: {
       'content-type': 'application/xml; charset=utf-8',

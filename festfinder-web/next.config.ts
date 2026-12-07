@@ -56,6 +56,8 @@ const SECURITY_HEADERS = [
  */
 const ONLY_CITY = LIST_KEYS.map((key) => ({ type: 'query' as const, key }));
 const CITY = { type: 'query' as const, key: 'city', value: '(?<city>[a-z0-9-]+)' };
+/* The artist directory's filters in an address (kd/web/directory/model.ts addressOf): /a with one of them is /a-search, rendered on request. */
+const DIRECTORY_FILTERS = ['q', 'role', 'style', 'city', 'booking', 'upcoming'].map((key) => ({ type: 'query' as const, key }));
 
 const config: NextConfig = {
   // festfinder-backend's Lighthouse runner (tools/lighthouse, --serve) builds into .next-lh, beside the screen checks' .next.
@@ -106,6 +108,8 @@ const config: NextConfig = {
         { source: '/c/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/c/:slug/:lang' },
         { source: '/a/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/:slug/en' },
         { source: '/a/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:slug/:lang' },
+        // The filtered directory is /a-search (rendered on request); the signed-out /a stays one cached page per language.
+        ...DIRECTORY_FILTERS.map((has) => ({ source: '/a', has: [has], destination: '/a-search' })),
         { source: '/a', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/en' },
         { source: '/a', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:lang' },
         // The blog's frame speaks Vietnamese and English; Thai, Japanese and Indonesian read the English one. A post keeps the language it was written in.
@@ -152,6 +156,8 @@ const config: NextConfig = {
       { source: '/o/:slug/en', destination: '/o/:slug?lang=en', permanent: true },
       { source: '/c/:slug/en', destination: '/c/:slug?lang=en', permanent: true },
       { source: '/a/en', destination: '/a?lang=en', permanent: true },
+      // The filtered directory's own address leads back to /a (its query passes through).
+      { source: '/a-search', destination: '/a', permanent: false },
       // Projects went (owner, 2026-11-30): their addresses lead home, in the reader's language (the query passes through).
       { source: '/p/en', destination: '/?lang=en', permanent: true },
       { source: '/p/:slug/en', destination: '/?lang=en', permanent: true },
