@@ -23,9 +23,9 @@ export const CUTOVER: readonly RegExp[] = [
   /^\/blog\/(?!(en|new|mine)(\/|$))[^/]+(\/(en|edit))?$/,
   // Public collections, both languages.
   /^\/c\/[^/]+(\/en)?$/,
-  // Saved events and collections, the about and advertising pages, one explore stat.
+  // Saved events and collections, the about, advertising and privacy pages, one explore stat.
   /^\/saved$/,
-  /^\/(about|advertise)$/,
+  /^\/(about|advertise|privacy)$/,
   /^\/stats\/[^/]+$/,
   // The app: every screen of it.
   /^\/app(\/.*)?$/,
