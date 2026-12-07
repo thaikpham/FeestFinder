@@ -40,6 +40,7 @@ export const WEB = {
   footerNav: { en: 'Footer', vi: 'Chân trang' },
   forOrganisers: { en: 'For organisers', vi: 'Cho nhà tổ chức' },
   about: { en: 'About', vi: 'Về FeestFinder' },
+  privacy: { en: 'Privacy', vi: 'Quyền riêng tư' },
   advertise: { en: 'Advertise', vi: 'Quảng cáo' },
   promoteEvent: { en: 'Promote this event', vi: 'Quảng bá sự kiện này' },
   feedback: { en: 'Feedback', vi: 'Góp ý' },
