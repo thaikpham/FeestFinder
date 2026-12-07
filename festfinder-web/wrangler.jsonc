@@ -24,9 +24,9 @@
     "SITE_URL": "https://feestfinder.com"
     // Secret, set with `npx wrangler secret put WEB_PROXY_SECRET`: the same value as the API's.
   },
-  // Once feestfinder.com's zone is on Cloudflare, uncomment to serve the site there. www is not
-  // served: a Redirect Rule sends it to feestfinder.com (docs/CLOUDFLARE.md, step 6).
-  // "routes": [{ "pattern": "feestfinder.com", "custom_domain": true }],
+  // feestfinder.com's zone is on Cloudflare (2026-12-07). www is not served: a Redirect Rule
+  // sends it to feestfinder.com (docs/CLOUDFLARE.md, step 6).
+  "routes": [{ "pattern": "feestfinder.com", "custom_domain": true }],
   "services": [
     // OpenNext calls itself to render a page again in the background; the name must be this worker's.
     { "binding": "WORKER_SELF_REFERENCE", "service": "feestfinder-web" }

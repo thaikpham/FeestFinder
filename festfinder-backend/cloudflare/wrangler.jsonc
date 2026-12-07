@@ -35,7 +35,7 @@
     // pg_cron calls /internal/jobs every minute; the containers run no timers of their own.
     "JOBS_ENABLED": "false",
     "RELEASE": "cloudflare"
-  }
-  // Once feestfinder.com's zone is on Cloudflare, uncomment (the cache in src/worker.ts needs a custom domain):
-  // , "routes": [{ "pattern": "api.feestfinder.com", "custom_domain": true }]
+  },
+  // feestfinder.com's zone is on Cloudflare (2026-12-07); the cache in src/worker.ts needs a custom domain.
+  "routes": [{ "pattern": "api.feestfinder.com", "custom_domain": true }]
 }
