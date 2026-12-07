@@ -2,6 +2,8 @@
 
 How each phase of [the implementation plan](FEESTFINDER_IMPLEMENTATION_PLAN.md) is progressing. Update this page in the same change as the work.
 
+**2026-12-07 (owner):** production moved from Vercel to Cloudflare. The site is the Worker `feestfinder-web` (feestfinder.com) and the API the Worker `feestfinder-api` with its Container (api.feestfinder.com); the GitHub workflow "Cloudflare" deploys by hand, a push to `main` does not; the map tiles are on R2 (tiles.feestfinder.com); the Vercel projects are paused. The steps are in `CLOUDFLARE.md`; `CLAUDE.md` and the ship and add-city skills say how to deploy now.
+
 **2026-12-07:** CI's second shard failed on `main` since the Cloudflare commits with the home page's TBT-lite at 105–133 ms over its 100 ms budget. Not the code: `8c79b12` and the merge `02a7e21` share one tree and measured 68 ms, then 114–126 ms, on different runners, every public page rising together; locally Next 16.3.6 and 16.4.6 measure within 3 ms (66–70 against 69–74). The counted long task is Next's boot (V8 compiling react-dom and the router's modules); the hydration render is time-sliced. `perf.spec.ts` now times the runner first and throttles a slower one less (between 2.5× and 4×; `docs/RELIABILITY.md`, Pull requests). Seen on the way: the first Intl object a page builds costs about 30 ms at 4× CPU, and the home page pays it in its render (`money()`, `monogram()`); TBT does not count it, as the render yields.
 
 **2026-11-11 (persona review):** an organiser can write a dress code (one line, 120 characters at most) in the Studio wizard beside the age; the event page shows it under the age. Migration 070 adds `events.dress_code`.

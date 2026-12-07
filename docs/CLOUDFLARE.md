@@ -1,6 +1,6 @@
 # Chuyển FeestFinder từ Vercel sang Cloudflare
 
-Trạng thái: **đã chuẩn bị code, chưa deploy.** Vercel vẫn đang chạy production cho đến khi làm xong bước 6.
+Trạng thái: **đang chạy production trên Cloudflare từ 2026-12-07.** Hai project Vercel đã tạm dừng và không phục vụ gì nữa.
 
 ## Kiến trúc mới
 
@@ -28,7 +28,7 @@ trình duyệt ──► feestfinder.com ──► Worker "feestfinder-web"   (N
 | `VERCEL=1` → proxy ký IP khách | `FF_EDGE=cloudflare` → proxy ký `CF-Connecting-IP`, `CF-IPCountry` |
 | Push `main` tự deploy | GitHub Actions → **Cloudflare** → Run workflow (thủ công, cho đến khi bạn muốn tự động) |
 
-Không đổi: Supabase (database, Storage qua S3), pg_cron gọi `https://feestfinder.com/internal/jobs` mỗi phút, toàn bộ code API.
+Không đổi: Supabase (database, Storage qua S3), pg_cron gọi mỗi phút, từ 2026-12-07 thẳng tới `https://api.feestfinder.com/internal/jobs` (DNS cũ còn trong cache của Supabase đưa `feestfinder.com` về Vercel), toàn bộ code API.
 
 ## Cần chuẩn bị
 
@@ -128,6 +128,8 @@ $env:FF_API_ORIGIN="https://api.feestfinder.com"; $env:SITE_URL="https://feestfi
 
 ## 6. Chuyển hẳn (cutover)
 
+Trạng thái: **đã làm ngày 2026-12-07** (bước 1–4). Đường lui hiện tại là rollback Worker, không phải Vercel; đoạn "Quay lại Vercel" dưới đây là phương án cũ khi Vercel còn chạy.
+
 1. Xoá các bản ghi DNS `feestfinder.com` và `www` đang trỏ về Vercel (custom domain của Worker tự tạo bản ghi cho `feestfinder.com`).
 2. Bỏ comment `routes` trong `festfinder-web/wrangler.jsonc`, deploy lại site.
 3. Kiểm tra ngay:
@@ -141,15 +143,16 @@ $env:FF_API_ORIGIN="https://api.feestfinder.com"; $env:SITE_URL="https://feestfi
 
 ## 7. Dọn dẹp (sau vài tuần ổn định)
 
-- Tắt Git integration của hai project Vercel (không xoá ngay).
-- Cân nhắc cho workflow **Cloudflare** tự deploy khi push `main`.
-- Cập nhật `CLAUDE.md` (mục Deploying, Caching) và skill `feestfinder-ship`.
+- Tắt Git integration của hai project Vercel (không xoá ngay). **Chưa làm.**
+- Cân nhắc cho workflow **Cloudflare** tự deploy khi push `main`. **Quyết định: không.** Deploy bằng tay từ workflow Cloudflare (Run workflow, `deploy` = `both`, `api` hoặc `web`).
+- Cập nhật `CLAUDE.md` (mục Deploying, Caching) và skill `feestfinder-ship`. **Đã làm ngày 2026-12-07** (skill `feestfinder-add-city` cũng).
 
 ## Những điểm cần biết
 
 - **Node.js middleware (`src/proxy.ts`) trên OpenNext Cloudflare đang ở mức "experimental".** Đã chạy thử đủ các luồng chính ở máy (trang, chuyển hướng ngôn ngữ, proxy API, đăng nhập, revalidate). Next được ghim `~16.4.6`: Next 16.5 hiện lỗi với OpenNext 1.20 (`functions-config-manifest.json`); chỉ nâng khi OpenNext hỗ trợ.
 - **Bản preview theo nhánh** như Vercel chưa có. Có thể làm sau bằng `wrangler versions upload` hoặc một môi trường `staging` trong wrangler.
 - **Container khởi động lạnh** vài giây sau khi ngủ (`sleepAfter = 15m`). pg_cron gọi mỗi phút nên thực tế container luôn thức. `API_INSTANCES` (mặc định 2) chia tải; giới hạn tần suất (rate limit) tính riêng từng container.
+- **Biến môi trường và secret đến container lúc nó khởi động:** deploy hoặc `wrangler secret put` đổi tên instance (theo phiên bản Worker và băm các biến, secret), nên yêu cầu sau đó chạy trên container có env mới; container cũ không còn nhận yêu cầu và tắt sau 15 phút không có yêu cầu.
 - **Vị trí:** container được gợi ý chạy ở châu Á–Thái Bình Dương (`API_LOCATION=apac`), gần Supabase Tokyo; site dùng Smart Placement.
 - **Chi phí:** Workers Paid $5/tháng + Containers tính theo thời gian chạy (instance `standard-1`: 1/2 vCPU, 4 GiB) + R2/D1 (gần như miễn phí ở quy mô này). Xem bảng giá Cloudflare trước khi chuyển.
 - Chạy thử site trên Workers ở máy: chạy API (`bash scripts/preview.sh` hoặc `npm run dev` trong `festfinder-backend`), chép `festfinder-web/.dev.vars.example` thành `.dev.vars`, rồi `npm run cf:preview` trong `festfinder-web`.

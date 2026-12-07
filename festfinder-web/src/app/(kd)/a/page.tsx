@@ -1,12 +1,11 @@
-import { directoryMetadata } from '@/components/seo-meta';
-import { directoryRoute } from '@/kd/web/directory/page';
+import { directoryMetadataRoute, directoryRoute } from '@/kd/web/directory/page';
 
-// No dynamic segment, so Next would render it at build time, when the API may not be there:
-// rendered on request instead (the API caches the list for five minutes).
-export const dynamic = 'force-dynamic';
+// The signed-out artist directory: built ahead of time and refreshed each minute (loadDir's 60 s fetch is the shortest) (ISR). Its filters in
+// the address are /a-search (next.config.ts), rendered on request.
+export const revalidate = 60;
 
-// The artist directory: every artist, next show first, or the ones its query's filters name.
+// The artist directory: every artist, next show first.
 
 const scope = () => ({});
-export const generateMetadata = directoryMetadata(() => 'all', 'vi');
-export default directoryRoute(scope, 'vi', { query: true });
+export const generateMetadata = directoryMetadataRoute(() => 'all', 'vi');
+export default directoryRoute(scope, 'vi');
