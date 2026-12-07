@@ -29,7 +29,9 @@ import { statusTone } from './head';
 import { Block, Page } from './parts';
 import { useStudio } from './root';
 import { Appeal, Lineup, Upload, VenueField } from './fields';
-import { cityAtPoint, type City, type Venue } from './wizard-model';
+import { type City, type Venue } from './wizard-model';
+import { AddressSearch, CityPicker, type GeoCity, type GeoPlace, takesName, withCity } from '../ui/place-search';
+import type { PinPick } from './pin-map';
 import dynamic from 'next/dynamic';
 
 /** The venue's pin on a map (Studio), loaded only when the map is near the screen. */
@@ -120,6 +122,8 @@ export function EventEditor({ id }: { id: string }) {
   const [f, setF] = useState<Form | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [cities, setCities] = useState<City[]>([]);
+  /** The name the last place pick filled the venue with: a name typed over it is kept. */
+  const picked = useRef<string | null>(null);
   const [save, setSave] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; at?: string; error?: string }>({ state: 'idle' });
   const [busy, setBusy] = useState(false);
   const base = useRef('');
@@ -226,6 +230,27 @@ export function EventEditor({ id }: { id: string }) {
   if (!d || !f) return <Page><div className="kd-skel h-80" aria-hidden="true" /></Page>;
 
   const set = (p: Partial<Form>) => setF((x) => (x ? { ...x, ...p } : x));
+  /** A place from the search: its address, pin, area and city fill the form; its name fills the venue only where it fits. */
+  const onPlace = (p: GeoPlace) => {
+    const takes = takesName(p, f.venueName, picked.current);
+    if (takes) picked.current = p.name;
+    const c = p.city;
+    if (c) setCities((cs) => withCity(cs, c));
+    // A venue's own address and pin win on the server, so a picked address makes this a venue of its own.
+    set({ venueId: null, ...(takes ? { venueName: p.name ?? '' } : {}), address: p.address, area: p.area ?? '', lat: p.lat, lng: p.lng, ...(c ? { city: c.slug } : {}) });
+  };
+  /** A pin moved on the map: its point is kept at once, its address, area and city come when /geo/reverse answers. The venue's name is never touched. */
+  const onPin = (p: PinPick) => {
+    const pl = p.place;
+    const c = pl?.city ?? null;
+    if (c) setCities((cs) => withCity(cs, c));
+    set({ venueId: null, lat: p.lat, lng: p.lng, ...(pl ? { address: pl.address, area: pl.area ?? '', ...(c ? { city: c.slug } : {}) } : {}) });
+  };
+  /** A city: a pin in another city is dropped, and the map centres on the new one. */
+  const pickCity = (c: GeoCity) => {
+    setCities((cs) => withCity(cs, c));
+    if (c.slug !== f.city) set({ city: c.slug, lat: null, lng: null });
+  };
   const missing = missingOf(f);
   const live = d.status === 'live';
   const tag = (sec: string) => (live && REVIEWED_SECTIONS.has(sec) ? <Status tone="warn">{T.reReview}</Status> : undefined);
@@ -346,13 +371,12 @@ export function EventEditor({ id }: { id: string }) {
           </Block>
 
           <Block title={T.sWhere} aside={tag('where')}>
+            <div className={grid}>
+              {field('edCity', T.fCity, <CityPicker lang={lang} id="edCity" placeholder={T.fCityPh} cities={cities} value={f.city} onPick={pickCity} />)}
+              {field('edSearch', T.fSearch, <AddressSearch lang={lang} id="edSearch" placeholder={T.fSearchPh} near={city?.center} onPlace={onPlace} />)}
+            </div>
             <VenueField lang={lang} venues={venues} recent={recent} value={{ id: f.venueId, name: f.venueName }} onChange={(v) => set({ venueId: v.id, venueName: v.name, ...(v.id ? { city: v.city ?? f.city, address: v.address ?? '', lat: v.lat ?? null, lng: v.lng ?? null } : {}) })} />
             <div className={grid}>
-              {field('edCity', T.fCity, (
-                <Select id="edCity" value={f.city} onChange={(e) => set({ city: e.target.value, ...(f.lat !== null && f.lng !== null && cityAtPoint(cities, f.lat, f.lng)?.slug !== e.target.value ? { lat: null, lng: null } : {}) })}>
-                  {(opts?.cities ?? []).map((c) => <option key={c.value} value={c.value}>{tx(c.label, lang)}</option>)}
-                </Select>
-              ))}
               {!f.venueId ? field('edArea', T.fArea, (
                 <>
                   <Input id="edArea" list="edAreas" maxLength={60} value={f.area} onChange={(e) => set({ area: e.target.value })} />
@@ -363,7 +387,7 @@ export function EventEditor({ id }: { id: string }) {
               {field('edEntryNote', T.fEntryNote, <Input id="edEntryNote" maxLength={200} placeholder={T.fEntryNotePh} value={f.entryNote} onChange={(e) => set({ entryNote: e.target.value })} />)}
             </div>
             <span className="kd-flabel">{T.fPin}</span>
-            <PinMap lang={lang} cities={cities} city={city} pin={f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null} onPick={(p) => set({ lat: p.lat, lng: p.lng, city: p.city })} />
+            <PinMap lang={lang} city={city} pin={f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null} onPick={onPin} />
           </Block>
 
           <Block title={T.sTickets} aside={tag('tickets')}>

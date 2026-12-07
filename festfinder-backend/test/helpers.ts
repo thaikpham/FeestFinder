@@ -18,6 +18,7 @@ import { DisabledDigester, type NewsDigester } from '../src/services/news.ts';
 import type { ChartFetch } from '../src/services/charts.ts';
 import { MockOAuth } from '../src/services/oauth.ts';
 import { DisabledPrefill, type PrefillGenerator } from '../src/services/prefill.ts';
+import { googleGeo, type GeoClient } from '../src/services/geo.ts';
 import type { PageFetcher } from '../src/services/fetchpage.ts';
 import type { IngestIO } from '../src/services/ingest/types.ts';
 import { fakeGraph, type GraphFetcher } from '../src/services/meta.ts';
@@ -49,7 +50,7 @@ async function freshDatabaseUrl(): Promise<string | null> {
  * A test API on a fresh database. With `seed: false` the database has the migrations only,
  * the way production starts; otherwise it holds the demo data from fixtures/seed.ts.
  */
-export async function setup(opts: { now?: string; guide?: GuideGenerator; translator?: Translator; digester?: NewsDigester; chartFetch?: ChartFetch; prefill?: PrefillGenerator; fetchPage?: PageFetcher; fetchImage?: ImageFetcher; fetchImageFull?: ImageFetcher; oembed?: OembedFetcher; checkLink?: Ctx['checkLink']; ingestIO?: () => IngestIO; fetchGraph?: GraphFetcher; analytics?: Analytics; errors?: ErrorReporter; config?: Partial<Config>; seed?: boolean } = {}) {
+export async function setup(opts: { now?: string; guide?: GuideGenerator; translator?: Translator; digester?: NewsDigester; chartFetch?: ChartFetch; prefill?: PrefillGenerator; fetchPage?: PageFetcher; fetchImage?: ImageFetcher; fetchImageFull?: ImageFetcher; oembed?: OembedFetcher; checkLink?: Ctx['checkLink']; geo?: GeoClient; ingestIO?: () => IngestIO; fetchGraph?: GraphFetcher; analytics?: Analytics; errors?: ErrorReporter; config?: Partial<Config>; seed?: boolean } = {}) {
   const clock = fixedClock(opts.now ?? PROTOTYPE_NOW);
   const config = loadConfig({
     env: 'test', databaseUrl: await freshDatabaseUrl(), pgliteDir: 'memory://', jobsEnabled: false, exposeDevCodes: true, linkChecksEnabled: false,
@@ -82,6 +83,8 @@ export async function setup(opts: { now?: string; guide?: GuideGenerator; transl
     captions: null,
     oauth: { google: new MockOAuth('google'), fb: new MockOAuth('fb'), ig: new MockOAuth('ig'), tiktok: new MockOAuth('tiktok') },
     checkLink: opts.checkLink ?? (async () => 'ok'),
+    // No Google key in the tests unless a test brings its own client over a fake fetch.
+    geo: opts.geo ?? googleGeo({ key: null, dailyCap: 5000 }),
     // The tests never reach the internet: without fixtures, ingestion has nothing to read.
     ingestIO: opts.ingestIO ?? (() => ({ now: clock.now(), secrets: {}, fetchPage: async () => { throw new Error('no network in tests'); }, fetchText: async () => { throw new Error('no network in tests'); } })),
     chartFetch: opts.chartFetch ?? { token: async () => { throw new Error('no network in tests'); }, get: async () => { throw new Error('no network in tests'); } },

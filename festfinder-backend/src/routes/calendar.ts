@@ -39,13 +39,12 @@ export default async function calendarRoutes(app: FastifyInstance) {
       }
     }
 
-    // Query: reuse the public events logic (status = 'live', not held_for_reports, upcoming, launched cities)
+    // Query: reuse the public events logic (status = 'live', not held_for_reports, upcoming, any city)
     const sql = new SqlParams();
     const where = [
       `e.status = 'live'`,
       'not e.held_for_reports',
       `(e.ends_at is null or e.ends_at >= ${sql.p(now)})`,
-      `(e.city = any(${sql.p(launchedCities().map((c) => c.slug))}::text[]) or e.festival is not null)`,
     ];
 
     if (f.city) {

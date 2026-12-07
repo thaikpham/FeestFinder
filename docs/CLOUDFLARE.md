@@ -88,7 +88,7 @@ npx wrangler secret bulk ..\.env.cloudflare
 Remove-Item ..\.env.cloudflare
 ```
 
-Bắt buộc phải có: `DATABASE_URL` (Supabase production, Transaction pooler), `TICKET_SIGNING_SECRET`, `WEB_PROXY_SECRET`, `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `S3_*` (Supabase Storage — ổ đĩa của container mất khi container ngủ), `CRON_SECRET` nếu đã đặt trên Vercel. Các khoá còn lại (SMTP, VAPID, PostHog, Sentry, Anthropic, Zalo, SMS, MAP_*…) giống trên Vercel.
+Bắt buộc phải có: `DATABASE_URL` (Supabase production, Transaction pooler), `TICKET_SIGNING_SECRET`, `WEB_PROXY_SECRET`, `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `S3_*` (Supabase Storage — ổ đĩa của container mất khi container ngủ), `CRON_SECRET` nếu đã đặt trên Vercel. Các khoá còn lại (SMTP, VAPID, PostHog, Sentry, Anthropic, Zalo, SMS, MAP_*…) giống trên Vercel. `GOOGLE_MAPS_API_KEY` là khoá mới, chưa có trên Vercel (Places và Geocoding, `services/geo.ts`): đặt bằng `npx wrangler secret put GOOGLE_MAPS_API_KEY`; thiếu khoá thì tìm địa điểm trả 503.
 
 ### Site (`feestfinder-web`)
 

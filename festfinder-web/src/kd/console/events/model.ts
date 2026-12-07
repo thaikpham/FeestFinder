@@ -23,7 +23,7 @@ export interface EventDetail {
   id: string; slug: string; status: Status; statusLabel: Pair; title: string; genre: string | null; description: Pair | null;
   city: string; currency: string; styles: string[]; eventType: string | null; logoUrl: string | null; coverUrl: string | null;
   startsOn: string | null; endsOn: string | null; startTime: string | null; endTime: string | null;
-  venue: { id: string | null; name: string | null; address: string | null; area: string | null; resolved: boolean };
+  venue: { id: string | null; name: string | null; address: string | null; area: string | null; lat?: number | null; lng?: number | null; resolved: boolean };
   entryMode: 'free' | 'paid' | 'donation'; priceFrom: number; capacity: number | null; age: string | null; lineup: string[] | null;
   ticketUrl: string | null; ticketLinks?: { url: string; countries: string[] }[]; eventUrl: string | null; brandUrl: string | null; soldOut?: boolean;
   featured: boolean; badge: string | null; heldForReports: boolean; createdAt: string; updatedAt: string;
@@ -37,7 +37,7 @@ export interface EventDetail {
   message?: Pair;
 }
 
-export interface City { slug: string; name: Pair; timezone: string; currency: string }
+export interface City { slug: string; name: Pair; country?: string; timezone: string; currency: string; center?: [number, number]; bbox?: [number, number, number, number] }
 interface Places { defaultCity: string; cities: City[] }
 
 /** The listed cities and the default one, read once per page. */

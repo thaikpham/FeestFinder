@@ -9,7 +9,7 @@
  * does, lists what publishing still needs, saves (Ctrl/⌘+S) and shows the card as the feed will.
  * Leaving with unsaved changes asks first. It talks to /admin/events.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircleIcon, FloppyDiskIcon, MapPinIcon, PaperPlaneRightIcon, SealCheckIcon, TranslateIcon, WarningCircleIcon } from '@phosphor-icons/react/ssr';
 import { FF } from '@/runtime/ff';
 import { freshen } from '../../fresh';
@@ -27,7 +27,13 @@ import { EVENTS } from './copy';
 import { loadOrganizers } from './list';
 import { useLeaveGuard, usePlaces, type City, type EventDetail } from './model';
 import { fromRows, TicketLinks, toRows, type TicketLinkRow } from '../../ui/ticket-links';
+import { AddressSearch, CityPicker, type GeoCity, type GeoPlace, takesName, withCity } from '../../ui/place-search';
+import type { PinPick } from '../../studio/pin-map';
+import dynamic from 'next/dynamic';
 import { jump, Lineup, PriceInput, Section, TimeSelect, Upload } from './parts';
+
+/** The pin on a map, loaded only when the map is near the screen (the same map as Studio's). */
+const PinMap = dynamic(() => import('../../studio/pin-map').then((m) => m.PinMap), { ssr: false });
 
 type Str = Strings<typeof EVENTS>;
 type Entry = 'free' | 'paid' | 'donation';
@@ -36,7 +42,7 @@ interface F {
   title: string; genre: string; styles: string[]; eventType: string; city: string; age: string; descVi: string; descEn: string;
   multiDay: boolean; startsOn: string; endsOn: string; startTime: string; endTime: string;
   venueMode: 'saved' | 'new'; venueId: string | null; venueLabel: string | null; venueSub: string; venueArea: string;
-  venueName: string; address: string; area: string;
+  venueName: string; address: string; area: string; lat: number | null; lng: number | null;
   entryMode: Entry; priceFrom: number; capacity: string; ticketUrl: string; lineup: string[];
   logoUrl: string | null; coverUrl: string | null; eventUrl: string; brandUrl: string; featured: boolean; badge: string; soldOut: boolean; ticketLinks: TicketLinkRow[];
 }
@@ -75,7 +81,7 @@ const addDays = (iso: string, n: number) => {
 };
 
 function fromDraft(d: EventDetail | null, o: FormOptions, defaultCity: string): F {
-  const v = d?.venue ?? { id: null, name: null, address: null, area: null };
+  const v = d?.venue ?? { id: null, name: null, address: null, area: null, lat: null, lng: null };
   return {
     title: d?.title && d.title !== 'Untitled event' ? d.title : '',
     genre: d?.genre ?? (o.genres.length === 1 ? o.genres[0].value : ''),
@@ -95,6 +101,8 @@ function fromDraft(d: EventDetail | null, o: FormOptions, defaultCity: string): 
     venueName: v.id ? '' : v.name ?? '',
     address: v.id ? '' : v.address ?? '',
     area: v.id ? '' : v.area ?? '',
+    lat: v.id ? null : v.lat ?? null,
+    lng: v.id ? null : v.lng ?? null,
     entryMode: d?.entryMode ?? 'paid',
     priceFrom: Number(d?.priceFrom ?? 0),
     capacity: d?.capacity ? String(d.capacity) : '',
@@ -138,7 +146,7 @@ function toPayload(f: F) {
     ticketLinks: f.entryMode === 'paid' ? fromRows(f.ticketLinks) : [],
   };
   if (f.venueMode === 'saved') Object.assign(p, { venueId: f.venueId || null, ...(f.venueId ? {} : { venueName: null, address: null, area: null }) });
-  else Object.assign(p, { venueId: null, venueName: f.venueName.trim() || null, address: f.address.trim() || null, area: f.area.trim() || null, city: f.city });
+  else Object.assign(p, { venueId: null, venueName: f.venueName.trim() || null, address: f.address.trim() || null, area: f.area.trim() || null, city: f.city, lat: f.lat, lng: f.lng });
   return p;
 }
 
@@ -209,6 +217,30 @@ function Form({ draft, onSaved, primary, banner, orgName, presetOrganizer, o, ci
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showEn, setShowEn] = useState(!!draft?.description?.en);
   const set = (patch: Partial<F>) => setF((x) => ({ ...x, ...patch }));
+  /** The listed cities, and any city a place search found (added to the picker at once). */
+  const [known, setKnown] = useState<GeoCity[]>(cities);
+  /** The name the last place pick filled the venue with: a name typed over it is kept. */
+  const picked = useRef<string | null>(null);
+  /** A place from the search: its address, pin, area and city fill the form; its name fills the venue only where it fits. */
+  const onPlace = (p: GeoPlace) => {
+    const takes = takesName(p, f.venueName, picked.current);
+    if (takes) picked.current = p.name;
+    const c = p.city;
+    if (c) setKnown((cs) => withCity(cs, c));
+    set({ ...(takes ? { venueName: p.name ?? '' } : {}), address: p.address, area: p.area ?? '', lat: p.lat, lng: p.lng, ...(c ? { city: c.slug } : {}) });
+  };
+  /** A pin moved on the map: its point is kept at once, its address, area and city come when the place answers. The name is never touched. */
+  const onPin = (p: PinPick) => {
+    const pl = p.place;
+    const c = pl?.city ?? null;
+    if (c) setKnown((cs) => withCity(cs, c));
+    set({ lat: p.lat, lng: p.lng, ...(pl ? { address: pl.address, area: pl.area ?? '', ...(c ? { city: c.slug } : {}) } : {}) });
+  };
+  /** A city picked: a pin in another city is dropped, and the map centres on the new one. */
+  const pickCity = (c: GeoCity) => {
+    setKnown((cs) => withCity(cs, c));
+    if (c.slug !== f.city) set({ city: c.slug, lat: null, lng: null });
+  };
   const payload = useMemo(() => toPayload(f), [f]);
   const dirty = JSON.stringify(payload) !== base;
   const q = qualityOf(f);
@@ -219,7 +251,7 @@ function Form({ draft, onSaved, primary, banner, orgName, presetOrganizer, o, ci
   const findVenues = useCallback(async (s: string) => ((await FF.get('/venues' + `?limit=30${s ? '&q=' + encodeURIComponent(s) : ''}`)).items as { id: string; name: string; address: string; area: string }[])
     .map((v) => ({ value: v.id, label: v.name, sub: [v.address, v.area].filter(Boolean).join(' · '), area: v.area })), []);
 
-  const city = cities.find((c) => c.slug === f.city) ?? cities.find((c) => c.slug === defaultCity) ?? null;
+  const city = known.find((c) => c.slug === f.city) ?? known.find((c) => c.slug === defaultCity) ?? null;
   const currency = (f.venueMode === 'new' ? city?.currency : draft?.currency ?? city?.currency) ?? '';
   const today = todayIn(city?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
 
@@ -400,9 +432,10 @@ function Form({ draft, onSaved, primary, banner, orgName, presetOrganizer, o, ci
           ) : (
             <>
               <Field label={T.city} htmlFor="evCity" hint={city && city.currency !== 'VND' ? fill(T.pricesIn, { c: city.currency }) : undefined}>
-                <Select id="evCity" value={f.city} onChange={(e) => set({ city: e.target.value || defaultCity })}>
-                  {cities.map((c) => <option key={c.slug} value={c.slug}>{tx(c.name, lang)}</option>)}
-                </Select>
+                <CityPicker lang={lang} id="evCity" placeholder={T.cityPh} cities={known} value={f.city} onPick={pickCity} />
+              </Field>
+              <Field label={T.addressSearch} htmlFor="evSearch">
+                <AddressSearch lang={lang} id="evSearch" placeholder={T.addressSearchPh} near={city?.center} onPlace={onPlace} />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={T.venueName} htmlFor="evVname"><Input id="evVname" value={f.venueName} placeholder={T.venueNamePh} maxLength={160} onChange={(e) => set({ venueName: e.target.value })} /></Field>
@@ -412,7 +445,9 @@ function Form({ draft, onSaved, primary, banner, orgName, presetOrganizer, o, ci
                 </Field>
               </div>
               <Field label={<>{T.address} {opt}</>} htmlFor="evAddr"><Input id="evAddr" value={f.address} placeholder={T.addressPh} maxLength={240} onChange={(e) => set({ address: e.target.value })} /></Field>
-              <p className="kd-s">{T.newVenueNote}</p>
+              {f.lat === null ? <p className="kd-s">{T.newVenueNote}</p> : null}
+              <span className="kd-flabel">{T.pin}</span>
+              <PinMap lang={lang} city={city ?? undefined} pin={f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null} onPick={onPin} />
             </>
           )}
         </Section>

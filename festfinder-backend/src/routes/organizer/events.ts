@@ -5,7 +5,7 @@ import type { Queryable } from '../../db/index.ts';
 import { json, many, one } from '../../db/index.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { fill, GENRES, L, REJECT_REASONS, type Localized } from '../../lib/i18n.ts';
-import { cityAt, cityLabel, citySlug, isLaunched, launchedCity, timezoneOf } from '../../lib/places.ts';
+import { cityAt, citySlug, ensureCity, timezoneOf } from '../../lib/places.ts';
 import { ARTIST_LINK, ORGANIZER_TYPE, type OrganizerType } from '../../lib/network.ts';
 import { cleanOrgLinks } from '../../services/organizers.ts';
 import { EVENT_TYPES, isStyle } from '../../lib/styles.ts';
@@ -107,7 +107,8 @@ export const DraftInput = z.object({
   })).max(5),
   eventUrl: z.string().url().nullable(),
   brandUrl: z.string().url().nullable(),
-  city: launchedCity,
+  /** A city by slug: a built-in or launched one, or one a place created (services/geo.ts); applyDraft checks it exists. */
+  city: z.string().trim().min(1).max(40),
   styles: z.array(z.string().refine(isStyle, 'unknown style')).max(5),
   eventType: z.enum(EVENT_TYPES).nullable(),
   /** The seller's page says it is sold out (FeestFinder sells no tickets, so the organiser says so). */
@@ -197,16 +198,17 @@ export async function applyDraft(q: Queryable, id: string, body: z.infer<typeof 
   }
   // The pin the organiser set on the map (it replaces a venue's).
   if (body.lat !== undefined && body.lng !== undefined) Object.assign(set, { lat: body.lat, lng: body.lng });
-  // The city follows the pin, else the venue's own city. A city sent in the body is the organiser's choice and stays,
-  // but a pin or a venue in a city FeestFinder does not list is refused whatever city the body names.
+  // The city follows the pin (any city, a place created one included), else the venue's own city. A city sent in the
+  // body is the organiser's choice and stays; a city nobody knows is refused.
+  if (body.city !== undefined && !(await ensureCity(q, body.city))) {
+    throw badRequest('city_unknown', L('Pick the city from the list', 'Chọn thành phố trong danh sách'));
+  }
   if (body.venueId || body.lat !== undefined) {
     const city = cityAt(set.lat as number | null, set.lng as number | null) ?? venueCity;
-    if (city && !isLaunched(city)) {
-      const name = cityLabel(city) ?? { en: city, vi: city };
-      throw badRequest('city_not_listed', L(`FeestFinder does not list events in ${name.en} yet`, `FeestFinder chưa có sự kiện ở ${name.vi}`));
-    }
     if (city && body.city === undefined) set.city = city;
   }
+  // The night is sold in its city's money, until it is live (a live night keeps the currency its price was set in).
+  const picked = typeof set.city === 'string' ? await ensureCity(q, set.city) : null;
   if (body.coverUrl !== undefined) {
     const up = body.coverUrl ? await one<{ sha256: string }>(q, 'select sha256 from uploads where url = $1', [baseOf(body.coverUrl)]) : null;
     set.cover_sha256 = up?.sha256 ?? null;
@@ -214,6 +216,7 @@ export async function applyDraft(q: Queryable, id: string, body: z.infer<typeof 
   if (body.ticketUrl !== undefined) set.ticket_link_status = body.ticketUrl ? 'unchecked' : null;
   const keys = Object.keys(set);
   if (keys.length) await q.query(`update events set ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} where id = $1`, [id, ...keys.map((k) => set[k])]);
+  if (picked) await q.query(`update events set currency = $2 where id = $1 and status <> 'live'`, [id, picked.currency]);
   await refreshDerived(q, id);
 }
 

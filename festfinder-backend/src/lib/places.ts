@@ -6,13 +6,18 @@ import { L, type Localized } from './i18n.ts';
  * Countries and cities. The built-in list below is written to the `countries` and `cities`
  * tables after every migration (syncPlaces), and the API reads the tables once at start
  * (loadPlaces). A city is listed on the site when it is `launched`; the others are known so
- * that imported events and venues can already point at them.
+ * that imported events and venues can already point at them. The venue search (services/geo.ts)
+ * adds cities of its own: `auto`, known to the API, never launched, so their events stay unlisted.
  *
  * None of these timezones has daylight saving, but every conversion goes through the IANA
  * name, so one that does would still be right.
  */
 
-export interface Country { code: string; name: Localized; currency: string; timezone: string; sort: number }
+export interface Country {
+  code: string; name: Localized; currency: string; timezone: string; sort: number;
+  /** Added by the venue search rather than the built-in list. */
+  auto: boolean; createdAt: string | null;
+}
 
 export interface City {
   slug: string;
@@ -28,10 +33,13 @@ export interface City {
   aliases: string[];
   launched: boolean;
   sort: number;
+  /** Added by the venue search rather than the built-in list. */
+  auto: boolean;
+  createdAt: string | null;
 }
 
 const C = (code: string, en: string, vi: string, currency: string, timezone: string, sort: number): Country =>
-  ({ code, name: L(en, vi), currency, timezone, sort });
+  ({ code, name: L(en, vi), currency, timezone, sort, auto: false, createdAt: null });
 
 export const BUILTIN_COUNTRIES: Country[] = [
   C('VN', 'Vietnam', 'Việt Nam', 'VND', 'Asia/Ho_Chi_Minh', 10),
@@ -81,7 +89,7 @@ const CITY_SEEDS: CitySeed[] = [
 
 export const BUILTIN_CITIES: City[] = CITY_SEEDS.map(([slug, countryCode, en, vi, lat, lng, bbox, aliases, launched, timezone], i) => {
   const country = BUILTIN_COUNTRIES.find((c) => c.code === countryCode)!;
-  return { slug, countryCode, name: L(en, vi), timezone: timezone ?? country.timezone, currency: country.currency, lat, lng, bbox, aliases, launched, sort: (i + 1) * 10 };
+  return { slug, countryCode, name: L(en, vi), timezone: timezone ?? country.timezone, currency: country.currency, lat, lng, bbox, aliases, launched, sort: (i + 1) * 10, auto: false, createdAt: null };
 });
 
 export const DEFAULT_CITY = 'ho-chi-minh';
@@ -91,12 +99,12 @@ export const DEFAULT_CITY = 'ho-chi-minh';
 let countries = new Map(BUILTIN_COUNTRIES.map((c) => [c.code, c]));
 let cities = new Map(BUILTIN_CITIES.map((c) => [c.slug, c]));
 
-/** Writes the built-in list to the tables. Rows added to the tables by hand are left alone. */
+/** Writes the built-in list to the tables. Rows the list does not name, and every auto row, are left alone. */
 export async function syncPlaces(q: Queryable): Promise<void> {
   for (const c of BUILTIN_COUNTRIES) {
     await q.query(
       `insert into countries (code, name, currency, timezone, sort) values ($1,$2,$3,$4,$5)
-       on conflict (code) do update set name = excluded.name, currency = excluded.currency, timezone = excluded.timezone, sort = excluded.sort`,
+       on conflict (code) do update set name = excluded.name, currency = excluded.currency, timezone = excluded.timezone, sort = excluded.sort where countries.auto = false`,
       [c.code, JSON.stringify(c.name), c.currency, c.timezone, c.sort]);
   }
   for (const c of BUILTIN_CITIES) {
@@ -105,10 +113,20 @@ export async function syncPlaces(q: Queryable): Promise<void> {
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        on conflict (slug) do update set country_code = excluded.country_code, name = excluded.name, timezone = excluded.timezone,
          currency = excluded.currency, lat = excluded.lat, lng = excluded.lng, bbox = excluded.bbox, aliases = excluded.aliases,
-         launched = excluded.launched, sort = excluded.sort`,
+         launched = excluded.launched, sort = excluded.sort where cities.auto = false`,
       [c.slug, c.countryCode, JSON.stringify(c.name), c.timezone, c.currency, c.lat, c.lng, c.bbox, c.aliases, c.launched, c.sort]);
   }
 }
+
+const countryFromRow = (r: any): Country => ({
+  code: r.code, name: r.name, currency: r.currency, timezone: r.timezone, sort: r.sort,
+  auto: r.auto, createdAt: r.created_at ? new Date(r.created_at).toISOString() : null,
+});
+const cityFromRow = (r: any): City => ({
+  slug: r.slug, countryCode: r.country_code, name: r.name, timezone: r.timezone, currency: r.currency,
+  lat: r.lat, lng: r.lng, bbox: r.bbox.map(Number) as City['bbox'], aliases: r.aliases, launched: r.launched, sort: r.sort,
+  auto: r.auto, createdAt: r.created_at ? new Date(r.created_at).toISOString() : null,
+});
 
 /** Reads the tables into memory. Called once when the API starts. */
 export async function loadPlaces(q: Queryable): Promise<void> {
@@ -116,11 +134,36 @@ export async function loadPlaces(q: Queryable): Promise<void> {
     q.query<any>('select * from countries order by sort, code'),
     q.query<any>('select * from cities order by sort, slug'),
   ]);
-  countries = new Map(cs.rows.map((r) => [r.code, { code: r.code, name: r.name, currency: r.currency, timezone: r.timezone, sort: r.sort }]));
-  cities = new Map(ys.rows.map((r) => [r.slug, {
-    slug: r.slug, countryCode: r.country_code, name: r.name, timezone: r.timezone, currency: r.currency,
-    lat: r.lat, lng: r.lng, bbox: r.bbox.map(Number) as City['bbox'], aliases: r.aliases, launched: r.launched, sort: r.sort,
-  }]));
+  countries = new Map(cs.rows.map((r) => [r.code, countryFromRow(r)]));
+  cities = new Map(ys.rows.map((r) => [r.slug, cityFromRow(r)]));
+}
+
+/** Makes a city or country the API knows, once the venue search has written it. */
+export function rememberCity(c: City): void { cities.set(c.slug, c); }
+export function rememberCountry(c: Country): void { countries.set(c.code, c); }
+
+/** The city by slug. A city another process added since this one started is read from the tables. */
+export async function ensureCity(q: Queryable, slug: string | null | undefined): Promise<City | null> {
+  if (!slug) return null;
+  const known = cities.get(slug);
+  if (known) return known;
+  const { rows } = await q.query<any>('select * from cities where slug = $1', [slug]);
+  if (!rows[0]) return null;
+  const city = cityFromRow(rows[0]);
+  await ensureCountry(q, city.countryCode);
+  rememberCity(city);
+  return city;
+}
+
+/** The country by code, read from the tables when this process has not seen it. */
+export async function ensureCountry(q: Queryable, code: string): Promise<Country | null> {
+  const known = countries.get(code);
+  if (known) return known;
+  const { rows } = await q.query<any>('select * from countries where code = $1', [code]);
+  if (!rows[0]) return null;
+  const country = countryFromRow(rows[0]);
+  rememberCountry(country);
+  return country;
 }
 
 export const cityBySlug = (slug: string | null | undefined): City | null => (slug ? cities.get(slug) ?? null : null);
@@ -181,6 +224,12 @@ export function cityAt(lat: number | null | undefined, lng: number | null | unde
   return null;
 }
 
+/** One city as the screens read it. */
+export const cityForClient = (c: City) => ({
+  slug: c.slug, country: c.countryCode, name: c.name, timezone: c.timezone, currency: c.currency,
+  center: [c.lng, c.lat] as [number, number], bbox: c.bbox,
+});
+
 /** What the screens need: launched cities grouped by country, in order. */
 export function placesForClient() {
   const listed = launchedCities();
@@ -188,9 +237,6 @@ export function placesForClient() {
   return {
     defaultCity: DEFAULT_CITY,
     countries: allCountries().filter((c) => codes.includes(c.code)).map((c) => ({ code: c.code, name: c.name, currency: c.currency })),
-    cities: listed.map((c) => ({
-      slug: c.slug, country: c.countryCode, name: c.name, timezone: c.timezone, currency: c.currency,
-      center: [c.lng, c.lat] as [number, number], bbox: c.bbox,
-    })),
+    cities: listed.map(cityForClient),
   };
 }

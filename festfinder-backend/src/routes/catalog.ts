@@ -5,7 +5,7 @@ import { many, one } from '../db/index.ts';
 import { notFound } from '../lib/errors.ts';
 import { GENRES, L } from '../lib/i18n.ts';
 import { searchNormalize } from '../lib/contact.ts';
-import { cityAt, cityBySlug, cityLabel, countryByCode, countryCode, launchedCities, launchedCity, placesForClient } from '../lib/places.ts';
+import { cityAt, cityBySlug, cityLabel, countryByCode, countryCode, launchedCity, placesForClient } from '../lib/places.ts';
 import { artistLinks } from '../services/artists.ts';
 import { lineupPreviews } from '../services/mixes.ts';
 import { countEventMetric } from '../services/partners.ts';
@@ -94,9 +94,8 @@ function feedFilters(sql: SqlParams, f: z.infer<typeof ExploreQuery>, today: str
   if (f.artist) where.push(`${sql.p(f.artist)} = any(e.artists)`);
   if (f.area) where.push(`e.area = ${sql.p(f.area)}`);
   if (opts.city !== false && f.city) where.push(`e.city = ${sql.p(f.city)}`);
-  // Only listed cities appear in discovery, whatever the country filter says; the festivals Feest
-  // Radar watches appear wherever in Asia they land (lib/festivals.ts).
-  where.push(`(e.city = any(${sql.p(launchedCities().map((c) => c.slug))}::text[]) or e.festival is not null)`);
+  // Every city a live night is in shows (owner, 2026-12-07): a listing is reviewed before it goes
+  // live, and a city made by the venue search is not launched (no city page, filter or sitemap entry).
   if (f.flagship) where.push(`e.festival = any(${sql.p(FESTIVAL_BRANDS.filter((b) => b.tier === 'world').map((b) => b.key))}::text[])`);
   if (f.country) where.push(`e.city in (select slug from cities where country_code = ${sql.p(f.country)})`);
   if (opts.style !== false && f.style?.length) where.push(`e.styles && ${sql.p(f.style)}::text[]`);

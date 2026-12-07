@@ -45,6 +45,7 @@ import blogRoutes from './routes/blog.ts';
 import newsRoutes from './routes/news.ts';
 import styleRoutes from './routes/styles.ts';
 import trackRoutes from './routes/tracks.ts';
+import geoRoutes from './routes/geo.ts';
 import internalRoutes from './routes/internal.ts';
 import discussionRoutes from './routes/discussion.ts';
 import communityRoutes from './routes/community.ts';
@@ -388,6 +389,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
   await app.register(newsRoutes);
   await app.register(styleRoutes);
   await app.register(trackRoutes);
+  await app.register(geoRoutes);
   await app.register(momentRoutes);
   await app.register(mixRoutes);
   await app.register(feedbackRoutes);

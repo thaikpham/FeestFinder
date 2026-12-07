@@ -34,8 +34,10 @@ import { SkipLink } from '../ui/skip-link';
 import { BackLink } from '../ui/back-link';
 import { STUDIO } from './copy';
 import { useStudio } from './root';
-import { AGES, check, type City, cityAtPoint, clearSend, COMMON_STYLES, type Draft, type Form, fromDraft, int, markSend, NAME_MAX, payload, pendingSend, type Payload, readLocal, STEP_KEYS, STYLE_MAX, STYLES, url, type Venue, writeLocal } from './wizard-model';
+import { AGES, check, type City, clearSend, COMMON_STYLES, type Draft, type Form, fromDraft, int, markSend, NAME_MAX, payload, pendingSend, type Payload, readLocal, STEP_KEYS, STYLE_MAX, STYLES, url, type Venue, writeLocal } from './wizard-model';
 import { Appeal, Lineup, Upload, VenueField } from './fields';
+import { AddressSearch, CityPicker, type GeoCity, type GeoPlace, takesName, withCity } from '../ui/place-search';
+import type { PinPick } from './pin-map';
 
 /** A calendar day moved by n days. */
 const plus = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
@@ -64,6 +66,8 @@ export function Wizard() {
   const [busy, setBusy] = useState(false);
   const base = useRef<string>('');
   const id = useRef<string | null>(null);
+  /** The name the last place pick filled the venue with: a name typed over it is kept. */
+  const picked = useRef<string | null>(null);
 
   // The cities, the verified venues, and the draft named in the address.
   useEffect(() => {
@@ -151,6 +155,28 @@ export function Wizard() {
   }, [open]);
 
   const set = (patch: Partial<Form>) => setF((x) => (x ? { ...x, ...patch } : x));
+  /** A place from the search: its address, pin, area and city fill the form; its name fills the venue only where it fits. */
+  const onPlace = (p: GeoPlace) => {
+    if (!f) return;
+    const takes = takesName(p, f.venueName, picked.current);
+    if (takes) picked.current = p.name;
+    const c = p.city;
+    if (c) setCities((cs) => withCity(cs, c));
+    // A venue's own address and pin win on the server, so a picked address makes this a venue of its own.
+    set({ venueId: null, ...(takes ? { venueName: p.name ?? '' } : {}), address: p.address, area: p.area ?? '', lat: p.lat, lng: p.lng, ...(c ? { city: c.slug } : {}) });
+  };
+  /** A pin moved on the map: its point is kept at once, its address, area and city come when /geo/reverse answers. The venue's name is never touched. */
+  const onPin = (p: PinPick) => {
+    const pl = p.place;
+    const c = pl?.city ?? null;
+    if (c) setCities((cs) => withCity(cs, c));
+    set({ venueId: null, lat: p.lat, lng: p.lng, ...(pl ? { address: pl.address, area: pl.area ?? '', ...(c ? { city: c.slug } : {}) } : {}) });
+  };
+  /** A city: a pin in another city is dropped, and the map centres on the new one. */
+  const pickCity = (c: GeoCity) => {
+    setCities((cs) => withCity(cs, c));
+    if (f && c.slug !== f.city) set({ city: c.slug, lat: null, lng: null });
+  };
   const recent = useMemo(() => {
     const seen = new Set<string>();
     return events.map((e) => e.venueName).filter((n): n is string => !!n && !seen.has(n) && !!seen.add(n)).slice(0, 4);
@@ -347,7 +373,21 @@ export function Wizard() {
                   <div className="flex flex-col gap-2"><FieldLabel htmlFor="evStart">{T.fDoors}</FieldLabel><Input id="evStart" type="time" className="kd-num" value={f.start} onChange={(e) => set({ start: e.target.value })} /></div>
                   <div className="flex flex-col gap-2"><FieldLabel htmlFor="evEnd">{T.fEnd}</FieldLabel><Input id="evEnd" type="time" className="kd-num" value={f.end} onChange={(e) => set({ end: e.target.value })} /></div>
                 </div>
+                <div className="flex flex-col gap-2">
+                  <FieldLabel htmlFor="evCity">{T.fCity}</FieldLabel>
+                  <CityPicker lang={lang} id="evCity" placeholder={T.fCityPh} cities={cities} value={f.city} onPick={pickCity} />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <FieldLabel htmlFor="evSearch">{T.fSearch}</FieldLabel>
+                  <AddressSearch lang={lang} id="evSearch" placeholder={T.fSearchPh} near={city?.center} onPlace={onPlace} />
+                </div>
                 <VenueField lang={lang} venues={venues} recent={recent} value={{ id: f.venueId, name: f.venueName }} onChange={(v) => set({ venueId: v.id, venueName: v.name, ...(v.id ? { city: v.city ?? f.city, address: v.address ?? '', lat: v.lat ?? null, lng: v.lng ?? null } : {}) })} />
+                {!f.venueId ? (
+                  <div className="flex flex-col gap-2">
+                    <FieldLabel htmlFor="evArea">{T.fArea}</FieldLabel>
+                    <Input id="evArea" value={f.area} maxLength={60} onChange={(e) => set({ area: e.target.value })} />
+                  </div>
+                ) : null}
                 <div className="flex flex-col gap-2">
                   <FieldLabel htmlFor="evAddr">{T.fAddress}</FieldLabel>
                   <Input id="evAddr" value={f.address} maxLength={240} onChange={(e) => set({ address: e.target.value })} />
@@ -358,16 +398,9 @@ export function Wizard() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <span className="kd-flabel">{T.fPin}</span>
-                  <PinMap lang={lang} cities={cities} city={city} pin={f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null} onPick={(p) => set({ lat: p.lat, lng: p.lng, city: p.city })} />
+                  <PinMap lang={lang} city={city} pin={f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null} onPick={onPin} />
                 </div>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
-                  <div className="flex flex-col gap-2">
-                    <FieldLabel htmlFor="evCity">{T.fCity}</FieldLabel>
-                    {/* A city the pin or the picked venue no longer sits in drops the pin, so the pin never lands in another city. */}
-                    <Select id="evCity" value={f.city} onChange={(e) => set({ city: e.target.value, ...(f.lat !== null && f.lng !== null && cityAtPoint(cities, f.lat, f.lng)?.slug !== e.target.value ? { lat: null, lng: null } : {}) })}>
-                      {cities.map((c) => <option key={c.slug} value={c.slug}>{tx(c.name, lang)}</option>)}
-                    </Select>
-                  </div>
                   <div className="flex flex-col gap-2">
                     <FieldLabel htmlFor="evAge">{T.fAge}</FieldLabel>
                     <Select id="evAge" value={f.age} onChange={(e) => set({ age: e.target.value as Form['age'] })}>

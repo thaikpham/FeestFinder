@@ -466,6 +466,8 @@ export interface Rows {
     aliases: string[];
     launched: boolean;
     sort: number;
+    auto: boolean;
+    created_at: Date;
   };
   collection_items: {
     collection_id: string;
@@ -487,6 +489,8 @@ export interface Rows {
     currency: string;
     timezone: string;
     sort: number;
+    auto: boolean;
+    created_at: Date;
   };
   database_environment: {
     id: number;

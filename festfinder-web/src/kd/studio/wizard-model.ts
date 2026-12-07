@@ -36,10 +36,6 @@ export function clearSend() {
 
 /** A launched city as /meta/discovery names it: its centre is [lng, lat], its bbox [west, south, east, north]. */
 export interface City { slug: string; name: Pair; currency: string; timezone?: string; center?: [number, number]; bbox?: [number, number, number, number] }
-/** The launched city whose box holds a point (lat, lng); a point outside every box is no city. */
-export function cityAtPoint(cities: City[], lat: number, lng: number): City | undefined {
-  return cities.find((c) => !!c.bbox && lng >= c.bbox[0] && lng <= c.bbox[2] && lat >= c.bbox[1] && lat <= c.bbox[3]);
-}
 export interface Venue { id: string; name: string; address: string | null; area: string | null; city: string; lat: number | null; lng: number | null }
 /** A venue as the picker hands it over: its city, address and pin come with it. */
 export interface VenuePick { id: string | null; name: string; city?: string; address?: string | null; lat?: number | null; lng?: number | null }
@@ -47,7 +43,7 @@ export interface Form {
   title: string; styles: string[]; description: string; lineup: string[];
   logoUrl: string | null; coverUrl: string | null; eventUrl: string;
   date: string; start: string; end: string;
-  venueId: string | null; venueName: string; address: string; entryNote: string; lat: number | null; lng: number | null;
+  venueId: string | null; venueName: string; area: string; address: string; entryNote: string; lat: number | null; lng: number | null;
   city: string; age: (typeof AGES)[number]; dressCode: string;
   entryMode: 'paid' | 'free'; price: string; ticketUrl: string; register: boolean; promote: boolean;
 }
@@ -55,7 +51,7 @@ export interface Draft {
   id: string; slug: string; status: string; statusLabel: Pair; title: string; genre: string | null; styles?: string[]; description: Pair | null;
   city: string; currency: string; logoUrl: string | null; coverUrl: string | null;
   startsOn: string | null; startTime: string | null; endTime: string | null;
-  venue: { id: string | null; name: string | null; address?: string | null; lat?: number | null; lng?: number | null };
+  venue: { id: string | null; name: string | null; area?: string | null; address?: string | null; lat?: number | null; lng?: number | null };
   entryMode: 'free' | 'paid' | 'donation'; priceFrom: number; age: string | null; dressCode?: string | null; entryNote?: string | null; lineup: string[] | null;
   ticketUrl: string | null; eventUrl: string | null;
   moderation?: { decision: string; reason: Pair | null; message: string | null; appeal: { state: string; closesAt: string } | null } | null;
@@ -79,7 +75,7 @@ export function fromDraft(d: Draft | null, orgLogo: string | null, city: string)
     eventUrl: d?.eventUrl ?? '',
     date: d?.startsOn ?? '', start: d?.startTime ?? '', end: d?.endTime ?? '',
     venueId: d?.venue.id ?? null, venueName: d?.venue.name ?? '', city: d?.city || city,
-    address: d?.venue.address ?? '', entryNote: d?.entryNote ?? '', lat: d?.venue.lat ?? null, lng: d?.venue.lng ?? null,
+    area: d?.venue.area ?? '', address: d?.venue.address ?? '', entryNote: d?.entryNote ?? '', lat: d?.venue.lat ?? null, lng: d?.venue.lng ?? null,
     age: (AGES as readonly string[]).includes(d?.age ?? '') ? (d!.age as Form['age']) : '18+',
     dressCode: d?.dressCode ?? '',
     entryMode: d?.entryMode === 'free' ? 'free' : 'paid',
@@ -108,6 +104,7 @@ export function payload(f: Form) {
     endTime: f.end || null,
     venueId: f.venueId,
     venueName: f.venueName.trim() || null,
+    ...(f.venueId ? {} : { area: f.area.trim() || null }),
     city: f.city,
     address: f.address.trim() || null,
     entryNote: f.entryNote.trim() || null,

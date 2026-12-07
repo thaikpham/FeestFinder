@@ -152,6 +152,13 @@ export interface Config {
   /** Requests allowed per IP per minute on the public API. */
   rateLimitPerMinute: number;
   /**
+   * Google Maps Platform key for the venue search and the pin (services/geo.ts): Places API (New)
+   * and the Geocoding API. Null without one: the geo routes answer 503 and nothing else changes.
+   */
+  googleMapsKey: string | null;
+  /** Calls to Google a day, counted in memory across the process (a cap on cost, not a quota). */
+  geoDailyCap: number;
+  /**
    * Which peers may tell us the client's address in X-Forwarded-For. Default: proxies on
    * this machine or a private network (the Next.js app, a load balancer). `true` would let
    * any client claim any address, and dodge the rate limit with it.
@@ -268,6 +275,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     indexNowKey: /^[A-Za-z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY ?? '') ? process.env.INDEXNOW_KEY! : null,
     allowAiTraining: bool('ALLOW_AI_TRAINING', false),
     rateLimitPerMinute: int('RATE_LIMIT_PER_MINUTE', 300),
+    googleMapsKey: (process.env.GOOGLE_MAPS_API_KEY ?? '').trim() || null,
+    geoDailyCap: int('GEO_DAILY_CAP', 5000),
     trustProxy: trust(process.env.TRUST_PROXY),
     // Trimmed as the web app trims it (a pasted value often ends in a newline).
     webProxySecret: (process.env.WEB_PROXY_SECRET ?? '').trim().length >= 32 ? process.env.WEB_PROXY_SECRET!.trim() : null,
