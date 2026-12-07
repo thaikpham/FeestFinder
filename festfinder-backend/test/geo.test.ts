@@ -83,7 +83,7 @@ function google(url: string): Reply {
     const latlng = new URL(url).searchParams.get('latlng');
     return latlng === '21.0285,105.8542' ? { body: GEOCODE_HIT } : { body: { status: 'ZERO_RESULTS', results: [] } };
   }
-  if (idOf(url) === 'ChIJbroken') return { status: 500, body: {} };
+  if (idOf(url) === 'ChIJbroken') return { status: 403, body: { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Places API (New) has not been used in project 1 before or it is disabled.' } } };
   const place = PLACES[idOf(url)];
   return place ? { body: place } : { status: 404, body: {} };
 }
@@ -92,9 +92,10 @@ describe('venue search and pin (services/geo.ts)', () => {
   let env: TestEnv;
   let token: string;
   let fake: ReturnType<typeof fakeGoogle>;
+  const logged: string[] = [];
   before(async () => {
     fake = fakeGoogle(google);
-    env = await setup({ geo: googleGeo({ key: 'test-key', dailyCap: 5000, fetch: fake.fetch }) });
+    env = await setup({ geo: googleGeo({ key: 'test-key', dailyCap: 5000, fetch: fake.fetch, log: (m) => logged.push(m) }) });
     token = await env.organizer();
   });
   after(async () => { await env.close(); });
@@ -173,6 +174,10 @@ describe('venue search and pin (services/geo.ts)', () => {
     const broken = await env.as().get('/geo/place/ChIJbroken');
     assert.equal(broken.status, 502);
     assert.equal(broken.body.error.code, 'geo_failed');
+    // The log says why Google refused, and never the key.
+    const line = logged.find((m) => m.includes('PERMISSION_DENIED'));
+    assert.ok(line?.includes('/v1/places/ChIJbroken') && line.includes('has not been used'), line);
+    assert.ok(logged.every((m) => !m.includes('test-key')));
   });
 
   it('names the place a point is in, and says so when none is', async () => {

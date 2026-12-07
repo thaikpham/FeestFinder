@@ -119,7 +119,7 @@ export async function createContext(config: Config): Promise<Ctx> {
     captions: hasAnthropic && !config.fakeRemoteMedia ? new ClaudeCaptions(config.anthropicModel) : null,
     oauth: { google: googleOAuth(), fb: oauthFor('fb'), ig: oauthFor('ig'), tiktok: process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET ? new TikTokOAuth(process.env.TIKTOK_CLIENT_KEY, process.env.TIKTOK_CLIENT_SECRET) : null },
     checkLink,
-    geo: googleGeo({ key: config.googleMapsKey, dailyCap: config.geoDailyCap }),
+    geo: googleGeo({ key: config.googleMapsKey, dailyCap: config.geoDailyCap, log }),
     log,
   };
 }

@@ -110,8 +110,10 @@ function budget(cap: number, now: () => number): () => boolean {
 }
 
 /** The client over Google's APIs. `key` is GOOGLE_MAPS_API_KEY; `fetch` is replaced in the tests. */
-export function googleGeo(opts: { key: string | null; dailyCap: number; fetch?: typeof fetch; now?: () => number }): GeoClient {
+export function googleGeo(opts: { key: string | null; dailyCap: number; fetch?: typeof fetch; now?: () => number; log?: (msg: string) => void }): GeoClient {
   const now = opts.now ?? (() => Date.now());
+  /** Why Google said no, with the API's path only: the Geocoding API's query carries the key. */
+  const why = (url: string, what: string) => opts.log?.(`geo: ${new URL(url).pathname} ${what}`.slice(0, 400));
   const spend = budget(opts.dailyCap, now);
   const cache = new Lru<RawPlace>(CACHE_MAX, DAY_MS, now);
   const key = (): string => {
@@ -124,12 +126,16 @@ export function googleGeo(opts: { key: string | null; dailyCap: number; fetch?: 
     let res: Response;
     try {
       res = await (opts.fetch ?? fetch)(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch {
+    } catch (e) {
+      why(url, `fetch failed: ${e instanceof Error ? e.message : String(e)}`);
       throw failed();
     }
     if (res.status === 404) throw new AppError(404, 'no_place', L('No such place', 'Không có địa điểm này'));
-    const json = await res.json().catch(() => null);
-    if (!res.ok || json === null) throw failed();
+    const json: any = await res.json().catch(() => null);
+    if (!res.ok || json === null) {
+      why(url, `${res.status} ${json?.error?.status ?? ''} ${json?.error?.message ?? (json === null ? 'not JSON' : '')}`.trim());
+      throw failed();
+    }
     return json;
   }
 
@@ -180,7 +186,10 @@ export function googleGeo(opts: { key: string | null; dailyCap: number; fetch?: 
       if (hit) return hit;
       const query = new URLSearchParams({ latlng: `${lat},${lng}`, language: lang, key: k });
       const json = await call(`https://maps.googleapis.com/maps/api/geocode/json?${query}`);
-      if (json.status !== 'OK' && json.status !== 'ZERO_RESULTS') throw failed();
+      if (json.status !== 'OK' && json.status !== 'ZERO_RESULTS') {
+        why('https://maps.googleapis.com/maps/api/geocode/json', `${json.status} ${json.error_message ?? ''}`.trim());
+        throw failed();
+      }
       const first = (json.results ?? []).find((r: any) => !(r.types ?? []).includes('plus_code'));
       if (!first) return null;
       const place = placeFromGeocode(first);
