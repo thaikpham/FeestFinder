@@ -8,6 +8,8 @@ import { signInWith, watch } from '../checks.ts';
  */
 
 const ATTENDEE = { identifier: 'minh@example.com', password: 'festfinder123' };
+/** A 1×1 PNG, for the pictures a form previews from photos.example. */
+const ONE_PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 async function open(page: Page, path: string) {
   const problems = watch(page);
@@ -118,6 +120,8 @@ test.describe('the advertising page', () => {
   });
 
   test('signed in: the enquiry checks its fields, then reaches the team', async ({ page }) => {
+    // The previews load in the browser too: photos.example answers with a picture, so no lookup error hides them (ui/covers.tsx).
+    await page.route('https://photos.example/**', (route) => route.fulfill({ contentType: 'image/png', body: ONE_PIXEL }));
     await signInWith(page, ATTENDEE);
     const problems = await open(page, '/advertise');
     const form = page.getByRole('form', { name: 'Đặt quảng cáo' });

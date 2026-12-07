@@ -6,6 +6,7 @@
 import { KdLink as Link, inLang } from '../../link';
 import { BroadcastIcon, CalendarBlankIcon, IdentificationBadgeIcon, MapPinIcon, SealCheckIcon, ArrowUpRightIcon, TicketIcon } from '@phosphor-icons/react/ssr';
 import { ViewTransition, type ReactNode } from 'react';
+import { permanentRedirect } from 'next/navigation';
 import { api, jsonLdHtml, type EventSeo, type Lang } from '@/lib/api';
 import { fill, pick, tx } from '../../copy';
 import { cx } from '../../cx';
@@ -43,6 +44,8 @@ export async function loadEvent(slug: string, lang: Lang) {
     api<EventDetail>(`/events/${enc(slug)}`, { lang }),
     api<EventSeo>(`/seo/events/${enc(slug)}${lang === 'vi' ? '' : '?lang=en'}`, { lang }),
   ]);
+  // An old address (event_slug_history: the slug a listing had before its title was set) moves to the event's own, for good.
+  if (ev && ev.slug && ev.slug !== slug) permanentRedirect(inLang(`/e/${encodeURIComponent(ev.slug)}`, lang));
   return ev && seo ? { ev, seo } : null;
 }
 

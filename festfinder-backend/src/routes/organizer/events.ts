@@ -9,8 +9,7 @@ import { cityAt, citySlug, ensureCity, timezoneOf } from '../../lib/places.ts';
 import { ARTIST_LINK, ORGANIZER_TYPE, type OrganizerType } from '../../lib/network.ts';
 import { cleanOrgLinks } from '../../services/organizers.ts';
 import { EVENT_TYPES, isStyle } from '../../lib/styles.ts';
-import { isEmail, normalizeEmail, slugify } from '../../lib/contact.ts';
-import { randomCode } from '../../lib/crypto.ts';
+import { isEmail, normalizeEmail } from '../../lib/contact.ts';
 import { vnd } from '../../lib/format.ts';
 import { atVn, atZone, dateIn, daysBetween, toMinutes, addDays, vnDate } from '../../lib/time.ts';
 import { baseOf } from '../../lib/frame.ts';
@@ -28,6 +27,7 @@ import { askArtistsToConfirm, isLiveEvent } from '../../services/lineup.ts';
 import { notifyUser } from '../../services/notify.ts';
 import type { Row } from '../../db/rows.ts';
 import { artistKey } from '../../services/artists.ts';
+import { freshEventSlug, settleEventSlug } from '../../services/event-slug.ts';
 
 export const STATUS_LABEL: Record<string, Localized> = {
   draft: L('Draft', 'Nháp'),
@@ -217,6 +217,7 @@ export async function applyDraft(q: Queryable, id: string, body: z.infer<typeof 
   const keys = Object.keys(set);
   if (keys.length) await q.query(`update events set ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} where id = $1`, [id, ...keys.map((k) => set[k])]);
   if (picked) await q.query(`update events set currency = $2 where id = $1 and status <> 'live'`, [id, picked.currency]);
+  if (body.title !== undefined) await settleEventSlug(q, id);
   await refreshDerived(q, id);
 }
 
@@ -348,7 +349,7 @@ export default async function organizerEventRoutes(app: FastifyInstance) {
     const body = parse(DraftInput, req.body ?? {});
     const title = body.title?.trim() || 'Untitled event';
     const id = await ctx.db.tx(async (q) => {
-      const slug = `${slugify(title) || 'event'}-${randomCode(4).toLowerCase()}`;
+      const slug = await freshEventSlug(q, title);
       const ev = await one<any>(q,
         `insert into events (slug, organizer_id, title, status, art) values ($1,$2,$3,'draft',$4) returning id`,
         [slug, org.organizerId, title, 'linear-gradient(135deg,#8C6BFF,#2AC4E8)']);
@@ -537,6 +538,7 @@ export default async function organizerEventRoutes(app: FastifyInstance) {
     const now = ctx.clock.now();
     const team = teamSession(req);
     await ctx.db.tx(async (q) => {
+      await settleEventSlug(q, ev.id);
       await q.query(`update events set status = 'in_review', submitted_at = $2 where id = $1`, [ev.id, now]);
       const risk = await assessRisk(q, ev.id, now);
       await q.query('update events set risk_score = $2, risk_factors = $3, signals = $4, flag = $5 where id = $1',
@@ -633,6 +635,7 @@ export async function duplicateEvent(ctx: Ctx, ev: any, organizerId: string, opt
   const dates = opts.nextOccurrence ? nextOccurrence(ev, ctx.clock.now()) : null;
   return ctx.db.tx(async (q) => {
     const title = `${ev.title}`.slice(0, 112);
+    const slug = await freshEventSlug(q, title);
     const row = await one<any>(q,
       `insert into events (slug, organizer_id, title, genre, description, city, venue_id, venue_name, address, area, lat, lng, start_time, end_time,
                            entry_mode, price_from, capacity, age, lineup, artists, art, cover_url, cover_sha256, logo_url, ticket_url, event_url, brand_url,
@@ -641,7 +644,7 @@ export async function duplicateEvent(ctx: Ctx, ev: any, organizerId: string, opt
               entry_mode, price_from, capacity, age, lineup, artists, art, cover_url, cover_sha256, logo_url, ticket_url, event_url, brand_url,
               'draft', id, dress_code, $5::date, $6::date
          from events where id = $1 returning id`,
-      [ev.id, `${slugify(title) || 'event'}-${randomCode(4).toLowerCase()}`, organizerId, title, dates?.starts_on ?? null, dates?.ends_on ?? null]);
+      [ev.id, slug, organizerId, title, dates?.starts_on ?? null, dates?.ends_on ?? null]);
     await refreshDerived(q, row.id);
     return one<any>(q, 'select * from events where id = $1', [row.id]);
   });

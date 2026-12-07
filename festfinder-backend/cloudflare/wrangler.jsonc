@@ -6,6 +6,8 @@
   "name": "feestfinder-api",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-29",
+  // The Worker's version id names the containers (src/worker.ts): a new deploy starts new ones.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true },
   "containers": [
     {
@@ -15,7 +17,8 @@
       "image_build_context": "../..",
       // 1/2 vCPU and 4 GiB: sharp resizes pictures (GET /img) and mpg123 reads MP3s in memory.
       "instance_type": "standard-1",
-      "max_instances": 4
+      // Room for two deploys within sleepAfter: each deploy starts API_INSTANCES new containers (src/worker.ts).
+      "max_instances": 8
     }
   ],
   "durable_objects": {

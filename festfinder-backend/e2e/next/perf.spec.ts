@@ -5,7 +5,14 @@ import { ACCOUNTS } from './routes.ts';
 
 /*
  * Performance budgets (design v2 phase 7, the gate of artboard 23 "Trên 9"), on a phone with a
- * slow CPU (4×) and 4G (9 Mbps, 150 ms):
+ * slow CPU (4× slower than the machine the budgets were measured on) and 4G (9 Mbps, 150 ms):
+ *
+ * - The CPU (2026-12-07): Chrome's throttle slows the machine it runs on, and GitHub's runners are not
+ *   one machine: the same commit (8c79b12 and the merge 02a7e21 have one tree) measured the home page's
+ *   TBT-lite at 68 ms on one runner and 114–126 ms on another, every public page about 1.6× its usual
+ *   number, /about too. So the test first times a fixed piece of work, compiling and running a script as a
+ *   page's boot does (`runnerSpeed`), and throttles a runner slower than the reference by less (`cpuRate`),
+ *   never more than 4× and never less than 2.5×: the phone stays the same phone on every runner.
  *
  * - CLS, how much the layout jumps while a screen loads: 0.05 at most on every screen here.
  * - LCP, when the screen's largest picture or text is on (design v2 phase 14): 2.5 s at most on a
@@ -85,6 +92,44 @@ const SCREENS: [Who, string, number, number, number, Place?][] = [
   ['admin', '/console', 200, 100, 8],
 ];
 
+/**
+ * The milliseconds `runnerSpeed`'s work takes on the machine the budgets hold on (2026-12-07: an AMD Ryzen 5
+ * 5600H, whose home page measured as the faster GitHub runners do: TBT-lite 66–74 ms there, 68–79 on them).
+ */
+const REFERENCE_MS = 14;
+/** The throttle's bounds: a runner faster than the reference keeps 4×, and a very slow one still gets 2.5×. */
+const RATE_MAX = 4;
+const RATE_MIN = 2.5;
+
+/**
+ * How long this runner's Chrome takes to compile and run a fixed script of a thousand small functions, as a
+ * page's boot compiles its modules (most of the home page's one long task): the median of nine, each with a
+ * script of its own so nothing comes from V8's cache. Unthrottled, in a page of its own.
+ */
+async function runnerSpeed(browser: Browser): Promise<number> {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const ms: number[] = [];
+  for (let run = 0; run < 9; run++) {
+    let src = 'const o={};\n';
+    for (let i = 0; i < 1000; i++) src += `o.f${i}=function(a){let s=${run * 7919 + 1}+a+${i};for(let k=0;k<40;k++){s=(s*31+k)%1000003;}return {v:s,t:'x'+s,l:[s,a]};};\n`;
+    src += 'let t=0;for(const k in o)t+=o[k](t).v;';
+    // An inline script runs as it is inserted: the time is its compiling and running.
+    ms.push(await page.evaluate((code) => {
+      const el = document.createElement('script');
+      el.textContent = `{${code}}`;
+      const start = performance.now();
+      document.head.append(el);
+      return performance.now() - start;
+    }, src));
+  }
+  await ctx.close();
+  return ms.sort((a, b) => a - b)[4];
+}
+
+/** The CPU throttle every phone gets on this runner (set once, before the first load). */
+let cpuRate = RATE_MAX;
+
 /** A phone's own zone and language. */
 type Place = { timezoneId: string; locale: string; country?: string };
 
@@ -139,7 +184,7 @@ async function phone(browser: Browser, baseURL: string, who: Who, path: string, 
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (1.5 * 1024 * 1024) / 8 });
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   return { ctx, page, cdp };
 }
 
@@ -216,6 +261,9 @@ test('every screen loads without jumping and within its budgets', async ({ brows
   test.setTimeout(900_000);
   const over: string[] = [];
   const table: string[] = [];
+  const speed = await runnerSpeed(browser);
+  cpuRate = Math.min(RATE_MAX, Math.max(RATE_MIN, (RATE_MAX * REFERENCE_MS) / speed));
+  table.push(`runner: ${speed.toFixed(1)} ms for the reference's ${REFERENCE_MS} → CPU ${cpuRate.toFixed(2)}×`);
   // One load nobody measures first: the browser's own start (its GPU process, its caches) is not the first screen's.
   const warm = await phone(browser, baseURL!, 'visitor', '/');
   await load(warm.page, warm.cdp, '/');
