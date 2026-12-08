@@ -1,10 +1,6 @@
 'use client';
 /**
- * Where an event is, worldwide (Studio and the Console): a city picker over the listed cities and the
- * cities the geo service finds, and an address search that returns the exact point. Both read `/geo/*`
- * in the page's language. Without a Google key the service answers 503 `geo_unavailable`: the search
- * lists hide and the fields stay manual. FF.api takes no abort signal, so a reply for an older query
- * is dropped instead of cancelled.
+ * Where an event is, worldwide (Studio and the Console): a city picker over the listed cities and the world's cities (GeoNames through `/geo/cities`, no Google), and an address search that returns the exact point. Both read `/geo/*` in the page's language. Without a Google key the address search answers 503 `geo_unavailable`: its list hides and the fields stay manual. FF.api takes no abort signal, so a reply for an older query is dropped instead of cancelled.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr';
@@ -12,7 +8,7 @@ import { ApiError, FF } from '@/runtime/ff';
 import { type Lang, tx } from '../copy';
 import { Input } from './forms';
 
-import type { GeoCity, GeoPlace, Suggestion } from './place-model';
+import type { GeoCity, GeoPlace, Suggestion, WorldRow } from './place-model';
 export { type GeoCity, type GeoPlace, type Suggestion, takesName, withCity } from './place-model';
 
 /** Set once the geo service says it has no key: every search on the page hides. */
@@ -42,6 +38,14 @@ export const geo = {
   reverse(lat: number, lng: number, lang: Lang): Promise<GeoPlace> {
     return call<{ place: GeoPlace }>(FF.get(`/geo/reverse?lat=${lat}&lng=${lng}`, { lang })).then((r) => r.place);
   },
+  /** The world's cities the words name (GeoNames, no Google, never 503). */
+  cities(q: string, lang: Lang): Promise<WorldRow[]> {
+    return FF.get(`/geo/cities?${new URLSearchParams({ q })}`, { lang }).then((r: { cities: WorldRow[] }) => r.cities);
+  },
+  /** A world city picked, made a city of its own when it is not listed yet. */
+  city(id: number, lang: Lang): Promise<GeoCity> {
+    return FF.get(`/geo/cities/${id}`, { lang }).then((r: { city: GeoCity }) => r.city);
+  },
 };
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
@@ -49,43 +53,37 @@ const newToken = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toStri
 const SEARCH = <MagnifyingGlassIcon size={18} className="text-fg-3" aria-hidden="true" />;
 const ITEM = 'kd-mi w-full text-left';
 const MENU = 'kd-menu absolute inset-x-0 top-full z-30 mt-1.5 flex max-h-72 flex-col overflow-y-auto p-1.5';
+const CITY_ITEM = `${ITEM} min-h-11`;
 
-/** The city picker: the listed cities first, then the cities the geo service finds for the words typed (two letters at least). */
+/** The city picker: the listed cities first, then the world's cities the words name (GeoNames through `/geo/cities`, no Google). A world city picked is made a city of its own (`/geo/cities/:id`). */
 export function CityPicker({ lang, id, placeholder, cities, value, onPick }: {
   lang: Lang; id: string; placeholder: string;
   cities: GeoCity[]; value: string;
-  /** A listed city or one the geo service found (it may not be listed yet: the caller adds it). */
+  /** A listed city or a world city (it may not be listed yet: the caller adds it). */
   onPick: (c: GeoCity) => void;
 }) {
-  const down = useGeoDown();
   const [q, setQ] = useState<string | null>(null);
   const [focus, setFocus] = useState(false);
-  const [res, setRes] = useState<{ term: string; items: Suggestion[] }>({ term: '', items: [] });
-  const token = useRef(newToken());
+  const [res, setRes] = useState<{ term: string; items: WorldRow[] }>({ term: '', items: [] });
   const chosen = cities.find((c) => c.slug === value);
   const query = (q ?? '').trim();
   const term = fold(query);
-  const local = cities.filter((c) => !term || [c.name.vi, c.name.en].some((n) => fold(n).includes(term)));
-  const remote = query.length >= 2 && res.term === query && !down
-    ? res.items.filter((s) => !local.some((c) => fold(c.name.vi) === fold(s.main) || fold(c.name.en) === fold(s.main)))
-    : [];
-  const open = focus && (local.length > 0 || remote.length > 0);
+  const local = cities.filter((c) => !term || [c.name.vi, c.name.en, ...(c.aliases ?? [])].some((n) => fold(n).includes(term)));
+  // A world place inside a listed city is that city, already shown above: it is not listed twice.
+  const world = query && res.term === query ? res.items.filter((w) => !w.known || !local.some((c) => c.slug === w.known)) : [];
+  const open = focus && (local.length > 0 || world.length > 0);
 
   useEffect(() => {
-    if (query.length < 2 || down) return;
+    if (!query) return;
+    let live = true;
     const t = setTimeout(() => {
-      geo.suggest(query, 'city', token.current, lang).then((items) => setRes({ term: query, items }), () => {});
-    }, 250);
-    return () => clearTimeout(t);
-  }, [query, down, lang]);
+      geo.cities(query, lang).then((items) => { if (live) setRes({ term: query, items }); }, () => {});
+    }, 150);
+    return () => { live = false; clearTimeout(t); };
+  }, [query, lang]);
 
   const choose = (c: GeoCity) => { onPick(c); setQ(null); setFocus(false); };
-  const chooseRemote = (s: Suggestion) => {
-    const session = token.current;
-    token.current = newToken();
-    setFocus(false);
-    geo.place(s.placeId, session, lang).then((p) => { if (p.city) choose(p.city); }, () => {});
-  };
+  const chooseWorld = (w: WorldRow) => { setFocus(false); geo.city(w.id, lang).then(choose, () => {}); };
 
   return (
     <div className="relative">
@@ -104,22 +102,25 @@ export function CityPicker({ lang, id, placeholder, cities, value, onPick }: {
         onChange={(e) => setQ(e.target.value)}
       />
       {open ? (
-        <ul id={`${id}-list`} role="listbox" className={MENU}>
-          {local.map((c) => (
-            <li key={c.slug} role="option" aria-selected={c.slug === value}>
-              <button type="button" className={ITEM} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(c)}>
-                <span className="kd-hs kd-ell">{tx(c.name, lang)}</span>
-              </button>
-            </li>
-          ))}
-          {remote.map((s) => (
-            <li key={s.placeId} role="option" aria-selected={false}>
-              <button type="button" className={ITEM} onMouseDown={(e) => e.preventDefault()} onClick={() => chooseRemote(s)}>
-                <span className="flex min-w-0 flex-col"><span className="kd-hs kd-ell">{s.main}</span><span className="kd-s kd-ell">{s.secondary}</span></span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className={MENU}>
+          <ul id={`${id}-list`} role="listbox" className="flex flex-col">
+            {local.map((c) => (
+              <li key={c.slug} role="option" aria-selected={c.slug === value}>
+                <button type="button" className={CITY_ITEM} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(c)}>
+                  <span className="kd-hs kd-ell">{tx(c.name, lang)}</span>
+                </button>
+              </li>
+            ))}
+            {world.map((w) => (
+              <li key={w.id} role="option" aria-selected={false}>
+                <button type="button" className={CITY_ITEM} onMouseDown={(e) => e.preventDefault()} onClick={() => chooseWorld(w)}>
+                  <span className="flex min-w-0 flex-col"><span className="kd-hs kd-ell">{w.name}</span><span className="kd-s kd-ell">{[w.region, tx(w.country, lang)].filter(Boolean).join(', ')}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {world.length > 0 ? <p className="kd-s px-2.5 pb-1 pt-2 text-fg-3">GeoNames (CC BY 4.0)</p> : null}
+        </div>
       ) : null}
     </div>
   );

@@ -5,10 +5,12 @@
 import type { Pair } from '../copy';
 
 /** A city as /meta/discovery and /geo/place name it: its centre is [lng, lat], its bbox [west, south, east, north]. */
-export interface GeoCity { slug: string; name: Pair; country?: string; currency: string; timezone?: string; center?: [number, number]; bbox?: [number, number, number, number] }
+export interface GeoCity { slug: string; name: Pair; country?: string; currency: string; timezone?: string; center?: [number, number]; bbox?: [number, number, number, number]; aliases?: string[] }
 /** A place from /geo/place or /geo/reverse. */
 export interface GeoPlace { placeId: string | null; name: string | null; address: string; lat: number; lng: number; area: string | null; city: GeoCity | null }
 export interface Suggestion { placeId: string; main: string; secondary: string }
+/** A place of the world list from /geo/cities; `known` is the listed city it lies in, when it lies in one. */
+export interface WorldRow { id: number; name: string; region: string; countryCode: string; country: Pair; population: number; known: string | null }
 
 /** The list with a city a place named added, unless it is there already. */
 export function withCity<T extends { slug: string }>(list: T[], c: T): T[] {

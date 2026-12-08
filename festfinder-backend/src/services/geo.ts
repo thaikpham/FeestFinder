@@ -3,10 +3,11 @@ import countryToCurrency from 'country-to-currency';
 import type { Queryable } from '../db/index.ts';
 import { slugify } from '../lib/contact.ts';
 import { AppError } from '../lib/errors.ts';
-import { L, same, type Lang } from '../lib/i18n.ts';
+import { L, same, type Lang, type Localized } from '../lib/i18n.ts';
 import {
-  allCities, allCountries, cityAt, cityBySlug, cityForClient, ensureCountry, plainText, rememberCity, type City,
+  allCities, allCountries, cityAt, cityBySlug, cityForClient, countryByCode, ensureCountry, plainText, rememberCity, type City,
 } from '../lib/places.ts';
+import { searchWorldCities, type WorldCity } from '../lib/world-cities.ts';
 
 /*
  * The venue search and the pin (migration 074, 2026-12-07). Google Places (New) answers the autocomplete and a place's
@@ -274,38 +275,93 @@ async function createCity(q: Queryable, raw: RawPlace, name: string, cc: string)
     return null;
   }
   const currency = (countryToCurrency as Record<string, string>)[cc] ?? 'USD';
+  return insertAutoCity(q, { name, cc, timezone, currency, lat, lng, bbox, aliases: [plainText(name)] });
+}
 
-  if (!(await ensureCountry(q, cc))) {
-    const label = (locale: string) => new Intl.DisplayNames([locale], { type: 'region' }).of(cc) ?? cc;
+/**
+ * A city the registry does not list, made from a place a search found: auto, never launched. Its country is made first
+ * when the registry has none; its slug is the name and its country, then -2, -3… while taken.
+ */
+async function insertAutoCity(q: Queryable, p: {
+  name: string; cc: string; timezone: string; currency: string; lat: number; lng: number; bbox: City['bbox']; aliases: string[];
+}): Promise<City | null> {
+  if (!(await ensureCountry(q, p.cc))) {
+    const label = (locale: string) => new Intl.DisplayNames([locale], { type: 'region' }).of(p.cc) ?? p.cc;
     await q.query(
       `insert into countries (code, name, currency, timezone, sort, auto) values ($1,$2,$3,$4,$5,true) on conflict (code) do nothing`,
-      [cc, JSON.stringify(L(label('en'), label('vi'))), currency, timezone, after(allCountries())]);
-    if (!(await ensureCountry(q, cc))) return null;
+      [p.cc, JSON.stringify(L(label('en'), label('vi'))), p.currency, p.timezone, after(allCountries())]);
+    if (!(await ensureCountry(q, p.cc))) return null;
   }
 
-  const stem = slugify(name);
+  const stem = slugify(p.name);
   if (!stem) return null;
   const sort = after(allCities());
-  const aliases = [plainText(name)];
   for (let n = 1; n <= AUTO_TRIES; n++) {
     // The slug is the locality and its country, then -2, -3… while taken; every one stays within the table's 2–40 characters.
-    const tail = `-${cc.toLowerCase()}${n > 1 ? `-${n}` : ''}`;
+    const tail = `-${p.cc.toLowerCase()}${n > 1 ? `-${n}` : ''}`;
     const slug = `${stem.slice(0, 40 - tail.length).replace(/-+$/, '')}${tail}`;
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)) return null;
     if (cityBySlug(slug)) continue;
     const { rows } = await q.query<{ slug: string; created_at: Date | string }>(
       `insert into cities (slug, country_code, name, timezone, currency, lat, lng, bbox, aliases, launched, sort, auto)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,false,$10,true) on conflict (slug) do nothing returning slug, created_at`,
-      [slug, cc, JSON.stringify(same(name)), timezone, currency, lat, lng, bbox, aliases, sort]);
+      [slug, p.cc, JSON.stringify(same(p.name)), p.timezone, p.currency, p.lat, p.lng, p.bbox, p.aliases, sort]);
     if (!rows[0]) continue;
     const city: City = {
-      slug, countryCode: cc, name: same(name), timezone, currency, lat, lng, bbox, aliases,
-      launched: false, sort, auto: true, createdAt: new Date(rows[0].created_at).toISOString(),
+      slug, countryCode: p.cc, name: same(p.name), timezone: p.timezone, currency: p.currency, lat: p.lat, lng: p.lng,
+      bbox: p.bbox, aliases: p.aliases, launched: false, sort, auto: true, createdAt: new Date(rows[0].created_at).toISOString(),
     };
     rememberCity(city);
     return city;
   }
   return null;
+}
+
+/** The names a place of the world list goes by: its name, its ASCII name and the Vietnamese ones GeoNames has. */
+const namesOf = (c: WorldCity) => [c.name, c.asciiname, ...c.alternates];
+
+/** The registry's city a point or a name points at: the one its bounds hold, else one of its country the name or an alias matches. */
+export function knownCity(lat: number, lng: number, cc: string, names: string[]): City | null {
+  const at = cityAt(lat, lng);
+  if (at) return cityBySlug(at);
+  const want = names.map(plainText).filter(Boolean);
+  return allCities().find((c) =>
+    c.countryCode === cc && [plainText(c.name.en), plainText(c.name.vi), ...c.aliases].some((a) => want.includes(a))) ?? null;
+}
+
+const countryNames = new Map<string, Localized>();
+/** A country's name in English and Vietnamese: the registry's when it has the country, else Intl's (kept after the first read). */
+function countryName(cc: string): Localized {
+  const known = countryByCode(cc);
+  if (known) return known.name;
+  let name = countryNames.get(cc);
+  if (!name) {
+    const label = (locale: string) => new Intl.DisplayNames([locale], { type: 'region' }).of(cc) ?? cc;
+    name = L(label('en'), label('vi'));
+    countryNames.set(cc, name);
+  }
+  return name;
+}
+
+/** The places the city picker lists for a query, each with the registry's city it already is, when it is one. */
+export function worldCitySearch(q: string) {
+  return searchWorldCities(q, 20).map((c) => ({
+    id: c.geonameid, name: c.name, region: c.region, countryCode: c.countryCode, country: countryName(c.countryCode),
+    population: c.population, known: knownCity(c.lat, c.lng, c.countryCode, namesOf(c))?.slug ?? null,
+  }));
+}
+
+/** The registry's city for a place of the world list, made when the registry does not have it yet (timezone and currency from the row). */
+export async function worldCityFor(q: Queryable, row: WorldCity): Promise<City | null> {
+  const known = knownCity(row.lat, row.lng, row.countryCode, namesOf(row));
+  if (known) return known;
+  if (!row.timezone) return null;
+  const currency = (countryToCurrency as Record<string, string>)[row.countryCode] ?? 'USD';
+  const aliases = [...new Set(namesOf(row).map(plainText).filter(Boolean))];
+  return insertAutoCity(q, {
+    name: row.name, cc: row.countryCode, timezone: row.timezone, currency, lat: row.lat, lng: row.lng,
+    bbox: box(row.lng - 0.25, row.lat - 0.25, row.lng + 0.25, row.lat + 0.25), aliases,
+  });
 }
 
 /** What the venue form reads for a place. */
