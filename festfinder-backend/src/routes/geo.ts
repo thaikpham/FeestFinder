@@ -1,9 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { notFound } from '../lib/errors.ts';
+import { AppError, notFound } from '../lib/errors.ts';
 import { L } from '../lib/i18n.ts';
+import { cityForClient } from '../lib/places.ts';
+import { worldCity } from '../lib/world-cities.ts';
 import { parse } from '../lib/validate.ts';
-import { placeFrom } from '../services/geo.ts';
+import { placeFrom, worldCityFor, worldCitySearch } from '../services/geo.ts';
 
 /*
  * The venue search and the pin (services/geo.ts, migration 074). No sign-in: the organiser's form keeps
@@ -12,6 +14,8 @@ import { placeFrom } from '../services/geo.ts';
  *   GET /geo/autocomplete?q=&kind=address|city&session=&lat=&lng=   { suggestions }
  *   GET /geo/place/:placeId?session=                                 { place }
  *   GET /geo/reverse?lat=&lng=                                       { place }
+ *   GET /geo/cities?q=                                               { cities } (the world's places, GeoNames; no Google)
+ *   GET /geo/cities/:id                                              { city } (a place of that list made a city)
  */
 
 /** 60 a minute per visitor (the account when signed in, else the IP). */
@@ -65,5 +69,24 @@ export default async function geoRoutes(app: FastifyInstance) {
     const raw = await ctx.geo.reverse(lat, lng, req.lang);
     if (!raw) throw notFound(L('No place at this point', 'Không có địa điểm ở vị trí này'));
     return { place: await placeFrom(ctx.db, raw) };
+  });
+
+  // The city picker's list: no key, no call out, so it never answers 503.
+  app.get('/geo/cities', { config: { rateLimit: RATE } }, async (req, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    const { q } = parse(z.object({ q: z.string().max(120).optional() }), req.query);
+    const query = (q ?? '').trim();
+    if (!query) return { cities: [] };
+    return { cities: worldCitySearch(query) };
+  });
+
+  app.get('/geo/cities/:id', { config: { rateLimit: RATE } }, async (req, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    const { id } = parse(z.object({ id: z.coerce.number().int().positive().max(2147483647) }), req.params);
+    const row = worldCity(id);
+    if (!row) throw notFound(L('No city with this id', 'Không có thành phố với mã này'));
+    const city = await worldCityFor(ctx.db, row);
+    if (!city) throw new AppError(422, 'city_unavailable', L('This city cannot be added', 'Không thể thêm thành phố này'));
+    return { city: cityForClient(city) };
   });
 }

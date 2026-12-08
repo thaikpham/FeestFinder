@@ -228,6 +228,8 @@ export function cityAt(lat: number | null | undefined, lng: number | null | unde
 export const cityForClient = (c: City) => ({
   slug: c.slug, country: c.countryCode, name: c.name, timezone: c.timezone, currency: c.currency,
   center: [c.lng, c.lat] as [number, number], bbox: c.bbox,
+  /** Other names people type for it (accent-free): "sai gon" finds TP.HCM in the city picker. */
+  aliases: c.aliases,
 });
 
 /** What the screens need: launched cities grouped by country, in order. */
