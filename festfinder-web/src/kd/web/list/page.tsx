@@ -6,7 +6,8 @@
  * city's list (/?city=<slug>, app/(kd)/in/[city]). `/map` is the map of the same nights (MapPage).
  * The questions moved to /about (owner, 2026-10-17).
  */
-import { apiOr, SITE_URL, type Lang } from '@/lib/api';
+import { apiOr, jsonLdHtml, SITE_URL, type Lang } from '@/lib/api';
+import { siteGraph } from '@/lib/site';
 import { pick, tx, type Pair } from '../../copy';
 import { inLang } from '../../link';
 import { KdProvider } from '../../runtime';
@@ -107,6 +108,8 @@ export async function ListPage({ lang, city, query = {} }: { lang: Lang; city?: 
           <WebNav lang={lang} current="list" />
           <main id="main" className="flex flex-1 flex-col">
             <h1 className="sr-only">{[T.title, cityName].filter(Boolean).join(' · ')}</h1>
+            {/* The brand and the site's name for search engines, on the home page only (a city's page is the API's). */}
+            {cityOf ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(siteGraph()) }} />}
             {highlight}
             {banner}
             <section aria-labelledby="by-day-h" className="kd-wrap flex flex-col gap-6 pt-10">

@@ -2,6 +2,25 @@
 import type { Metadata } from 'next';
 import { SITE_URL } from '@/lib/api';
 
+import { SOCIAL } from '@/kd/social';
+
+/** The brand's channels and the other ways people spell it (kd/social.ts; the API's `siteNodes` says the same). */
+const SITE_SAME_AS = [SOCIAL.instagram, SOCIAL.facebook];
+const SITE_ALT_NAMES = ['Feest Finder', 'FeestFinder Asia', 'feestfinder.com'];
+
+/** FeestFinder itself as a search engine reads it: the home page's JSON-LD, which names the site and the brand. */
+export const siteGraph = () => ({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'FeestFinder', alternateName: SITE_ALT_NAMES, url: `${SITE_URL}/`,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/ui/assets/apple-touch-icon.png`, width: 180, height: 180 },
+      description: 'EDM club nights, raves and festivals in Vietnam and Asia.', email: 'hello@feestfinder.com', sameAs: SITE_SAME_AS,
+    },
+    { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: 'FeestFinder', alternateName: SITE_ALT_NAMES, inLanguage: ['vi', 'en'], publisher: { '@id': `${SITE_URL}/#organization` } },
+  ],
+});
+
 export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'FeestFinder — club, rave và lễ hội EDM', template: '%s · FeestFinder' },

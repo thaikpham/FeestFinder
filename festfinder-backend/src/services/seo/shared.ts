@@ -185,10 +185,22 @@ export interface ArtistSeo extends Omit<OrganizerSeo, 'kind' | 'headings' | 'pag
 
 export const ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
+/**
+ * FeestFinder's own channels and the other ways people spell it, so search engines read one brand
+ * (Google turned "feestfinder" into "feetfinder", 2026-12-08). The web app's home page says the same
+ * (`SITE_SAME_AS` in festfinder-web/src/lib/site.ts): change both together.
+ */
+export const SITE_SAME_AS = ['https://www.instagram.com/feestfinder/', 'https://www.facebook.com/feestfinderasia'];
+export const SITE_ALT_NAMES = ['Feest Finder', 'FeestFinder Asia', 'feestfinder.com'];
+
 /** FeestFinder itself, at the top of every page's graph. */
 export const siteNodes = (base: string) => [
-  { '@type': 'Organization', '@id': `${base}/#organization`, name: 'FeestFinder', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/ui/assets/apple-touch-icon.png`, width: 180, height: 180 } },
-  { '@type': 'WebSite', '@id': `${base}/#website`, url: `${base}/`, name: 'FeestFinder', inLanguage: ['vi', 'en'], publisher: { '@id': `${base}/#organization` } },
+  {
+    '@type': 'Organization', '@id': `${base}/#organization`, name: 'FeestFinder', alternateName: SITE_ALT_NAMES, url: `${base}/`,
+    logo: { '@type': 'ImageObject', url: `${base}/ui/assets/apple-touch-icon.png`, width: 180, height: 180 },
+    description: 'EDM club nights, raves and festivals in Vietnam and Asia.', email: 'hello@feestfinder.com', sameAs: SITE_SAME_AS,
+  },
+  { '@type': 'WebSite', '@id': `${base}/#website`, url: `${base}/`, name: 'FeestFinder', alternateName: SITE_ALT_NAMES, inLanguage: ['vi', 'en'], publisher: { '@id': `${base}/#organization` } },
 ];
 
 export const crumbList = (base: string, id: string, crumbs: { name: string; path: string }[]) => ({

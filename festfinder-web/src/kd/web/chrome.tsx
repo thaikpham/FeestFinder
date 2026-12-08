@@ -30,6 +30,7 @@ import { installButtonShows } from '../ui/install-gate';
 import { Logo } from '../ui/logo';
 import { SkipLink } from '../ui/skip-link';
 import { TabBar } from '../ui/tabbar';
+import { SOCIAL } from '../social';
 import { WEB } from './copy';
 import { LANG_KEY, rememberLang, useHere } from './lang';
 
@@ -254,6 +255,9 @@ export function WebFooter({ lang, otherLang }: { lang: Lang; otherLang?: { href:
           {/* Opens the feedback sheet (kd/feedback/widget.tsx). */}
           <button type="button" className="kd-nl" onClick={() => window.dispatchEvent(new Event('ff:feedback'))}>{T.feedback}</button>
           <a className="kd-nl" href="mailto:hello@feestfinder.com">hello@feestfinder.com</a>
+          {/* The brand's own channels, linked both ways so search engines read one FeestFinder (kd/social.ts). */}
+          <a className="kd-nl" href={SOCIAL.instagram} rel="me noopener" target="_blank" onClick={foot('instagram')}>Instagram</a>
+          <a className="kd-nl" href={SOCIAL.facebook} rel="me noopener" target="_blank" onClick={foot('facebook')}>Facebook</a>
           {otherLang ? LANGS.filter((l) => l !== lang).map((l) => (
             OWN_SCRIPT.has(l)
               // Thai and Japanese drawn by kd.css from data-name in the system's face: a page in another language fetches no font for one word.
