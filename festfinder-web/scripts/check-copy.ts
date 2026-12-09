@@ -23,7 +23,7 @@ export const PUBLIC = [
 /** Lines every language keeps as they are. */
 export const SAME = new Set([
   'English', 'Tiếng Việt', 'ไทย', '日本語', 'Bahasa Indonesia', 'Radar', 'm:ss', 'you@example.com', '09xx xxx xxx',
-  '48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM', '© {y} FestFinder Co., Ltd', 'Apple Calendar, Outlook (.ics)',
+  '48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM', '© {y} FeestFinder', 'Apple Calendar, Outlook (.ics)',
 ]);
 export const LANGS = ['th', 'ja', 'id'] as const;
 

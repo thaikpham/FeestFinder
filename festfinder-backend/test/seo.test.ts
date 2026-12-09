@@ -131,6 +131,12 @@ describe('event pages for search engines and AI assistants', () => {
     assert.ok(s.page.facts.every((f: any) => !/@|\+84/.test(f.value)), 'no private contact details');
     const types = s.jsonLd['@graph'].map((n: any) => n['@type']);
     assert.deepEqual(types, ['Organization', 'WebSite', 'ProfilePage', 'Organization', 'BreadcrumbList']);
+    // FeestFinder itself: one brand, its other spellings and its own channels (Google read "feetfinder", 2026-12-08).
+    const site = s.jsonLd['@graph'][0];
+    assert.equal(site.name, 'FeestFinder');
+    assert.ok(site.alternateName.includes('Feest Finder'));
+    assert.deepEqual(site.sameAs, ['https://www.instagram.com/feestfinder/', 'https://www.facebook.com/feestfinderasia']);
+    assert.ok(s.jsonLd['@graph'][1].alternateName.includes('feestfinder.com'));
     const org = s.jsonLd['@graph'][3];
     assert.equal(org['@id'], 'http://test.local/o/ravoent#organization');
     assert.deepEqual(org.sameAs, ['https://ravolution.vn']);

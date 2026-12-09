@@ -66,8 +66,8 @@ export const ABOUT = {
   faq: { en: 'Questions', vi: 'Câu hỏi thường gặp' },
   q1: { en: 'What is FeestFinder?', vi: 'FeestFinder là gì?' },
   a1: {
-    en: 'One place to see what is on tonight: EDM club nights, raves and festivals. Every listing is checked before it goes live.',
-    vi: 'Một nơi để biết tối nay có gì: club, rave và lễ hội EDM. Mọi tin đều được kiểm tra trước khi lên sóng.',
+    en: 'FeestFinder (also written Feest Finder; “feest” is Dutch for party) is one place to see what is on tonight: EDM club nights, raves and festivals. Every listing is checked before it goes live.',
+    vi: 'FeestFinder (còn viết là Feest Finder; “feest” là “bữa tiệc” trong tiếng Hà Lan) là nơi để biết tối nay có gì: club, rave và lễ hội EDM. Mọi tin đều được kiểm tra trước khi lên sóng.',
   },
   q2: { en: 'Who sells the tickets?', vi: 'Ai bán vé?' },
   a2: {
