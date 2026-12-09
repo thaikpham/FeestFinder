@@ -56,9 +56,10 @@ test.describe('the about page', () => {
     await expect(contact.getByRole('link', { name: 'Đặt quảng cáo' })).toHaveAttribute('href', '/advertise');
 
     const social = page.getByRole('region', { name: 'Theo dõi chúng tôi' });
-    await expect(social.getByRole('link')).toHaveCount(4);
-    await expect(social.getByRole('link', { name: /Facebook/ })).toHaveAttribute('href', 'https://facebook.com/festfinder.vn');
-    await expect(social.getByRole('link', { name: /Zalo/ })).toHaveAttribute('href', 'https://zalo.me/festfinder');
+    // The brand's own channels, the same as the JSON-LD's sameAs (kd/social.ts).
+    await expect(social.getByRole('link')).toHaveCount(2);
+    await expect(social.getByRole('link', { name: /Instagram/ })).toHaveAttribute('href', 'https://www.instagram.com/feestfinder/');
+    await expect(social.getByRole('link', { name: /Facebook/ })).toHaveAttribute('href', 'https://www.facebook.com/feestfinderasia');
 
     const office = page.getByRole('region', { name: 'Văn phòng và hỗ trợ' });
     await expect(office.getByRole('link', { name: '1900 8386' })).toHaveAttribute('href', 'tel:19008386');

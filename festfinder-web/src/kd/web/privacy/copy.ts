@@ -33,8 +33,8 @@ export const PRIVACY = {
     vi: 'Ai vận hành FeestFinder',
   },
   who_1: {
-    en: 'FestFinder Co., Ltd runs FeestFinder at feestfinder.com. Our office is at 48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM, Vietnam.',
-    vi: 'Công ty TNHH FestFinder vận hành FeestFinder tại feestfinder.com. Văn phòng của chúng tôi ở 48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM, Việt Nam.',
+    en: 'FeestFinder runs feestfinder.com. Our office is at 48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM, Vietnam.',
+    vi: 'FeestFinder vận hành feestfinder.com. Văn phòng của chúng tôi ở 48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM, Việt Nam.',
   },
   who_2: {
     en: 'For any question about this policy or your data, write to hello@feestfinder.com.',

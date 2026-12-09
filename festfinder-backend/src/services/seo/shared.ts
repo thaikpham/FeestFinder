@@ -191,7 +191,7 @@ export const ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, m
  * (`SITE_SAME_AS` in festfinder-web/src/lib/site.ts): change both together.
  */
 export const SITE_SAME_AS = ['https://www.instagram.com/feestfinder/', 'https://www.facebook.com/feestfinderasia'];
-export const SITE_ALT_NAMES = ['Feest Finder', 'FeestFinder Asia', 'feestfinder.com'];
+export const SITE_ALT_NAMES = ['Feest Finder', 'Feestfinder', 'FeestFinder Asia', 'feestfinder.com'];
 
 /** FeestFinder itself, at the top of every page's graph. */
 export const siteNodes = (base: string) => [

@@ -6,7 +6,7 @@ import { SOCIAL } from '@/kd/social';
 
 /** The brand's channels and the other ways people spell it (kd/social.ts; the API's `siteNodes` says the same). */
 const SITE_SAME_AS = [SOCIAL.instagram, SOCIAL.facebook];
-const SITE_ALT_NAMES = ['Feest Finder', 'FeestFinder Asia', 'feestfinder.com'];
+const SITE_ALT_NAMES = ['Feest Finder', 'Feestfinder', 'FeestFinder Asia', 'feestfinder.com'];
 
 /** FeestFinder itself as a search engine reads it: the home page's JSON-LD, which names the site and the brand. */
 export const siteGraph = () => ({

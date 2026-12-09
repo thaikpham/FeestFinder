@@ -6,8 +6,8 @@
  */
 import type { ComponentType } from 'react';
 import {
-  ArrowRightIcon, BriefcaseIcon, ChatCircleDotsIcon, ChatCircleTextIcon, EnvelopeSimpleIcon, FacebookLogoIcon,
-  InstagramLogoIcon, MegaphoneIcon, TiktokLogoIcon,
+  ArrowRightIcon, BriefcaseIcon, ChatCircleDotsIcon, EnvelopeSimpleIcon, FacebookLogoIcon,
+  InstagramLogoIcon, MegaphoneIcon,
 } from '@phosphor-icons/react/ssr';
 import type { IconProps } from '@phosphor-icons/react';
 import { fill, pick, type Lang, tx } from '../../copy';
@@ -19,6 +19,7 @@ import { Accordion, Fact, Stat } from '../../ui/parts';
 import { jsonLdHtml } from '@/lib/api';
 import { WebFooter, WebNav } from '../chrome';
 import { WEB } from '../copy';
+import { SOCIAL as CHANNELS } from '../../social';
 import { ABOUT } from './copy';
 import { loadReach } from './data';
 import { InLang } from '@/kd/ui/in-lang';
@@ -31,11 +32,10 @@ const CONTACTS: readonly { title: 'users' | 'org' | 'brand'; body: 'usersBody' |
   { title: 'brand', body: 'brandBody', email: 'partners@feestfinder.com', Icon: BriefcaseIcon, advertise: true },
 ];
 
+// The brand's real channels (kd/social.ts, also the JSON-LD's sameAs); the old festfinder.vn handles were not ours (2026-12-09).
 const SOCIAL: readonly { label: string; handle: string; href: string; Icon: Icon }[] = [
-  { label: 'Facebook', handle: '/festfinder.vn', href: 'https://facebook.com/festfinder.vn', Icon: FacebookLogoIcon },
-  { label: 'Instagram', handle: '@festfinder.vn', href: 'https://instagram.com/festfinder.vn', Icon: InstagramLogoIcon },
-  { label: 'TikTok', handle: '@festfinder', href: 'https://tiktok.com/@festfinder', Icon: TiktokLogoIcon },
-  { label: 'Zalo', handle: 'FeestFinder OA', href: 'https://zalo.me/festfinder', Icon: ChatCircleTextIcon },
+  { label: 'Instagram', handle: '@feestfinder', href: CHANNELS.instagram, Icon: InstagramLogoIcon },
+  { label: 'Facebook', handle: 'FeestFinder Asia', href: CHANNELS.facebook, Icon: FacebookLogoIcon },
 ];
 
 const HOTLINE = { label: '1900 8386', tel: 'tel:19008386' };

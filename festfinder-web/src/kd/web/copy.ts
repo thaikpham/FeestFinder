@@ -44,7 +44,7 @@ export const WEB = {
   advertise: { en: 'Advertise', vi: 'Quảng cáo' },
   promoteEvent: { en: 'Promote this event', vi: 'Quảng bá sự kiện này' },
   feedback: { en: 'Feedback', vi: 'Góp ý' },
-  company: { en: '© {y} FestFinder Co., Ltd', vi: '© {y} Công ty TNHH FestFinder' },
+  company: { en: '© {y} FeestFinder', vi: '© {y} FeestFinder' },
   crumbs: { en: 'Breadcrumb', vi: 'Đường dẫn' },
   english: { en: 'English', vi: 'English' },
   vietnamese: { en: 'Tiếng Việt', vi: 'Tiếng Việt' },
