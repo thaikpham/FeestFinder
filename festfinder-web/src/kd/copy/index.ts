@@ -82,7 +82,6 @@ export const COMMON = {
   moreN: { en: 'Show {n} more', vi: 'Xem thêm {n}' },
   save: { en: 'Save', vi: 'Lưu' },
   saved: { en: 'Saved', vi: 'Đã lưu' },
-  unsave: { en: 'Remove from saved', vi: 'Bỏ lưu' },
   share: { en: 'Share', vi: 'Chia sẻ' },
   linkCopied: { en: 'Link copied', vi: 'Đã chép liên kết' },
   follow: { en: 'Follow', vi: 'Theo dõi' },
@@ -100,7 +99,6 @@ export const COMMON = {
   // sign-in
   gateSave: { en: 'Log in to save events', vi: 'Đăng nhập để lưu sự kiện' },
   gateFollow: { en: 'Log in to follow', vi: 'Đăng nhập để theo dõi' },
-  gateTickets: { en: 'Log in to buy tickets', vi: 'Đăng nhập để mua vé' },
   emailLabel: { en: 'Email address', vi: 'Địa chỉ email' },
   emailPh: { en: 'you@example.com', vi: 'ban@example.com' },
   zaloLabel: { en: 'Zalo number', vi: 'Số Zalo' },
