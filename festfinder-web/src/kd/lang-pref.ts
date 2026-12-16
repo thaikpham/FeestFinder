@@ -29,6 +29,7 @@ const PAGES: readonly RegExp[] = [
   /^\/a\/(style|city)\/[^/]+$/,
   /^\/(a|p|blog)\/(?!(en|th|ja|id|new|mine|style|city)$)[^/]+$/,
   /^\/(p|blog)$/,
+  /^\/edm(\/(?!(en|th|ja|id)$)[a-z-]+)?$/,
   /^\/(about|advertise|privacy|saved|profile)$/,
   /^\/stats\/[^/]+$/,
 ];

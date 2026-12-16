@@ -83,7 +83,7 @@ export async function HomePage({ lang, city }: { lang: Lang; city?: string }) {
             city={city}
             styles={meta.styles.map((s) => ({ key: s.key, label: s.label }))}
             branches={meta.branches ?? []}
-            places={meta.cities.flatMap((c) => (c.center ? [{ name: tx(c.name, lang), at: c.center }] : []))}
+            places={meta.cities.flatMap((c) => (c.center ? [{ name: tx(c.name, lang), at: c.center, box: c.bbox }] : []))}
             highlight={highlight}
             banner={banner}
             siteUrl={SITE_URL}
