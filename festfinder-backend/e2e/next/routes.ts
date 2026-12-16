@@ -15,8 +15,8 @@ export const OTHER_LANGS = ['en', 'th', 'ja', 'id'] as const;
 /** A route in another language (`?lang=`), whatever its query already says. */
 export const inLang = (path: string, lang: string) => path + (path.includes('?') ? '&' : '?') + 'lang=' + lang;
 export const ROUTES: Record<Role, string[]> = {
-  visitor: ['/', '/?city=ho-chi-minh', '/map', '/e/ravo', '/a', '/a/radar', '/a/slimv', '/a/hoaprox', '/a/style/techno', '/a/city/ho-chi-minh',
-    '/o/ravoent', '/about', '/advertise', '/blog', '/privacy', '/stats/venues', '/kit'],
+  visitor: ['/', '/?city=ho-chi-minh', '/e/ravo', '/a', '/a/radar', '/a/slimv', '/a/hoaprox', '/a/style/techno', '/a/city/ho-chi-minh',
+    '/o/ravoent', '/about', '/advertise', '/blog', '/privacy', '/stats/venues', '/kit', '/edm', '/edm/techno'],
   // /app, /app/list, /app/saved, /app/profile and /app/e/… lead to the site's pages since design v2 phase 4.
   fan: ['/profile', '/saved', '/app/notifications', '/app/alerts', '/app/settings',
     '/app/following', '/app/hyped', '/app/commission', '/app/plan/ravo', '/app/guide/ravo', '/app/live/hozo', '/app/recap/ravo-2025', '/blog/mine', '/blog/new'],

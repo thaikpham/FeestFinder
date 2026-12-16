@@ -96,9 +96,10 @@ const config: NextConfig = {
         // Indonesian /?lang=th|ja|id (design v2 phase 10), each its own too.
         { source: '/', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/en' },
         { source: '/', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/:lang' },
-        // The map of every coming night is the same: /map?lang=en is /map/en, /map?lang=th|ja|id its own page too.
-        { source: '/map', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/map/en' },
-        { source: '/map', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/map/:lang' },
+        // The EDM tree (owner, 2026-12-11): /edm?lang=… and /edm/<branch>?lang=… are pages of their own too.
+        // A branch's rule comes first: after it, /edm's own would be read again as a branch named "en".
+        { source: '/edm/:branch', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/edm/:branch/:lang' },
+        { source: '/edm', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/edm/:lang' },
         // An event or organiser page in English is /e/<slug>?lang=en: a cached page of its own.
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/e/:slug/en' },
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/e/:slug/:lang' },
@@ -184,16 +185,18 @@ const config: NextConfig = {
       { source: '/a/:lang(th|ja|id)', destination: '/a?lang=:lang', permanent: true },
       { source: '/a/:slug/:lang(th|ja|id)', destination: '/a/:slug?lang=:lang', permanent: true },
       { source: '/a/:by(style|city)/:slug/:lang(th|ja|id)', destination: '/a/:by/:slug?lang=:lang', permanent: true },
-      // The map is a page of its own (/map, owner 2026-11-30): the home page's old map view moves there with its query.
-      { source: '/', has: [{ type: 'query', key: 'view', value: 'map' }], destination: '/map', permanent: true },
-      { source: '/map/en', destination: '/map?lang=en', permanent: true },
-      { source: '/map/:lang(th|ja|id)', destination: '/map?lang=:lang', permanent: true },
+      // The map is the home page (owner, 2026-12-11): its own address leads there with its query (?lang= and the rest).
+      { source: '/map', destination: '/', permanent: true },
+      { source: '/map/en', destination: '/?lang=en', permanent: true },
+      { source: '/map/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
+      { source: '/edm/:lang(en|th|ja|id)', destination: '/edm?lang=:lang', permanent: true },
+      { source: '/edm/:branch/:lang(en|th|ja|id)', destination: '/edm/:branch?lang=:lang', permanent: true },
       // FeestFinder sells no tickets and runs no door (owner, 2026-10-20): the old screens lead to their nearest place.
       { source: '/app/tickets', destination: '/profile', permanent: true },
       { source: '/app/checkout/:slug', destination: '/e/:slug', permanent: true },
       { source: '/studio/:page(attendees|door|revenue|promos)', destination: '/studio', permanent: true },
       { source: '/console/orders/:rest*', destination: '/console', permanent: true },
-      { source: '/app/map', destination: '/map', permanent: true },
+      { source: '/app/map', destination: '/', permanent: true },
     ];
   },
 };

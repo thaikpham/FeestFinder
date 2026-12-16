@@ -1,0 +1,150 @@
+/**
+ * A branch of the EDM tree (/edm/<branch> and its languages; owner, 2026-12-11): its name, tempo
+ * and words, the one action (its coming nights, the home list narrowed to it with ?branch=), its
+ * styles, its next nights, its sub-genres (one that is a style of its own leads to that style's
+ * nights) and the artists who play it. Server HTML; the cards are the list's and the directory's.
+ */
+import type { Lang } from '@/lib/api';
+import { jsonLdHtml, SITE_URL } from '@/lib/api';
+import { fill, pick, tx } from '../../copy';
+import { count } from '../../format';
+import { KdLink as Link, inLang } from '../../link';
+import { KdProvider } from '../../runtime';
+import type { Card } from '../../types';
+import { buttonClass } from '../../ui/actions';
+import { InLang } from '@/kd/ui/in-lang';
+import { EventCard } from '../card';
+import { CARD } from '../card-fit';
+import { WebFooter, WebNav } from '../chrome';
+import { WEB } from '../copy';
+import { Crumbs } from '../crumbs';
+import { ArtistCard } from '../directory/card';
+import type { DirArtist } from '../directory/model';
+import { EDM } from './copy';
+import type { Branch } from './data';
+import { BpmBar, branchHref, styleHref } from './tree';
+import { AnthemCard } from './anthem';
+
+export const nightsHref = (key: string, lang: Lang) => inLang('/?branch=' + key, lang);
+
+export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { items: Card[]; total: number }; artists: DirArtist[]; lang: Lang }) {
+  const T = pick(EDM, lang);
+  const W = pick(WEB, lang);
+  const name = tx(b.label, lang);
+  const here = '/edm/' + b.key;
+  const otherLang = lang === 'vi' ? { href: here + '?lang=en', label: W.english } : { href: here, label: W.vietnamese };
+  const lead = b.styles[0] ?? null;
+  // The page's largest picture is its first night's cover: it loads first (one per page).
+  const eager = nights.items.find((e) => e.coverUrl)?.id;
+
+  return (
+    <InLang lang={lang}>
+      <KdProvider lang={lang}>
+        <div className="flex min-h-dvh flex-col" lang={lang}>
+          <WebNav lang={lang} />
+          <Crumbs label={W.crumbs} items={[{ name: T.title, href: inLang('/edm', lang) }, { name }]} />
+          <main id="main" className="kd-wrap flex flex-1 flex-col gap-12 pt-4">
+            <header className="flex max-w-read flex-col gap-4">
+              <h1 className="kd-d1">{name}</h1>
+              <BpmBar b={b} />
+              <p className="kd-t">{tx(b.desc, lang)}</p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {b.nights ? (
+                  <Link className={buttonClass({ tone: 'acc', glow: true })} href={nightsHref(b.key, lang)}>{fill(T.seeNights, { n: count(b.nights, lang) })}</Link>
+                ) : (
+                  <span className="kd-s">{T.noNights}</span>
+                )}
+                {b.guide ? <Link className={buttonClass({ tone: 'default' })} href={inLang('/blog/' + b.guide.slug, lang)}>{T.guide}</Link> : null}
+              </div>
+              {b.styles.length > 1 ? (
+                <ul aria-label={T.styles} className="flex flex-wrap gap-2">
+                  {b.styles.map((s) => (
+                    <li key={s.key}>
+                      <Link className="kd-chip" href={styleHref(s.key, lang)}>
+                        {tx(s.label, lang)}
+                        {s.nights ? <span className="kd-chip-n">{count(s.nights, lang)}</span> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </header>
+
+            {b.anthem ? <AnthemCard a={b.anthem} lang={lang} /> : null}
+
+            {nights.items.length ? (
+              <section aria-labelledby="edm-nights" className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 id="edm-nights" className="kd-d3">{T.comingNights}</h2>
+                  {nights.total > nights.items.length ? <Link className="kd-more kd-hit" href={nightsHref(b.key, lang)}>{T.seeAll}</Link> : null}
+                </div>
+                <div className="kd-cards">
+                  {nights.items.map((e) => <EventCard key={e.id} e={e} lang={lang} fit={CARD} eager={e.id === eager} />)}
+                </div>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="edm-subs" className="flex flex-col gap-4">
+              <h2 id="edm-subs" className="kd-d3">{T.subGenres}</h2>
+              <ul className="kd-cards">
+                {b.subs.map((s) => {
+                  const body = (
+                    <>
+                      <h3 className="kd-h">{s.name}</h3>
+                      <p className="kd-s">{tx(s.desc, lang)}</p>
+                    </>
+                  );
+                  return (
+                    <li key={s.name} className="min-w-0">
+                      {s.style ? (
+                        <Link href={styleHref(s.style, lang)} className="kd-card flex h-full flex-col gap-1.5 p-4 hover:text-info">{body}</Link>
+                      ) : (
+                        <div className="flex h-full flex-col gap-1.5 border-t border-line-1 pt-4">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {artists.length ? (
+              <section aria-labelledby="edm-artists" className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 id="edm-artists" className="kd-d3">{T.artists}</h2>
+                  {lead ? <Link className="kd-more kd-hit" href={inLang('/a/style/' + lead.key, lang)}>{fill(T.allArtists, { s: tx(lead.label, lang) })}</Link> : null}
+                </div>
+                <ul className="kd-dir-cards">
+                  {artists.map((a) => <li key={a.id} className="min-w-0"><ArtistCard a={a} lang={lang} /></li>)}
+                </ul>
+              </section>
+            ) : null}
+          </main>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([
+            {
+              '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'FeestFinder', item: SITE_URL + inLang('/', lang) },
+                { '@type': 'ListItem', position: 2, name: T.title, item: SITE_URL + inLang('/edm', lang) },
+                { '@type': 'ListItem', position: 3, name, item: SITE_URL + branchHref(b.key, lang) },
+              ],
+            },
+            {
+              '@context': 'https://schema.org', '@type': 'DefinedTermSet', name, description: tx(b.desc, lang), url: SITE_URL + branchHref(b.key, lang), inLanguage: lang,
+              hasDefinedTerm: b.subs.map((s) => ({ '@type': 'DefinedTerm', name: s.name, description: tx(s.desc, lang) })),
+            },
+            ...(b.anthem ? [{
+              '@context': 'https://schema.org', '@type': 'MusicRecording', name: b.anthem.title, datePublished: String(b.anthem.year),
+              byArtist: { '@type': 'MusicGroup', name: b.anthem.artist }, url: 'https://www.youtube.com/watch?v=' + b.anthem.youtube,
+              description: tx(b.anthem.why, lang), genre: name,
+            }] : []),
+            ...(nights.items.length ? [{
+              '@context': 'https://schema.org', '@type': 'ItemList', name: T.comingNights,
+              itemListElement: nights.items.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + inLang('/e/' + e.slug, lang) })),
+            }] : []),
+          ]) }} />
+          <div className="mt-auto pt-12"><WebFooter lang={lang} otherLang={otherLang} /></div>
+        </div>
+      </KdProvider>
+    </InLang>
+  );
+}

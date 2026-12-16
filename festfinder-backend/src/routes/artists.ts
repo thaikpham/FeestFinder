@@ -5,6 +5,7 @@ import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { L } from '../lib/i18n.ts';
 import { cityBySlug, cityLabel, citySlug, countryCode, launchedCities } from '../lib/places.ts';
 import { isStyle, STYLES } from '../lib/styles.ts';
+import { isBranch } from '../lib/branches.ts';
 import {
   ARTIST_LINK, ARTIST_ROLE, BOOKING_STATUS, cleanLink, GIG_TYPE, SET_LENGTH, TRAVEL_SCOPE, type ArtistLink,
 } from '../lib/network.ts';
@@ -36,6 +37,8 @@ const DirectoryQuery = z.object({
   q: z.string().trim().max(80).optional(),
   role: csv(z.enum(keysOf(ARTIST_ROLE))).optional(),
   style: csv(z.string().refine(isStyle, 'unknown style')).optional(),
+  /** A branch of the EDM tree (lib/branches.ts): any of its styles. */
+  branch: z.string().refine(isBranch, 'unknown branch').optional(),
   city: citySlug.optional(),
   country: countryCode.optional(),
   booking: csv(z.enum(keysOf(BOOKING_STATUS))).optional(),

@@ -14,7 +14,6 @@ import { count, dayMonth, money, timeRange, weekdayLong, whenLong, whenShort } f
 import { familyOf, g, styleLabel } from '../../genre';
 import { KdProvider } from '../../runtime';
 import { buttonClass } from '../../ui/actions';
-import { Clamp } from '../../ui/clamp';
 import { RadarTag } from '../../ui/origin';
 import { Accordion, Art, Avatar, Tag } from '../../ui/parts';
 import { VenueMap } from '../../map/venue-map';
@@ -23,9 +22,11 @@ import { EventCard } from '../card';
 import { WebFooter, WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
+import { CHAT } from './copy';
 import { CommunityLine, CopyAddress, Countdown, FollowOrg, PromoteLink, ReportLink, SaveWithCount, ShareButton } from './actions';
 import { EventExtras } from './extras';
 import { EventMore } from './more';
+import { ChatSlot } from './chat-slot';
 import { EventClientProvider } from './context';
 import { Lineup } from './lineup';
 import { ListenFirst } from './previews';
@@ -99,13 +100,15 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
         <EventClientProvider ev={ev}>
           <div className={cx('flex min-h-dvh flex-col', g(fam))} lang={lang}>
             <WebNav lang={lang} current="list" />
-            <Crumbs label={T.crumbs} items={seo.page.crumbs.map((c, i, all) => (i === all.length - 1 ? { name: c.name } : { name: c.name, href: c.path }))} />
+            <Crumbs width="read" label={T.crumbs} items={seo.page.crumbs.map((c, i, all) => (i === all.length - 1 ? { name: c.name } : { name: c.name, href: c.path }))} />
 
-            {/* The page's own content: where the skip link (ui/skip-link.tsx) leads. */}
-            <main id="main" className="flex flex-col">
+            {/* The page's own content: where the skip link (ui/skip-link.tsx) leads. One centred column on every
+                width (owner, 2026-12-11): a computer reads the night as a phone does, in the same order. */}
+            <main id="main" className="kd-wrap flex flex-col">
+            <div className="mx-auto flex w-full max-w-read flex-col">
             {/* ---- hero ---- */}
-            <section className="kd-wrap">
-              <div className="grid grid-cols-1 items-start gap-6 desk:grid-cols-2 desk:gap-14">
+            <section>
+              <div className="flex flex-col gap-6">
                 <div className="relative">
                   {/* Without a cover, a poster of the date: the name is the H1 beside it, never twice. */}
                   <ViewTransition name={'ev-' + ev.slug} share="morph" default="none">
@@ -122,9 +125,9 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
                 <div className="flex min-w-0 flex-col gap-4.5">
                   {/* The name alone, nothing above it: the style is on the poster and under "Giới thiệu", the city in the trail and the facts. */}
                   <h1 className="kd-d1">{ev.title}</h1>
-                  {/* The four facts (design v2 phase 2): a grid of two on a computer, rows on a phone. Only facts
+                  {/* The four facts (design v2 phase 2), as rows on every width. Only facts
                       (design v2 phase 12): "Chỉ đường" is under the venue, "Thêm lịch" under "Thêm". */}
-                  <div data-facts className="grid grid-cols-1 border-t border-line-1 desk:grid-cols-2 desk:gap-x-6">
+                  <div data-facts className="flex flex-col border-t border-line-1">
                     <FactCell icon={<CalendarBlankIcon size={18} aria-hidden="true" />} label={T.factWhen}>
                       <span className="kd-num">{whenLong(ev, lang)}{timeRange(ev) ? ' · ' + timeRange(ev) : ''}</span>
                     </FactCell>
@@ -170,11 +173,48 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
                   <CommunityLine lang={lang} />
                 </div>
               </div>
+
+              {/* "Giới thiệu" and "Thông tin chính" open right under the hero (owner, 2026-12-11), never folded:
+                  the about first, then the fact sheet, in the page's one column. */}
+              <div id="about" className="mt-10 flex scroll-mt-32 flex-col gap-10 border-t border-line-1 pt-10">
+                <section aria-labelledby="about-h" className="flex min-w-0 flex-col gap-4">
+                  <h2 id="about-h" className="kd-d2 flex flex-wrap items-center gap-x-3 gap-y-1">{T.about2}{machine ? <Tag tone="line">{T.autoTranslated}</Tag> : null}</h2>
+                  {/* Without the organiser's words, the page's own summary introduces the night. */}
+                  <p className="kd-tl max-w-read whitespace-pre-line text-fg-1">{description || seo.page.summary}</p>
+                  {facts.length ? <div className="flex flex-wrap gap-1.5">{facts.map((f) => <Tag key={f} tone="line">{f}</Tag>)}</div> : null}
+                  {original ? (
+                    <Accordion small summary={T.original} className="border-t border-line-1">
+                      <p className="kd-t whitespace-pre-line text-fg-3" lang={textLang === 'vi' ? 'en' : 'vi'}>{original}</p>
+                    </Accordion>
+                  ) : null}
+                </section>
+                <section aria-labelledby="facts-h" className="flex min-w-0 flex-col gap-4">
+                  <h2 id="facts-h" className="kd-d2">{seo.headings.facts}</h2>
+                  {/* The page's summary, the sentence search engines and AI answers quote; under Giới thiệu when the organiser wrote nothing. */}
+                  {description ? <p className="kd-t max-w-read text-fg-2">{seo.page.summary}</p> : null}
+                  <dl className="flex flex-col border-t border-line-1">
+                    {seo.page.facts.map((f) => (
+                      <div key={f.label} className="grid grid-cols-3 gap-4 border-b border-line-1 py-3">
+                        <dt className="kd-m pt-0.5">{f.label}</dt>
+                        <dd className="kd-t col-span-2 min-w-0 break-words text-fg-1">
+                          {f.href ? <a href={f.href} rel={/^https?:/.test(f.href) ? 'noopener' : undefined} className="kd-hit underline decoration-line-2 underline-offset-4 hover:text-info">{f.value}</a>
+                            : f.datetime ? <time dateTime={f.datetime}>{f.value}</time> : f.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {ev.sources.length ? (
+                    <p className="kd-s">{T.sources}: {ev.sources.map((s, i) => (
+                      <span key={i}>{i ? ' · ' : ''}{s.url ? <a href={s.url} rel="noopener nofollow" className="underline decoration-line-2 underline-offset-4">{tx(s.label, lang)}</a> : tx(s.label, lang)}</span>
+                    ))}</p>
+                  ) : null}
+                </section>
+              </div>
             </section>
 
             {/* ---- body ---- */}
             {/* One column, the tickets first (owner, 2026-10-20: no side column on any page). */}
-            <section className="kd-wrap pt-10 tab:pt-14">
+            <section className="pt-10 tab:pt-14">
                 <div className="flex flex-col gap-11">
                   <TicketsPanel lang={lang} />
                   {ev.updates.length ? (
@@ -199,45 +239,12 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
 
                   <ListenFirst lang={lang} />
 
-                  <section id="about" aria-labelledby="about-h" className="flex max-w-read scroll-mt-32 flex-col gap-3">
-                    <h2 id="about-h" className="kd-d3 flex flex-wrap items-center gap-x-3 gap-y-1">{T.about2}{machine ? <Tag tone="line">{T.autoTranslated}</Tag> : null}</h2>
-                    {description ? (
-                      <Clamp lines={3} more={pick({ m: { vi: 'Xem thêm', en: 'Show more' } }, lang).m} less={pick({ l: { vi: 'Thu gọn', en: 'Show less' } }, lang).l} className="kd-tl max-w-[680px] whitespace-pre-line text-fg-1">
-                        {description}
-                      </Clamp>
-                    ) : null}
-                    {facts.length ? <div className="flex flex-wrap gap-1.5">{facts.map((f) => <Tag key={f} tone="line">{f}</Tag>)}</div> : null}
-                    {original ? (
-                      <Accordion small summary={T.original} className="border-t border-line-1">
-                        <p className="kd-t whitespace-pre-line text-fg-3" lang={textLang === 'vi' ? 'en' : 'vi'}>{original}</p>
-                      </Accordion>
-                    ) : null}
-                    <Accordion small summary={seo.headings.facts} className="border-t border-line-1">
-                      <div className="flex flex-col gap-3">
-                        <p className="kd-s">{seo.page.summary}</p>
-                        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 tab:grid-cols-2">
-                          {seo.page.facts.map((f) => (
-                            <div key={f.label} className="flex flex-col gap-0.5">
-                              <dt className="kd-m">{f.label}</dt>
-                              <dd className="kd-s text-fg-2">{f.href ? <a href={f.href} rel={/^https?:/.test(f.href) ? 'noopener' : undefined} className="kd-hit underline decoration-line-2 underline-offset-4 hover:text-fg-1">{f.value}</a> : f.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                        {ev.sources.length ? (
-                          <p className="kd-s">{T.sources}: {ev.sources.map((s, i) => (
-                            <span key={i}>{i ? ' · ' : ''}{s.url ? <a href={s.url} rel="noopener nofollow" className="underline decoration-line-2 underline-offset-4">{tx(s.label, lang)}</a> : tx(s.label, lang)}</span>
-                          ))}</p>
-                        ) : null}
-                      </div>
-                    </Accordion>
-                  </section>
-
                   <EventExtras lang={lang} />
                 </div>
             </section>
 
             {/* ---- venue ---- */}
-            <section id="venue" aria-labelledby="venue-h" className="kd-wrap scroll-mt-32 pt-[clamp(56px,7vw,88px)]">
+            <section id="venue" aria-labelledby="venue-h" className="scroll-mt-32 pt-[clamp(56px,7vw,88px)]">
               <div className="flex flex-col gap-6">
                 <div className="flex max-w-read flex-col gap-3">
                   {/* The name is the heading; the address and "Chỉ đường" under it say what it is. No label above it. */}
@@ -264,24 +271,31 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
               </div>
             </section>
 
+            {/* ---- chat: the night's room and its style's (owner, 2026-12-11), anyone reads, signed in writes ---- */}
+            <section id="chat" aria-labelledby="chat-h" className="flex scroll-mt-32 flex-col gap-4 pt-[clamp(56px,7vw,88px)]">
+              <h2 id="chat-h" className="kd-d2">{pick(CHAT, lang).title}</h2>
+              <ChatSlot lang={lang} />
+            </section>
+
             {/* ---- the rest: going with friends, the guide, the calendar, Hỏi đáp and Hype, folded under "Thêm" (design v2 phase 12) ---- */}
-            <section className="kd-wrap pt-[clamp(56px,7vw,88px)]">
+            <section className="pt-[clamp(56px,7vw,88px)]">
               <EventMore lang={lang} />
             </section>
 
             {/* ---- also by the organiser ---- */}
             {also.length ? (
-              <section aria-labelledby="also-h" className="kd-wrap flex flex-col gap-5 pt-[clamp(56px,7vw,88px)]">
+              <section aria-labelledby="also-h" className="flex flex-col gap-5 pt-[clamp(56px,7vw,88px)]">
                 <div className="kd-sec">
                   <h2 id="also-h" className="kd-d2">{alsoIsOrg && org ? fill(T.alsoBy, { o: org.name }) : T.youMayLike}</h2>
                   {alsoIsOrg && org ? <Link className={buttonClass({ size: 'sm' })} href={inLang('/o/' + org.slug, lang)}>{T.viewProfile}</Link> : null}
                 </div>
-                {/* Rows, a column on a phone and side by side wider (design v2 phase 11): a night without a cover is no big title tile. */}
-                <div className="grid tab:grid-cols-2 tab:gap-x-8 wide:grid-cols-3">
+                {/* Rows (design v2 phase 11): a night without a cover is no big title tile. */}
+                <div className="flex flex-col">
                   {also.map((e) => <EventCard key={e.id} e={e} lang={lang} look="row" />)}
                 </div>
               </section>
             ) : null}
+            </div>
             </main>
 
             {hasTickets ? <BuyDock lang={lang} price={cheapest > 0 && !ev.priceUnknown ? money(cheapest, ev.currency, lang) : null} /> : null}

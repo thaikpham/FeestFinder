@@ -14,3 +14,20 @@ export const RIDE = {
   linkCopied: { en: 'Link copied', vi: 'Đã chép link' },
   close: { en: 'Close', vi: 'Đóng' },
 };
+
+/** The event page's chat (./chat.tsx; owner, 2026-12-11). The rooms' names come from the API. */
+export const CHAT = {
+  title: { en: 'Chat', vi: 'Chat' },
+  rooms: { en: 'Chat rooms', vi: 'Phòng chat' },
+  signin: { en: 'Sign in to chat', vi: 'Đăng nhập để chat' },
+  placeholder: { en: 'Write a message', vi: 'Viết tin nhắn' },
+  send: { en: 'Send', vi: 'Gửi' },
+  closed: { en: 'This chat has closed', vi: 'Phòng chat đã đóng' },
+  empty: { en: 'No messages yet', vi: 'Chưa có tin nhắn' },
+  older: { en: 'Earlier messages', vi: 'Tin cũ hơn' },
+  report: { en: 'Report', vi: 'Báo cáo' },
+  remove: { en: 'Delete', vi: 'Xoá' },
+  hidden: { en: 'Hidden after reports', vi: 'Đã ẩn vì báo cáo' },
+  you: { en: 'You', vi: 'Bạn' },
+  rules: { en: 'Rules', vi: 'Quy tắc' },
+};

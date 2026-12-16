@@ -236,7 +236,7 @@
 
   /* ---- mobile shell ---- */
   .kd-bar { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px 0 16px; }
-  .kd-tabbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 64px; padding: 0 4px; border-radius: var(--radius-sheet); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kd-tabbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 64px; padding: 0 4px; border-radius: var(--radius-sheet); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .kd-tb { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--color-fg-3); transition: color var(--dur-1) var(--ease-ff); }
   .kd-tb:hover { color: var(--color-fg-1); }
   .kd-tb[aria-current='page'] { color: var(--color-fg-1); }
@@ -290,23 +290,23 @@
   /* ---- web ---- */
   .kd-wrap { width: 100%; padding-inline: var(--kd-gutter); }
   .kd-nav { position: sticky; top: 0; z-index: 30; background: var(--color-surface-1); border-bottom: 1px solid var(--color-line-1); }
-  /* The list's sticky filter bar (web/list/browser.tsx), under the nav: 57px high on a phone, 65px from 900px. Over the menu scrim (25), like the nav. */
-  .kd-cmd { position: sticky; top: 57px; z-index: 27; background: var(--color-surface-0); border-bottom: 1px solid var(--color-line-1); }
-  @media (min-width: 900px) { .kd-cmd { top: 65px; } }
-  /* Scrolling down on a phone hides the frame (ui/immersive.tsx): the nav and the list's filter bar slide up, the tab bar down,
-     the bell and the install pill drop with it, the event page's buy bar drops to the bottom edge (its shadow fills the home indicator's strip).
-     Transforms only; a focus inside brings a part back. Not on a screen with a dock (checkout and the like), whose bar sits on the tab bar. */
+  /* Scrolling down hides the frame on every width and every page (ui/immersive.tsx; owner, 2026-12-11): the nav slides up
+     (a back office's folded bar too, unless its menu is open), its shadow-free edge leaving the page the whole screen; scrolling up
+     brings it back. Transforms only; a focus inside brings a part back. Not on a screen with a dock (the app's own bars), whose bar
+     sits on the tab bar. On a phone the tab bar slides down, the bell and the install pill drop with it, and the event page's buy bar
+     drops to the bottom edge (its shadow fills the home indicator's strip). */
+  .kd-nav, .kd-side-nav { transition: transform var(--dur-2) var(--ease-ff); }
+  html[data-chrome-away]:not(:has(.kd-dock)) .kd-nav:not(:focus-within) { transform: translateY(-100%); }
   @media (max-width: 899px) {
-    .kd-nav, .kd-cmd, .kd-tabbar-edge { transition: transform var(--dur-2) var(--ease-ff); }
+    html[data-chrome-away] .kd-side-nav:not([data-open]):not(:focus-within) { transform: translateY(-100%); }
+    .kd-tabbar-edge { transition: transform var(--dur-2) var(--ease-ff); }
     .kd-bell, .kd-install-fab { transition: transform var(--dur-2) var(--ease-ff), bottom var(--dur-2) var(--ease-ff); }
-    html[data-chrome-away]:not(:has(.kd-dock)) .kd-nav:not(:focus-within) { transform: translateY(-100%); }
-    html[data-chrome-away]:not(:has(.kd-dock)) .kd-cmd { transform: translateY(-57px); }
     html[data-chrome-away]:not(:has(.kd-dock)) .kd-tabbar-edge:not(:focus-within) { transform: translateY(100%); }
     html[data-chrome-away]:not(:has(.kd-dock)) :is(.kd-bell, .kd-install-fab):not(:focus-within) { transform: translateY(56px); }
     html[data-chrome-away] .kd-buy-dock:not([data-away]) { transform: translateY(calc(56px + env(safe-area-inset-bottom))); box-shadow: inset 0 1px 0 var(--color-line-1), 0 env(safe-area-inset-bottom) 0 var(--color-surface-1); }
   }
-  @media (max-width: 899px) and (prefers-reduced-motion: reduce) {
-    .kd-nav, .kd-cmd, .kd-tabbar-edge, .kd-buy-dock, .kd-install-fab, .kd-bell { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .kd-nav, .kd-side-nav, .kd-tabbar-edge, .kd-buy-dock, .kd-install-fab, .kd-bell { transition: none; }
   }
   /* The language switch (web/chrome.tsx): two flags, each a 44px link; the chosen one full and ringed in the information colour. */
   .kd-flags { display: inline-flex; align-items: center; }
@@ -545,6 +545,72 @@
   .kd-cstamps > * { display: block; width: var(--s); height: var(--s); }
   .kd-cstamp-more { display: grid; place-items: center; border-radius: var(--radius-opt); font-size: clamp(9px, calc(var(--s) * 0.32), 15px); font-weight: 600; color: var(--color-fg-2); box-shadow: inset 0 0 0 1px var(--color-line-1); }
   .kd-cstamp-more:hover { color: var(--color-fg-1); }
+
+  /* ---- the home page's timeline (web/list/timeline.tsx, owner 2026-12-11) ----
+     The date column, a rail of the information colour that fades into a line as the days get further,
+     a node per day (today's lit), and the nights beside it. Its list is kd-tl-list: kd-tl alone is the lead text. */
+  .kd-tl-list { --tl-date: 48px; --tl-gap: 28px; position: relative; display: flex; flex-direction: column; }
+  @media (min-width: 760px) { .kd-tl-list { --tl-date: 88px; --tl-gap: 48px; } }
+  .kd-tl-list::before { content: ''; position: absolute; top: 20px; bottom: 0; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 1px); width: 2px; border-radius: 2px; background: linear-gradient(to bottom, var(--color-info), color-mix(in srgb, var(--color-info) 35%, var(--color-line-1)) 320px, var(--color-line-1) 720px); }
+  .kd-tl-day { position: relative; display: grid; grid-template-columns: var(--tl-date) minmax(0, 1fr); column-gap: var(--tl-gap); padding-block: 10px; }
+  .kd-tl-day::before { content: ''; position: absolute; z-index: 1; top: 26px; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--color-surface-0); box-shadow: inset 0 0 0 2px var(--color-info); }
+  .kd-tl-today::before { background: var(--color-info); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-info) 22%, transparent), 0 0 22px color-mix(in srgb, var(--color-info) 70%, transparent); }
+  .kd-tl-date { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 14px; text-align: right; white-space: nowrap; align-self: start; min-width: 0; }
+  @media (min-width: 760px) {
+    .kd-tl-date { position: sticky; top: 84px; transition: top var(--dur-2) var(--ease-ff); }
+    /* The nav slid away (ui/immersive.tsx): the date rises with it. */
+    html[data-chrome-away] .kd-tl-date { top: 20px; }
+  }
+  .kd-tl-num { font-size: 30px; line-height: 0.9; letter-spacing: -0.045em; font-weight: 700; color: var(--color-fg-1); }
+  @media (min-width: 760px) { .kd-tl-num { font-size: 56px; } }
+  .kd-tl-today .kd-tl-num { color: var(--color-info); text-shadow: 0 0 28px color-mix(in srgb, var(--color-info) 45%, transparent); }
+  /* A branch's classic (web/edm/anthem.tsx): our own tile until play (nothing from YouTube loads before), the year set large behind
+     the title, a round play button; then the player in its place. Its three things to hear are numbered in the information colour. */
+  .kd-anthem { position: relative; display: flex; align-items: center; gap: 16px; min-height: 148px; padding: 20px; overflow: hidden; border: 1px solid var(--color-line-1); border-radius: var(--radius-card); background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-info) 16%, transparent), transparent 60%), var(--color-surface-1); cursor: pointer; transition: border-color var(--dur-1) var(--ease-ff); }
+  .kd-anthem:hover { border-color: color-mix(in srgb, var(--color-info) 55%, var(--color-line-1)); }
+  .kd-anthem-year { position: absolute; right: 12px; bottom: -14px; font-size: 96px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: color-mix(in srgb, var(--color-info) 14%, transparent); pointer-events: none; }
+  .kd-anthem-play { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 9999px; background: var(--color-inverse); color: var(--color-on-inverse); transition: transform var(--dur-1) var(--ease-ff); }
+  .kd-anthem:hover .kd-anthem-play { transform: scale(1.06); }
+  .kd-anthem-n { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 9999px; border: 1px solid var(--color-info); color: var(--color-info); font-size: 12px; font-weight: 700; }
+  .kd-anthem-dot { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 16%, transparent); color: var(--color-info); transition: background-color var(--dur-1) var(--ease-ff); }
+  button:hover > .kd-anthem-dot, button[aria-pressed="true"] > .kd-anthem-dot { background: var(--color-info); color: var(--color-on-accent); }
+  .kd-tl-month { padding: 28px 0 8px calc(var(--tl-date) + var(--tl-gap)); }
+  .kd-tl-night { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px; margin-inline: -10px; border-radius: var(--radius-card); transition: background-color var(--dur-1) var(--ease-ff); }
+  @media (min-width: 760px) { .kd-tl-night { gap: 20px; padding: 12px 16px; margin-inline: -16px; } }
+  .kd-tl-night:hover { background: var(--color-surface-1); }
+  .kd-tl-night + .kd-tl-night::before { content: ''; position: absolute; top: 0; left: 10px; right: 10px; height: 1px; background: var(--color-line-1); }
+  .kd-tl-thumb { width: 56px; height: 56px; flex-shrink: 0; }
+  @media (min-width: 760px) { .kd-tl-thumb { width: 96px; height: 96px; } }
+  .kd-tl-live .kd-tl-thumb { box-shadow: inset 0 0 0 1px var(--color-line-1), 0 0 0 2px var(--color-info), 0 0 24px color-mix(in srgb, var(--color-info) 45%, transparent); }
+  /* The title is the row's link; its box covers the row, under the pin button. */
+  .kd-tl-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+  .kd-tl-link:focus-visible { outline: none; }
+  .kd-tl-link:focus-visible::after { outline: 2px solid var(--color-lime); outline-offset: -2px; }
+  .kd-tl-night:hover .kd-tl-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  /* The week strip: seven days in glass over the foot of the map, each a column with its stamps and a bar. */
+  .kd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: var(--radius-sheet); }
+  @media (min-width: 760px) { .kd-week { gap: 6px; padding: 10px; } }
+  .kd-week-day { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 8px 2px; border-radius: var(--radius-card); color: inherit; transition: background-color var(--dur-1) var(--ease-ff); }
+  a.kd-week-day:hover { background: rgba(255, 255, 255, 0.07); }
+  .kd-week-none { opacity: 0.4; }
+  .kd-week-num { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; font-size: 17px; line-height: 1; letter-spacing: -0.03em; font-weight: 700; color: var(--color-fg-1); }
+  @media (min-width: 760px) { .kd-week-num { font-size: 26px; } }
+  .kd-week-on { background: var(--color-info); color: var(--color-on-accent); box-shadow: 0 0 22px color-mix(in srgb, var(--color-info) 55%, transparent); }
+  .kd-week-stamps { display: flex; justify-content: center; height: 22px; }
+  @media (min-width: 760px) { .kd-week-stamps { height: 32px; } }
+  .kd-week-stamp { display: block; width: 22px; }
+  @media (min-width: 760px) { .kd-week-stamp { width: 32px; } }
+  .kd-week-stamp + .kd-week-stamp { margin-left: -10px; }
+  @media (max-width: 759px) { .kd-week-stamp:nth-child(n + 2) { display: none; } }
+  .kd-week-bar { position: relative; width: 6px; height: 28px; border-radius: 3px; background: var(--color-line-1); overflow: hidden; }
+  @media (min-width: 760px) { .kd-week-bar { width: 8px; height: 40px; } }
+  .kd-week-bar::after { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--h, 0) * 100%); border-radius: inherit; background: var(--color-info); }
+
+  /* An address that narrows the home page hides its highlight from the first paint (app/(kd)/layout.tsx PAGE_LANG). */
+  html[data-narrowed] [data-surface] { display: none !important; }
+  /* The home page's map: its foot melts into the page, under the week strip. */
+  .kd-map-fade { position: absolute; z-index: 1; inset: auto 0 0; height: 140px; pointer-events: none; background: linear-gradient(to top, var(--color-surface-0), transparent); }
   .kd-bdg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 14px 8px 12px; border: 0; border-radius: var(--radius-card); text-align: center; cursor: pointer; color: inherit; background: var(--color-surface-1); box-shadow: inset 0 0 0 1px var(--color-line-1); transition: box-shadow var(--dur-1) var(--ease-ff), background-color var(--dur-1) var(--ease-ff); }
   .kd-bdg:hover { box-shadow: inset 0 0 0 1px var(--color-line-2); }
   .kd-bdg[aria-pressed='true'] { background: var(--color-surface-2); box-shadow: inset 0 0 0 1.5px var(--color-fg-1); }

@@ -158,8 +158,8 @@ test('the first screens ask little: few controls in sight', async ({ page }) => 
   const problems = watch(page);
   await page.goto('/');
   await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  // Home page: the chips and the nights by day.
-  await expect(page.getByRole('group', { name: 'Theo ngày' })).toBeVisible();
+  // Home page: the map with its title and chips, the week strip on its foot.
+  await expect(page.getByRole('region', { name: 'Bản đồ sự kiện' })).toBeVisible();
   const home = await controlsInSight(page);
   expect(home.n, home.names.join(' | ')).toBeLessThanOrEqual(IN_SIGHT.home);
   // Event page: go directly to a known event.

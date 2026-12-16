@@ -18,17 +18,17 @@ async function open(page: Page, path: string) {
 
 test('a computer: the tab bar\'s places on top (owner, 2026-10-21), the search, the languages, "Đăng sự kiện"; no styles menu', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const problems = await open(page, '/map');
+  const problems = await open(page, '/');
   const nav = page.getByRole('navigation', { name: 'Chính' });
-  // The same places, order and icons as the phone's tab bar; "Tôi" is the account menu at the end.
-  await expect(nav.getByRole('link')).toHaveText(['Sự kiện', 'Bản đồ', 'Blog', 'Đã lưu']);
+  // The same places, order and icons as the phone's tab bar; "Tôi" is the account menu at the end. The map is the home page (owner, 2026-12-11).
+  await expect(nav.getByRole('link')).toHaveText(['Bản đồ', 'Blog', 'Đã lưu']);
   await expect(nav.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('banner').getByRole('button', { name: 'Dòng nhạc' })).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng sự kiện' })).toHaveAttribute('href', '/studio/new');
   // The language switch is two flags, the page's own ringed (owner, 2026-10-20).
   const flags = page.getByRole('banner').getByRole('group', { name: 'Ngôn ngữ' });
   await expect(flags.getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('aria-current', 'true');
-  await expect(flags.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/map?setlang=en');
+  await expect(flags.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/?setlang=en');
   // No tab bar on a computer (its "Tôi" tab is the account menu here).
   await expect(page.getByRole('navigation', { name: 'Chính' }).getByRole('link', { name: 'Tôi' })).toBeHidden();
   // Between 900 and 1200px the field is an icon that opens the search sheet; ⌘K / Ctrl+K opens it too.
@@ -38,7 +38,7 @@ test('a computer: the tab bar\'s places on top (owner, 2026-10-21), the search, 
   expect(problems).toEqual([]);
 });
 
-test('a phone: the five places in the tab bar on every public screen; the bar on top keeps the logo and the search, "Đăng sự kiện" is in "Tôi"', async ({ page }) => {
+test('a phone: the four places in the tab bar on every public screen; the bar on top keeps the logo and the search, "Đăng sự kiện" is in "Tôi"', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const missing: string[] = [];
@@ -46,9 +46,12 @@ test('a phone: the five places in the tab bar on every public screen; the bar on
   for (const path of ROUTES.visitor.filter((p) => p !== '/kit')) {
     await open(page, path);
     const tabs = page.getByRole('navigation', { name: 'Chính' });
-    for (const name of ['Sự kiện', 'Bản đồ', 'Blog', 'Đã lưu', 'Tôi']) {
+    for (const name of ['Bản đồ', 'Blog', 'Đã lưu', 'Tôi']) {
       if (!(await tabs.getByText(name, { exact: true }).isVisible())) missing.push(`${path}: ${name}`);
     }
+    // They share the whole width: no empty column at the end.
+    const last = (await tabs.getByRole('link', { name: 'Tôi', exact: true }).boundingBox())!;
+    if (last.x + last.width < 380) missing.push(`${path}: the tabs stop at ${Math.round(last.x + last.width)}px of 390`);
     // Search left the tab bar for the top (design v2 phase 12, owner 2026-10-18).
     if (await tabs.getByText('Tìm', { exact: true }).count()) missing.push(`${path}: Tìm in the tab bar`);
     if (!(await page.getByRole('banner').getByRole('button', { name: 'Tìm kiếm' }).isVisible())) missing.push(`${path}: search on top`);
@@ -119,7 +122,30 @@ test('a phone: scrolling down hides the frame, scrolling up brings it back (ui/i
   await ctx.close();
 });
 
-test('a link prefetches its page once someone reaches for it; only the five places as soon as they are in sight (owner, 2026-10-22)', async ({ browser }) => {
+test('a computer too: scrolling down slides the nav away, scrolling up brings it back, and the timeline’s date rises with it (owner, 2026-12-11)', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  const page = await ctx.newPage();
+  const problems = await open(page, '/');
+  const banner = page.getByRole('banner');
+  await page.mouse.wheel(0, 1600);
+  await expect(page.locator('html[data-chrome-away]')).toHaveCount(1);
+  await expect.poll(async () => (await banner.boundingBox())?.y ?? 0).toBeLessThan(-40);
+  // The sticky date of the day in view sits near the top, where the nav was.
+  await expect.poll(() => page.locator('.kd-tl-date').evaluateAll((ds) => ds.some((d) => Math.round(d.getBoundingClientRect().top) === 20))).toBe(true);
+  await page.mouse.wheel(0, -200);
+  await expect(page.locator('html[data-chrome-away]')).toHaveCount(0);
+  await expect.poll(async () => (await banner.boundingBox())?.y ?? -1).toBe(0);
+  // A focus inside the nav keeps it on screen.
+  await page.mouse.wheel(0, 600);
+  await expect(page.locator('html[data-chrome-away]')).toHaveCount(1);
+  await banner.getByRole('link', { name: 'Blog' }).focus();
+  await expect.poll(async () => (await banner.boundingBox())?.y ?? -1).toBe(0);
+  expect(problems).toEqual([]);
+  await ctx.close();
+});
+
+test('a link prefetches its page once someone reaches for it; only the places as soon as they are in sight (owner, 2026-10-22)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const page = await ctx.newPage();
   const problems = watch(page);
@@ -139,16 +165,14 @@ test('a link prefetches its page once someone reaches for it; only the five plac
   const pathOf = (a: string) => new URL(a, 'http://x').pathname;
   await page.goto('/?lang=en');
   await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  // On a phone the places are the tab bar (Sự kiện reloads the list, so it is a plain link), prefetched
+  // On a phone the places are the tab bar (Bản đồ reloads the home page, so it is a plain link), prefetched
   // with and without their query; nothing else, not one card.
   await expect.poll(() => prefetched).toContain('/blog?lang=en');
   await settled();
-  expect(prefetched.filter((p) => !['/map', '/blog', '/saved', '/profile'].includes(pathOf(p)))).toEqual([]);
+  expect(prefetched.filter((p) => !['/blog', '/saved', '/profile'].includes(pathOf(p)))).toEqual([]);
 
-  // A pointer over a night in a day's sheet (a phone's calendar on /map): that one page, once (and its path
-  // without the query, as Next does).
-  await page.goto('/map?lang=en');
-  await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
+  // A pointer over a night in a day's sheet (a phone's calendar, on the same home page: reloading it would leave the
+  // first load's prefetches unanswered): that one page, once (and its path without the query, as Next does).
   await page.locator('section[aria-labelledby="cal-h"] td button').first().tap();
   const first = page.getByRole('dialog').getByRole('link').first();
   const href = (await first.getAttribute('href'))!;

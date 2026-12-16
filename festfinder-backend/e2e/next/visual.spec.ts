@@ -15,14 +15,14 @@ import { expect, test } from '@playwright/test';
 test.skip(!process.env.FF_VISUAL, 'set FF_VISUAL=1 (npm run test:visual)');
 
 /**
- * The home page (the nights by day), the map page (/map: map + calendar, owner 2026-11-30), the event
- * page, the artists, the kit; and two regions on their own (design v2 phase 14), because a full page's
- * 1 % misses a change in a small place: the event hero and the map page's calendar toolbar.
+ * The home page (the map, the timeline and the calendar, owner 2026-12-11), the event page, the artists,
+ * the kit; and two regions on their own (design v2 phase 14), because a full page's 1 % misses a change
+ * in a small place: the event hero and the home page's calendar toolbar.
  */
 const screens: { path: string; region?: string; name?: string }[] = [
-  { path: '/' }, { path: '/map' }, { path: '/e/ravo' }, { path: '/a' }, { path: '/kit' },
+  { path: '/' }, { path: '/e/ravo' }, { path: '/a' }, { path: '/kit' },
   { path: '/e/ravo', region: 'section.kd-wrap', name: 'event-hero' },
-  { path: '/map', region: 'section[aria-labelledby="cal-h"]', name: 'map-calendar' },
+  { path: '/', region: 'section[aria-labelledby="cal-h"]', name: 'home-calendar' },
 ];
 const SIZES = [{ name: 'phone', width: 390, height: 844 }, { name: 'tablet', width: 768, height: 1024 }, { name: 'desktop', width: 1440, height: 900 }];
 

@@ -45,7 +45,7 @@ export const STYLE_LABEL: Record<string, { vi: string; en: string }> = Object.fr
   ['melodic-techno', 'Melodic house & techno'], ['minimal', 'Minimal / deep tech'],
   ['house', 'House'], ['tech-house', 'Tech house'], ['deep-house', 'Deep house'], ['progressive-house', 'Progressive house'],
   ['afro-house', 'Afro house'], ['organic-house', 'Organic house'], ['bass-house', 'Bass house'], ['nu-disco', 'Nu disco'],
-  ['indie-dance', 'Indie dance'], ['amapiano', 'Amapiano'],
+  ['indie-dance', 'Indie dance'], ['amapiano', 'Amapiano'], ['vinahouse', 'Vinahouse'],
   ['trance', 'Trance'], ['psytrance', 'Psytrance'], ['hard-dance', 'Hard dance'], ['hardstyle', 'Hardstyle'], ['rawstyle', 'Rawstyle'], ['hardcore', 'Hardcore'],
   ['gabber', 'Gabber'], ['dubstep', 'Dubstep'], ['drum-and-bass', 'Drum & bass'], ['breakbeat', 'Breakbeat'], ['uk-garage', 'UK garage'],
   ['future-bass', 'Trap & future bass'], ['bass', 'Bass'], ['electro', 'Electro'],

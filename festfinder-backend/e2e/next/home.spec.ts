@@ -2,10 +2,9 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { watch } from '../checks.ts';
 
 /*
- * The home page is the list of every event by day (owner, 2026-10-17; festfinder-web/src/kd/web/list):
- * no "Khám phá" page any more, /list leads here with its filters and /map leads to the map page
- * (owner, 2026-11-30), the banner and the questions sit below the list, and the logo and icons both
- * fronts serve load. The list itself is checked in list.spec.ts, the map page in map.spec.ts.
+ * The home page is the map (owner, 2026-12-11; festfinder-web/src/kd/web/list): no "Khám phá" or
+ * "Sự kiện" place any more, /list and /map lead here with their query, and the logo and icons both
+ * fronts serve load. The map, the timeline and the calendar are checked in map.spec.ts.
  */
 
 async function open(page: Page, path = '/') {
@@ -29,21 +28,23 @@ test.describe('the home page', () => {
     expect(en).toContain('<title>FeestFinder — EDM club nights, raves and festivals</title>');
   });
 
-  test('has no "Khám phá": the nav names Sự kiện for the home page, on a computer and a phone', async ({ page }) => {
+  test('has no "Khám phá" or "Sự kiện": the nav names Bản đồ for the home page, on a computer and a phone', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const problems = await open(page);
     const nav = page.getByRole('navigation', { name: 'Chính' });
     await expect(nav.getByRole('link', { name: 'Khám phá' })).toHaveCount(0);
-    await expect(nav.getByRole('link', { name: 'Sự kiện' })).toHaveAttribute('href', '/');
-    await expect(nav.getByRole('link', { name: 'Sự kiện' })).toHaveAttribute('aria-current', 'page');
-    // On a phone the tab bar is the nav.
+    await expect(nav.getByRole('link', { name: 'Sự kiện' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('href', '/');
+    await expect(nav.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('aria-current', 'page');
+    // On a phone the tab bar is the nav: four places.
     await page.setViewportSize({ width: 375, height: 812 });
-    await expect(nav.getByRole('link', { name: 'Khám phá' })).toHaveCount(0);
-    await expect(nav.getByRole('link', { name: 'Sự kiện', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Sự kiện', exact: true })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Bản đồ', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link')).toHaveCount(4);
     expect(problems).toEqual([]);
   });
 
-  test('the old address of the list leads here with its filters; /map is the map page (owner, 2026-11-30)', async ({ page }) => {
+  test('the old addresses of the list and the map lead here with their query (owner, 2026-12-11)', async ({ page }) => {
     const moved = await page.request.get('/list?style=techno&view=grid', { maxRedirects: 0 });
     expect(moved.headers().location).toBe('/?style=techno&view=grid');
     await page.goto('/list?style=techno&view=grid');
@@ -52,7 +53,7 @@ test.describe('the home page', () => {
     await page.goto('/list?lang=en');
     await expect(page).toHaveURL(/\/\?lang=en$/);
     await page.goto('/map');
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/:\d+\/$/);
   });
 
   test('the search and its styles land on the home page’s list', async ({ page }) => {

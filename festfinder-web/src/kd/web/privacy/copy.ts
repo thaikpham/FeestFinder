@@ -57,6 +57,10 @@ export const PRIVACY = {
     en: 'What you post: events you submit and their pictures, comments and questions, playlist links, blog posts, and photos you add to the recap of a night.',
     vi: 'Nội dung bạn đăng: sự kiện bạn gửi cùng ảnh, bình luận và câu hỏi, liên kết playlist, bài viết blog, và ảnh bạn thêm vào phần tổng kết của một đêm nhạc.',
   },
+  collect_chat: {
+    en: 'Messages you send in the chat on an event page: anyone can read them, with your name and photo, and the time you sent them.',
+    vi: 'Tin nhắn bạn gửi trong phần Chat của trang sự kiện: ai cũng đọc được, kèm tên, ảnh của bạn và thời điểm gửi.',
+  },
   collect_4: {
     en: 'Feedback you send: what you write, the type and steps you give, any score, and a screenshot if you add one. If you are not signed in, also the email address and name you give.',
     vi: 'Góp ý bạn gửi: nội dung bạn viết, loại và các bước bạn mô tả, điểm đánh giá nếu có, và ảnh chụp màn hình nếu bạn đính kèm. Nếu chưa đăng nhập, thêm email và tên bạn đã nhập.',
@@ -236,6 +240,10 @@ export const PRIVACY = {
   retention_1: {
     en: 'Your account and what you post stay until you delete them or ask us to. Feedback screenshots go after 90 days, and page-speed and error records after 30 days. Cookies and storage expire as described above. Bank details stay as long as we need them to pay commission and keep payment records.',
     vi: 'Tài khoản và nội dung bạn đăng được giữ cho đến khi bạn tự xóa hoặc yêu cầu chúng tôi xóa. Ảnh chụp màn hình góp ý bị xóa sau 90 ngày, và dữ liệu tốc độ trang và lỗi sau 30 ngày. Cookie và bộ nhớ hết hạn như mô tả ở trên. Thông tin ngân hàng được giữ chừng nào chúng tôi còn cần để trả hoa hồng và lưu hồ sơ thanh toán.',
+  },
+  retention_chat: {
+    en: 'Chat messages are the exception: one you delete is hidden from everyone at once, and every message, deleted or not, is erased 30 days after it was sent, with any reports about it.',
+    vi: 'Riêng tin nhắn Chat: tin bạn xóa sẽ ẩn ngay với mọi người, và mọi tin nhắn, dù đã xóa hay chưa, bị xóa hẳn 30 ngày sau khi gửi, cùng các báo cáo về tin đó.',
   },
 
   rights_h: {

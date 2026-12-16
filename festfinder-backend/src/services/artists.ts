@@ -5,6 +5,7 @@ import { L, type Localized } from '../lib/i18n.ts';
 import { ARTIST_LINK, ARTIST_ROLE, BOOKING_STATUS, TRAVEL_ORDER, TRAVEL_SCOPE, type ArtistLink, type TravelScope } from '../lib/network.ts';
 import { cityLabel, plainText } from '../lib/places.ts';
 import { styleByKey } from '../lib/styles.ts';
+import { branchByKey } from '../lib/branches.ts';
 
 /*
  * Artists: one record per performer, however each listing spells the name. The accent-free,
@@ -92,7 +93,7 @@ export const label = <K extends string>(l: { label: Record<K, Localized> }, k: K
 export const styleItem = (k: string) => ({ key: k, label: styleByKey(k)?.label ?? L(k, k), genre: styleByKey(k)?.genre ?? null });
 
 export interface ArtistFilters {
-  q?: string; role?: string[]; style?: string[]; city?: string; country?: string; booking?: string[]; travel?: string;
+  q?: string; role?: string[]; style?: string[]; /** A branch of the EDM tree: any of its styles. */ branch?: string; city?: string; country?: string; booking?: string[]; travel?: string;
   gig?: string[]; gear?: string; brands?: boolean; verified?: boolean; upcoming?: boolean;
   /** 'owned' (the directory, the default): profiles an artist runs or the team verified. 'unclaimed': every other name a public event lists, from a lineup or from Radar. */
   kind?: 'owned' | 'unclaimed';
@@ -166,6 +167,15 @@ export async function searchArtists(q: Queryable, f: ArtistFilters, now: Date) {
   if (f.style?.length) {
     const s = p(f.style);
     where.push(`(a.styles && ${s}::text[] or coalesce(pl.styles, '{}') && ${s}::text[])`);
+  }
+  if (f.branch) {
+    // Downtempo has no style of its own: its branch lists nobody.
+    const styles = branchByKey(f.branch)?.styles ?? [];
+    if (!styles.length) where.push('false');
+    else {
+      const s = p(styles);
+      where.push(`(a.styles && ${s}::text[] or coalesce(pl.styles, '{}') && ${s}::text[])`);
+    }
   }
   if (f.city) {
     const c = p(f.city);

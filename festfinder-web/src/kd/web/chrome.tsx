@@ -2,9 +2,9 @@
 /**
  * The public site's frame (design v2 phase 1, artboard 03 of the design review): one frame for
  * every public page, the same addresses.
- * - One set of places on both (owner, 2026-10-21): Sự kiện, Bản đồ, Blog, Đã lưu, Tôi, in that order
- *   and with the same icons (PLACES). The map is its own page, /map (owner, 2026-11-30); artists
- *   (/a), Dự án and Nhà tổ chức are in the search sheet and the footer, and "Tôi".
+ * - One set of places on both (owner, 2026-10-21): Bản đồ, Blog, Đã lưu, Tôi, in that order and with
+ *   the same icons (PLACES). The map is the home page, / (owner, 2026-12-11: "Sự kiện" is gone); artists
+ *   (/a) and Nhà tổ chức are in the search sheet and the footer, and "Tôi".
  * - A computer: one bar with the logo, the places, the search field (⌘K or Ctrl+K; an icon below
  *   1200px), the two flags (Vietnamese, English), "Đăng sự kiện" (straight to the wizard) and "Tôi",
  *   the account menu (web/me.tsx).
@@ -183,8 +183,7 @@ function NavSearch({ lang, field }: { lang: Lang; field: RefObject<HTMLInputElem
  * the site waits until someone reaches for it (kd/link-client.tsx).
  */
 const PLACES = [
-  { key: 'events', label: 'events', href: '/' },
-  { key: 'map', label: 'map', href: '/map' },
+  { key: 'map', label: 'map', href: '/' },
   { key: 'blog', label: 'blog', href: '/blog' },
   { key: 'saved', label: 'saved', href: '/saved' },
   { key: 'me', label: 'me', href: '/profile' },
@@ -193,9 +192,9 @@ const PLACES = [
 /** A place's icon, drawn by CSS (kd.css .kd-pi): no script carries it. */
 const PlaceIcon = ({ k, size }: { k: string; size: number }) => <span className={`kd-pi kd-pi-${k}`} style={{ ['--pi' as string]: `${size}px` }} aria-hidden="true" />;
 
-/** Which place a page is. The artist pages (/a) are in no place: they are reached from the search sheet and the footer. */
+/** Which place a page is: the home page and the nights' pages are the map's. The artist pages (/a) are in no place: they are reached from the search sheet and the footer. */
 const placeOf = (current: WebSection) =>
-  current === 'list' ? 'events' : current === 'map' || current === 'blog' || current === 'saved' || current === 'me' ? current : '';
+  current === 'list' ? 'map' : current === 'map' || current === 'blog' || current === 'saved' || current === 'me' ? current : '';
 
 /** The phone's tab bar: below 900px, on every public page. The search is at the top. */
 function WebTabs({ lang, current }: { lang: Lang; current: WebSection }) {
@@ -207,8 +206,8 @@ function WebTabs({ lang, current }: { lang: Lang; current: WebSection }) {
       current={placeOf(current)}
       items={PLACES.map((p) => ({
         key: p.key, label: T[p.label], href: inLang(p.href, lang), icon: <PlaceIcon k={p.key} size={22} />, onClick: track(p.key, 'tabs'), prefetch: 'viewport' as const,
-        // The list: a full load, so it reads its address again (a view or filters left on the map).
-        ...(p.key === 'events' ? { external: true } : {}),
+        // The home page: a full load, so it reads its address again (a search or a style left in it).
+        ...(p.key === 'map' ? { external: true } : {}),
       }))}
     />
   );
@@ -246,6 +245,7 @@ export function WebFooter({ lang, otherLang }: { lang: Lang; otherLang?: { href:
       <div className="kd-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
         <Logo lang={lang} height={18} />
         <nav aria-label={T.footerNav} className="-mx-2.5 flex flex-wrap items-center gap-0.5">
+          <a className="kd-nl" href={inLang('/edm', lang)} onClick={foot('edm')}>{T.edmTree}</a>
           <a className="kd-nl" href={inLang('/a', lang)} onClick={foot('artists')}>{T.artists}</a>
           <a className="kd-nl" href="/studio" onClick={foot('organisers')}>{T.forOrganisers}</a>
           <a className="kd-nl" href={inLang('/about', lang)} onClick={foot('about')}>{T.about}</a>

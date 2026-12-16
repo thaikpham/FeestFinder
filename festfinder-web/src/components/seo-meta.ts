@@ -29,18 +29,6 @@ export function homeMetadata(lang: Lang): Metadata {
   const title = HOME_TITLE[lang];
   return { ...(title ? { title: { absolute: title } } : {}), alternates: { canonical: lang === 'vi' ? '/' : `/?lang=${lang}`, languages: homeAlternates } };
 }
-/** The map of every coming night (/map, app/(kd)/map): its own head in each language. */
-const MAP_HEAD: Record<Lang, { title: string; description: string }> = {
-  vi: { title: 'Bản đồ đêm EDM sắp tới | FeestFinder', description: 'Bản đồ mọi đêm club, rave và lễ hội EDM sắp tới ở châu Á, theo thành phố, kèm lịch tháng.' },
-  en: { title: 'Map of coming EDM nights | FeestFinder', description: 'A map of every coming EDM club night, rave and festival in Asia, by city, with a month calendar.' },
-  th: { title: 'แผนที่คลับไนท์ EDM ที่กำลังจะมาถึง | FeestFinder', description: 'แผนที่คลับไนท์ เรฟ และเทศกาลดนตรี EDM ที่กำลังจะมาถึงทั้งหมดในเอเชีย แยกตามเมือง พร้อมปฏิทินรายเดือน' },
-  ja: { title: 'これから開催されるEDMナイトの地図 | FeestFinder', description: 'アジアで開催されるEDMのクラブナイト、レイブ、フェスをすべて都市別の地図と月間カレンダーで。' },
-  id: { title: 'Peta malam EDM yang akan datang | FeestFinder', description: 'Peta semua malam klub, rave, dan festival EDM yang akan datang di Asia, per kota, dengan kalender bulanan.' },
-};
-export function mapMetadata(lang: Lang): Metadata {
-  const { title, description } = MAP_HEAD[lang];
-  return { title: { absolute: title }, description, alternates: { canonical: withLang('/map', lang), languages: everyLang('/map') } };
-}
 
 export type Kind = 'events' | 'organizers' | 'collections' | 'artists' | 'blog';
 export type Props = { params: Promise<{ slug: string }> };

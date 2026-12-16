@@ -4,8 +4,8 @@
  * ‹ ›, the month, "Thêm vào Google Calendar", which subscribes Google Calendar to /calendar.ics),
  * then the weeks, Monday first. Each day shows its nights as one-line chips (a festival on every day
  * it spans) and "+n" when they do not fit; a chip is the event's link, and a click opens its card
- * beside it (a sheet on a phone, where a tap on the day lists its nights). Under the weeks: one list
- * (#nights) of what the chips above the map choose, the next seven days by default. Dates are calendar days
+ * beside it (a sheet on a phone, where a tap on the day lists its nights). The nights as a list are
+ * the timeline above it (./timeline.tsx, #nights). Dates are calendar days
  * ('YYYY-MM-DD', already in each event's city), counted in UTC so the server and the browser agree.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -51,7 +51,7 @@ function daysOf(e: HomeEvent): string[] {
 const spans = (e: HomeEvent) => daysOf(e).length > 1;
 
 /** Each day's nights, festivals first, then by the time they start (Google's order). */
-function byDayOf(events: HomeEvent[]) {
+export function byDayOf(events: HomeEvent[]) {
   const m = new Map<string, HomeEvent[]>();
   for (const e of events) for (const d of daysOf(e)) m.set(d, [...(m.get(d) ?? []), e]);
   for (const list of m.values()) list.sort((a, b) => Number(spans(b)) - Number(spans(a)) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
@@ -102,10 +102,9 @@ export function freeNights(events: HomeEvent[], today: string, now: number): Lis
   return listed(events.filter((e) => e.isFree && notEnded(e, now)), (d) => d >= today);
 }
 
-/** The next seven days, the list's default: a night already over is left out (`now` is 0 on the server, where every one counts). */
-export function weekNights(events: HomeEvent[], today: string, now: number): Listed[] {
-  const end = isoOf(at(today) + 6 * DAY);
-  return listed(events.filter((e) => notEnded(e, now)), (d) => d >= today && d <= end);
+/** Every night still to come, the timeline's default (owner, 2026-12-11). */
+export function comingNights(events: HomeEvent[], today: string, now: number): Listed[] {
+  return listed(events.filter((e) => notEnded(e, now)), (d) => d >= today);
 }
 
 /** "Tối nay", "Ngày mai", else the day's name. */
@@ -116,12 +115,10 @@ export function dayName(day: string, today: string, lang: Lang) {
 
 type Open = { kind: 'event'; ev: HomeEvent; from: HTMLElement } | { kind: 'day'; day: string; from: HTMLElement };
 
-export function Calendar({ lang, events, today, now, city, siteUrl, nights }: {
+export function Calendar({ lang, events, today, now, city, siteUrl }: {
   lang: Lang; events: HomeEvent[]; today: string; city?: string; siteUrl: string;
   /** The API's clock in ms (0 on the server): which nights are under way. */
   now: number;
-  /** The one list under the weeks: its heading, its rows, and whether each row names its day. */
-  nights: { title: string; rows: Listed[]; dated: boolean };
 }) {
   const T = pick(LIST, lang);
   const [ym, setYm] = useState(today.slice(0, 7));
@@ -164,7 +161,7 @@ export function Calendar({ lang, events, today, now, city, siteUrl, nights }: {
   );
 
   return (
-    <section aria-labelledby="cal-h" className="kd-wrap relative flex flex-col gap-4 pt-10">
+    <section aria-labelledby="cal-h" className="kd-wrap relative flex flex-col gap-4 pt-16">
       <div className="flex flex-wrap items-center gap-2">
         <Button tone="default" size="sm" onClick={() => setYm(today.slice(0, 7))}>{T.today}</Button>
         <IconButton label={T.prevMonth} onClick={() => setYm((m) => shift(m, -1))}><CaretLeftIcon size={18} aria-hidden="true" /></IconButton>
@@ -216,9 +213,6 @@ export function Calendar({ lang, events, today, now, city, siteUrl, nights }: {
           ))}
         </tbody>
       </table>
-
-      {/* The one list under the weeks, on every width: the chips above the map choose what it shows. */}
-      {nights.rows.length ? <NightList title={nights.title} rows={nights.rows} dated={nights.dated} lang={lang} now={now} /> : null}
 
       {open && sheet ? (
         <Sheet onClose={close} closeLabel={T.close} title={open.kind === 'event' ? open.ev.title : `${weekdayLong(open.day, lang)} ${dayMonth(open.day, lang)}`}>
@@ -317,36 +311,5 @@ function DayList({ day, list, lang, onPick }: { day: string; list: HomeEvent[]; 
         </li>
       ))}
     </ul>
-  );
-}
-
-/** "T7 19/9": the day a list row is listed under. */
-const dayLabel = (d: string, lang: Lang) => `${weekdayShort(d, lang)} ${dayMonth(d, lang)}`;
-
-/** A night as a list row: its stamp, title, the meta line (`when` · venue · city) and its price. */
-function NightRow({ e, lang, now, when }: { e: HomeEvent; lang: Lang; now: number; when: (string | null)[] }) {
-  return (
-    <li className="border-b border-line-1 last:border-0">
-      <KdLink href={inLang('/e/' + e.slug, lang)} className="flex min-h-16 min-w-0 items-center gap-3 py-2 hover:bg-surface-1">
-        <span className="size-11 shrink-0"><EventStamp e={e} live={isLive(e, now)} /></span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="kd-ell text-fg-1">{e.title}</span>
-          <span className="kd-s kd-ell">{[...when, e.venue, tx(e.cityLabel, lang)].filter(Boolean).join(' · ')}</span>
-        </span>
-        <span className={cx('kd-mb kd-num shrink-0', e.isFree && 'text-info')}>{priceLine({ ...e, entryMode: e.isFree ? 'free' : 'paid' }, lang)}</span>
-      </KdLink>
-    </li>
-  );
-}
-
-/** The one list under the calendar: the chips above the map choose its title and rows; `dated` rows name their day. */
-function NightList({ title, rows, dated, lang, now }: { title: string; rows: Listed[]; dated: boolean; lang: Lang; now: number }) {
-  return (
-    <section id="nights" aria-labelledby="nights-h" className="flex scroll-mt-20 flex-col gap-2 pt-4">
-      <h3 id="nights-h" className="kd-h first-letter:uppercase">{title}</h3>
-      <ul className="flex flex-col">
-        {rows.map(({ day, e }) => <NightRow key={e.id} e={e} lang={lang} now={now} when={[dated ? dayLabel(day, lang) : null, e.startsOn === day ? timeRange(e) : null]} />)}
-      </ul>
-    </section>
   );
 }

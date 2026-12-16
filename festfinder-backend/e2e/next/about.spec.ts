@@ -83,7 +83,7 @@ test.describe('the about page', () => {
 
   test('the nav leaves it, and back returns to it', async ({ page }) => {
     await open(page, '/about');
-    await page.getByRole('navigation', { name: 'Chính' }).getByRole('link', { name: 'Sự kiện' }).click();
+    await page.getByRole('navigation', { name: 'Chính' }).getByRole('link', { name: 'Bản đồ' }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/about$/);
@@ -123,6 +123,8 @@ test.describe('the advertising page', () => {
     // The previews load in the browser too: photos.example answers with a picture, so no lookup error hides them (ui/covers.tsx).
     await page.route('https://photos.example/**', (route) => route.fulfill({ contentType: 'image/png', body: ONE_PIXEL }));
     await signInWith(page, ATTENDEE);
+    // The browser gets a picture too: a link that fails to load is hidden, as soon as it fails.
+    await page.route('https://photos.example/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640"/>' }));
     const problems = await open(page, '/advertise');
     const form = page.getByRole('form', { name: 'Đặt quảng cáo' });
     await expect(form).toBeVisible();

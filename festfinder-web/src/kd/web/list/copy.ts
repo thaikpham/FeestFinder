@@ -2,7 +2,6 @@
 import type { Dict } from '../../copy';
 
 export const LIST = {
-  title: { en: 'Every event', vi: 'Tất cả sự kiện' },
   free: { en: 'Free', vi: 'Miễn phí' },
   weekend: { en: 'Weekend', vi: 'Cuối tuần' },
   seePrice: { en: 'See price', vi: 'Xem giá' },
@@ -41,9 +40,16 @@ export const LIST = {
   // the search's artists, and the phone's next seven days
   artists: { en: 'Artists', vi: 'Nghệ sĩ' },
   nextWeek: { en: 'Next 7 days', vi: '7 ngày tới' },
-  // the list by day, its "Xem thêm", and the banner's empty slot
-  byDay: { en: 'By day', vi: 'Theo ngày' },
-  noDate: { en: 'No date', vi: 'Chưa có ngày' },
+  // the home page's title over the map, and a city's (owner, 2026-12-11)
+  homeTitle: { en: 'Every EDM night, on one map', vi: 'Mọi đêm EDM, trên một bản đồ' },
+  cityTitle: { en: 'EDM nights in {c}', vi: 'Đêm EDM ở {c}' },
+  // the timeline under the map
+  timeline: { en: 'Timeline', vi: 'Dòng thời gian' },
+  comingUp: { en: 'Coming up', vi: 'Sắp diễn ra' },
+  liveNow: { en: 'Live now', vi: 'Đang diễn ra' },
+  continues: { en: 'Continues', vi: 'Tiếp tục' },
+  onMap: { en: 'Show {t} on the map', vi: 'Xem {t} trên bản đồ' },
+  // the list's "Xem thêm" and the banner's empty slot
   seeMore: { en: 'See more', vi: 'Xem thêm' },
   advertiseHere: { en: 'Advertise here', vi: 'Quảng cáo ở đây' },
   advertiseAction: { en: 'Book an ad', vi: 'Đặt quảng cáo' },

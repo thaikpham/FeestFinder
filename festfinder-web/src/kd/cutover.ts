@@ -6,10 +6,10 @@
  */
 export const CUTOVER: readonly RegExp[] = [
   /^\/kit$/,
-  // The home page, both languages: the nights by day, with the highlight (/list redirects here).
+  // The home page, both languages: the map, the timeline and the calendar (/list and /map redirect here).
   /^\/(en)?$/,
-  // The map of every coming night, both languages (/map?lang=en is rewritten to /map/en).
-  /^\/map(\/en)?$/,
+  // The EDM tree and its branches (/edm, /edm/<branch>; ?lang= is rewritten to a page of its own).
+  /^\/edm(\/[a-z-]+)?$/,
   // The event pages, both languages (/e/<slug>/en is where ?lang=en is rewritten to).
   /^\/e\/[^/]+(\/en)?$/,
   // The organiser pages, both languages.

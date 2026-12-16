@@ -6,8 +6,12 @@
  * sideways or hides the way out. It closes at the tap on a link, and again on every move.
  */
 import { useEffect, useId, useState, type MouseEvent, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { ListIcon, XIcon } from '@phosphor-icons/react/ssr';
+
+/** Loads after the page: scrolling down slides the folded bar away, as the site's nav does (ui/immersive.tsx). */
+const Immersive = dynamic(() => import('./immersive').then((m) => m.Immersive), { ssr: false });
 
 export function Rail({ label, current, menuLabel = 'Menu', children }: { label: string; current: string; menuLabel?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -30,6 +34,7 @@ export function Rail({ label, current, menuLabel = 'Menu', children }: { label: 
         </button>
       </div>
       <div id={id} className="kd-sn-body" onClickCapture={closeOnLink}>{children}</div>
+      <Immersive fullscreen={false} />
     </nav>
   );
 }

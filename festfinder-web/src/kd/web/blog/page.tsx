@@ -22,6 +22,7 @@ import { BLOG } from './copy';
 import { EditLink } from './edit-link';
 import { readIn, say, text, type Post, type PostList } from './model';
 import { StyleHub } from './style-hub';
+import { TreePlace } from '../edm/place';
 import { PostTracks } from './tracks';
 import { FIT } from '../../fits';
 
@@ -129,6 +130,8 @@ export function BlogPostPage({ post, seo, lang }: { post: Post; seo: BlogSeo; la
                     </dl>
                   </section>
                 ) : null}
+                {/* A genre guide says where its style sits in the EDM tree, with the branch's classic to play (owner, 2026-12-11). */}
+                {post.category.key === 'styles' && post.styles[0] ? <TreePlace style={post.styles[0].key} lang={lang} /> : null}
                 <PostBody text={body} trusted={trusted} />
                 <PostTracks lang={lang} tracks={post.tracks} />
                 {post.faq.length ? (

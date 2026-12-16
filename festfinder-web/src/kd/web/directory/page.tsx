@@ -7,8 +7,7 @@
  * ?upcoming=) is /a-search (next.config.ts), rendered on request, so a shared link opens on its list.
  */
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
-import { api, apiOr, ApiUnavailable, jsonLdHtml, type DirectorySeo, type Lang } from '@/lib/api';
+import { api, apiOr, jsonLdHtml, whenApiUp, type DirectorySeo, type Lang } from '@/lib/api';
 import { directoryMetadata, loadDir, type DirKey, type DirProps } from '@/components/seo-meta';
 import { KdProvider } from '../../runtime';
 import { WebNav } from '../chrome';
@@ -66,17 +65,6 @@ export function DirectoryPage({ data, scope, lang }: {
       </KdProvider>
     </InLang>
   );
-}
-
-/**
- * A build-time read that may find the API down. During `next build` the page then renders on
- * request instead of being built without its data; at request time the error stands (api.ts).
- */
-export async function whenApiUp<T>(read: () => Promise<T>): Promise<T> {
-  return read().catch(async (e: unknown) => {
-    if (e instanceof ApiUnavailable && process.env.NEXT_PHASE === 'phase-production-build') await connection();
-    throw e;
-  });
 }
 
 /** The head of a directory page, read the way its list is (whenApiUp). */

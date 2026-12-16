@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { watch } from '../checks.ts';
 
 /*
- * The map of every coming night (festfinder-web/src/kd/web/list MapPage; /map and its languages,
- * owner 2026-11-12): the map, the calendar of the same nights and the one list under the calendar.
- * ?q= and ?style= narrow what they show (read on the client); /?view=map moves here.
+ * The home page (festfinder-web/src/kd/web/list HomePage, owner 2026-12-11: the map is the home page;
+ * /list and /map redirect here): the map of every coming night with the page's title over it, the
+ * week strip on its foot, the timeline of the same nights (#nights) and the month's calendar.
+ * ?q= and ?style= narrow what they show (read on the client). The demo clock is 2026-09-14 10:00.
  */
 
 async function open(page: Page, path: string) {
@@ -14,21 +15,23 @@ async function open(page: Page, path: string) {
   return problems;
 }
 
-test.describe('the map page: map and calendar', () => {
+test.describe('the home page: the map, the timeline and the calendar', () => {
   const cal = (page: Page) => page.locator('section[aria-labelledby="cal-h"]');
   const chips = (page: Page) => cal(page).locator('table a[href^="/e/"]');
   /** A night's stamps in the month, by the name they are read by (its time and title). */
   const night = (page: Page, name: string) => cal(page).locator('table').getByRole('link', { name: new RegExp(name) });
-  /** The one list under the calendar; the chips over the map choose what it shows. */
+  /** The timeline; the chips over the map choose what it shows. */
   const list = (page: Page) => page.locator('section#nights');
+  /** Its nights' links, one a night. */
+  const rows = (page: Page) => list(page).locator('a.kd-tl-link');
   const chip = (page: Page, name: RegExp) => page.getByRole('region', { name: 'Bản đồ sự kiện' }).getByRole('button', { name });
 
   test('the map holds its place before it loads, then frames the pins; the calendar arrives in the HTML', async ({ page, request }) => {
-    const html = await (await request.get('/map')).text();
+    const html = await (await request.get('/')).text();
     // The calendar's chips are the events' links before any script runs (the demo clock is 2026-09-14).
     expect(html).toContain('href="/e/ravo-warmup"');
     expect(html).toContain('href="/e/hozo"');
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
     expect((await map.boundingBox())!.height).toBeGreaterThan(300);
     await expect(map.locator('.maplibregl-marker').first()).toBeAttached({ timeout: 15_000 });
@@ -36,13 +39,43 @@ test.describe('the map page: map and calendar', () => {
     expect(problems).toEqual([]);
   });
 
-  test('the old /?view=map address redirects to the map, with its query', async ({ page }) => {
-    const moved = await page.request.get('/?view=map', { maxRedirects: 0 });
-    expect(moved.headers().location).toBe('/map?view=map');
+  test('the title is over the map, and the nav names the map for the home page, no "Sự kiện" left', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const problems = await open(page, '/a');
+    const nav = page.getByRole('navigation', { name: 'Chính' });
+    await expect(nav.getByRole('link', { name: 'Sự kiện' })).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Bản đồ' }).click();
+    await expect(page).toHaveURL(/:\d+\/$/);
+    const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
+    await expect(map.getByRole('heading', { level: 1, name: 'Mọi đêm EDM, trên một bản đồ' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('aria-current', 'page');
+    expect(problems).toEqual([]);
+  });
+
+  test('the map’s old address leads here with its query, in its language', async ({ page }) => {
+    for (const [from, to] of [['/map', '/'], ['/map?lang=en', '/?lang=en'], ['/map/en', '/?lang=en'], ['/map?q=hozo', '/?q=hozo'], ['/app/map', '/']]) {
+      const moved = await page.request.get(from, { maxRedirects: 0 });
+      expect(moved.status(), from).toBe(308);
+      expect(moved.headers().location, from).toBe(to);
+    }
+  });
+
+  test('a city’s page is its nights with no highlight, and its title names the city', async ({ page }) => {
+    const problems = await open(page, '/?city=ho-chi-minh');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Đêm EDM ở TP\.HCM$/);
+    await expect(page.locator('[data-surface]')).toHaveCount(0);
+    await expect(rows(page).first()).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test('the banner slot holds an ad, or the way to book one', async ({ page }) => {
+    const problems = await open(page, '/');
+    await expect(page.getByRole('complementary').or(page.getByText('Quảng cáo ở đây')).first()).toBeVisible();
+    expect(problems).toEqual([]);
   });
 
   test('a festival fills every day it spans; prev, next and Today move the month', async ({ page }) => {
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     const title = cal(page).locator('#cal-h');
     const september = await title.textContent();
     // HOZO Super Fest runs 18–20 September: one chip a day.
@@ -59,11 +92,11 @@ test.describe('the map page: map and calendar', () => {
 
   test('a chip opens the night beside it, with its page and Google Calendar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     await night(page, 'Ravolution Warm-up').click();
     const card = page.getByRole('dialog', { name: /Ravolution Warm-up/ });
     await expect(card).toBeVisible();
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/:\d+\/$/);
     await expect(card.getByRole('link', { name: 'Xem chi tiết' })).toHaveAttribute('href', '/e/ravo-warmup');
     await expect(card.getByRole('link', { name: 'Thêm lịch' })).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
     await page.keyboard.press('Escape');
@@ -73,7 +106,7 @@ test.describe('the map page: map and calendar', () => {
 
   test('on a phone a day is one tap, listing its nights', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     await cal(page).getByRole('button', { name: /18.*2 sự kiện/ }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet.getByRole('link', { name: /HOZO Super Fest/ })).toBeVisible();
@@ -81,10 +114,10 @@ test.describe('the map page: map and calendar', () => {
     expect(problems).toEqual([]);
   });
 
-  test('the chips over the map choose the list under the calendar; a chosen chip again goes back to the next seven days', async ({ page }) => {
+  test('the chips over the map choose the timeline’s nights; a chosen chip again goes back to every coming night', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const problems = await open(page, '/map');
-    const week = list(page).getByRole('heading', { name: '7 ngày tới' });
+    const problems = await open(page, '/');
+    const week = list(page).getByRole('heading', { name: 'Sắp diễn ra' });
     await expect(week).toBeVisible();
     // The demo clock is 2026-09-14 10:00: tonight's nights have not started.
     for (const [name, heading] of [
@@ -98,7 +131,7 @@ test.describe('the map page: map and calendar', () => {
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(list(page)).toBeInViewport();
       await expect(list(page).getByRole('heading', { name: heading })).toBeVisible();
-      await expect(list(page).getByRole('link')).toHaveCount(count);
+      await expect(rows(page)).toHaveCount(count);
       await expect(week).toHaveCount(0);
       await button.click();
       await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -107,22 +140,51 @@ test.describe('the map page: map and calendar', () => {
     expect(problems).toEqual([]);
   });
 
-  test('the list under the calendar holds the next seven days by default, at most eight rows, on every width', async ({ page, request }) => {
-    // The server draws the list before any script runs.
-    expect(await (await request.get('/map')).text()).toContain('id="nights"');
-    const problems = await open(page, '/map');
-    await expect(list(page).getByRole('heading', { name: '7 ngày tới' })).toBeVisible();
-    const hrefs = await list(page).getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-    expect(hrefs.length).toBeGreaterThan(0);
-    expect(hrefs.length).toBeLessThanOrEqual(8);
-    // Each night once, however many of its days fall in the seven.
+  test('the timeline holds every coming night by day, each once, in the server’s HTML, on every width', async ({ page, request }) => {
+    // The server draws the timeline before any script runs.
+    const html = await (await request.get('/')).text();
+    expect(html).toContain('id="nights"');
+    expect(html).toContain('id="d-2026-09-18"');
+    const problems = await open(page, '/');
+    await expect(list(page).getByRole('heading', { name: 'Sắp diễn ra' })).toBeVisible();
+    const hrefs = await rows(page).evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+    expect(hrefs.length).toBeGreaterThan(8);
+    expect(hrefs.length).toBeLessThanOrEqual(24);
+    // Each night once, however many days it spans; HOZO Super Fest (18–20 September) on its first.
     expect(new Set(hrefs).size).toBe(hrefs.length);
+    await expect(page.locator('#d-2026-09-18 a[href="/e/hozo"]')).toHaveCount(1);
+    // Today's node is lit, and every night says when it starts.
+    await expect(page.locator('#d-2026-09-14')).toHaveClass(/kd-tl-today/);
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(list(page)).toBeVisible();
     expect(problems).toEqual([]);
   });
 
-  test('the seven days leave out a night the API clock has already ended', async ({ page }) => {
+  test('the week strip shows the next seven days; a day with nights leads to its place in the timeline', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const problems = await open(page, '/');
+    const strip = page.getByRole('navigation', { name: '7 ngày tới' });
+    await expect(strip.getByRole('listitem')).toHaveCount(7);
+    // Only a day with nights is a link.
+    const links = await strip.getByRole('link').count();
+    expect(links).toBeGreaterThan(0);
+    expect(links).toBeLessThan(7);
+    await strip.getByRole('link', { name: /18.*2 sự kiện/ }).click();
+    await expect(page.locator('#d-2026-09-18')).toBeInViewport();
+    expect(problems).toEqual([]);
+  });
+
+  test('a night’s pin button in the timeline flies the map to it and opens its card', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const problems = await open(page, '/');
+    await list(page).getByRole('button', { name: 'Xem HOZO Super Fest trên bản đồ' }).click();
+    const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
+    await expect(map).toBeInViewport();
+    await expect(map.getByRole('link', { name: 'Xem chi tiết' })).toHaveAttribute('href', '/e/hozo', { timeout: 15_000 });
+    expect(problems).toEqual([]);
+  });
+
+  test('the timeline leaves out a night the API clock has already ended', async ({ page }) => {
     // The demo clock is 2026-09-14 10:00: one night ended at 08:00 that morning, the other runs until 23:00.
     const today = '2026-09-14';
     await page.route(/\/events\/map\?.*q=ravolution/, async (route) => {
@@ -135,10 +197,10 @@ test.describe('the map page: map and calendar', () => {
       ];
       await route.fulfill({ json: body });
     });
-    const problems = await open(page, '/map?q=ravolution');
-    // The open night proves the answer is the one the list shows; the ended one is left out of it.
-    await expect(list(page).getByRole('link', { name: /Còn mở/ })).toBeVisible();
-    await expect(list(page).getByRole('link', { name: /Đã kết thúc/ })).toHaveCount(0);
+    const problems = await open(page, '/?q=ravolution');
+    // The open night proves the answer is the one the timeline shows; the ended one is left out of it.
+    await expect(rows(page).filter({ hasText: 'Còn mở' })).toBeVisible();
+    await expect(rows(page).filter({ hasText: 'Đã kết thúc' })).toHaveCount(0);
     expect(problems).toEqual([]);
   });
 
@@ -150,7 +212,7 @@ test.describe('the map page: map and calendar', () => {
       { slug: 'triple-d', name: 'Triple D', imageUrl: null, claimed: true },
       { slug: 'radar-only', name: 'Radar Only', imageUrl: null, claimed: false },
     ] } }));
-    const problems = await open(page, '/map?q=ravolution');
+    const problems = await open(page, '/?q=ravolution');
     const names = page.getByRole('region', { name: 'Bản đồ sự kiện' }).getByRole('navigation', { name: 'Nghệ sĩ' });
     await expect(names).toBeVisible();
     await expect(names.getByRole('link')).toHaveCount(3);
@@ -169,7 +231,7 @@ test.describe('the map page: map and calendar', () => {
       body.items = body.items.map((e: object) => ({ ...e, lat: a.lat, lng: a.lng, approx: false }));
       await route.fulfill({ json: body });
     });
-    const problems = await open(page, '/map?q=ravolution');
+    const problems = await open(page, '/?q=ravolution');
     const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
     await map.hover();
     const count = map.locator('.maplibregl-marker.kd-mb').first();
@@ -185,12 +247,12 @@ test.describe('the map page: map and calendar', () => {
   });
 
   test('a search from the address narrows the map and the calendar, and its chip clears it', async ({ page }) => {
-    const problems = await open(page, '/map?q=hozo');
+    const problems = await open(page, '/?q=hozo');
     await expect(night(page, 'Ravolution')).toHaveCount(0);
     await expect(night(page, 'HOZO Super Fest')).toHaveCount(3);
     await expect(page.locator('[data-surface]')).toHaveCount(0);
     await page.getByRole('button', { name: /“hozo”/ }).click();
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/:\d+\/$/);
     await expect(night(page, 'Ravolution').first()).toBeVisible();
     expect(problems).toEqual([]);
   });
@@ -199,17 +261,17 @@ test.describe('the map page: map and calendar', () => {
     const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
     let fail = true;
     await page.route(/\/events\/map\?.*q=ravolution/, (route) => (fail ? (fail = false, route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'x' } } })) : route.continue()));
-    const problems = await open(page, '/map?q=ravolution');
+    const problems = await open(page, '/?q=ravolution');
     await expect(map.getByText('Không tải được sự kiện')).toBeVisible();
     await map.getByRole('button', { name: 'Thử lại' }).click();
     await expect(night(page, 'Ravolution Music Festival')).toHaveCount(1);
     await expect(map.getByText('Không tải được sự kiện')).toHaveCount(0);
     expect(problems.filter((p) => !/500/.test(p))).toEqual([]);
 
-    await open(page, '/map?q=khongcosukiennao');
+    await open(page, '/?q=khongcosukiennao');
     await expect(map.getByText('Không có sự kiện nào khớp')).toBeVisible();
     await map.getByRole('button', { name: 'Bỏ lọc' }).first().click();
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/:\d+\/$/);
     await expect(night(page, 'HOZO Super Fest')).toHaveCount(3);
   });
 
@@ -221,7 +283,7 @@ test.describe('the map page: map and calendar', () => {
       body.items = body.items.map((e: { slug: string }) => (e.slug === 'ravo' ? { ...e, startsAt: '2000-01-01T00:00:00Z', endsAt: '2100-01-01T00:00:00Z' } : e));
       await route.fulfill({ json: body });
     });
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     // 19 September holds three nights: three stamps side by side, inside the day.
     const day = cal(page).locator('td').filter({ has: page.locator('a[href="/e/ravo"]') }).first();
     const box = (await day.boundingBox())!;
@@ -235,7 +297,7 @@ test.describe('the map page: map and calendar', () => {
     }
     await expect(cal(page).locator('.kd-bounce')).toHaveCount(0);
 
-    await open(page, '/map?q=ravolution');
+    await open(page, '/?q=ravolution');
     await expect(night(page, 'Ravolution Music Festival').locator('.kd-bounce')).toHaveCount(1);
     const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
     // A pointer on the map wakes MapLibre, which then draws the pins it keeps.
@@ -245,7 +307,7 @@ test.describe('the map page: map and calendar', () => {
   });
 
   test('a style’s link narrows to its nights', async ({ page }) => {
-    const problems = await open(page, '/map?style=techno');
+    const problems = await open(page, '/?style=techno');
     await expect(night(page, 'Ravolution Music Festival')).toHaveCount(1);
     await expect(night(page, 'HOZO Super Fest')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Techno/ })).toBeVisible();
@@ -253,7 +315,7 @@ test.describe('the map page: map and calendar', () => {
   });
 
   test('the calendar subscribes Google Calendar to the feed of every night', async ({ page }) => {
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     const href = await cal(page).getByRole('link', { name: 'Thêm vào Google Calendar' }).getAttribute('href');
     expect(href).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/r\?cid=webcal%3A%2F%2F/);
     expect(decodeURIComponent(href!)).toMatch(/\/calendar\.ics$/);
@@ -261,7 +323,7 @@ test.describe('the map page: map and calendar', () => {
   });
 
   test('in English at ?lang=en, and its links stay in English', async ({ page }) => {
-    const problems = await open(page, '/map?lang=en');
+    const problems = await open(page, '/?lang=en');
     await expect(cal(page).getByRole('button', { name: 'Today' })).toBeVisible();
     await expect(chips(page).first()).toHaveAttribute('href', /\?lang=en$/);
     expect(decodeURIComponent((await cal(page).getByRole('link', { name: 'Add to Google Calendar' }).getAttribute('href'))!)).toMatch(/\/calendar\.ics\?lang=en$/);

@@ -26,7 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icons/app-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Bản đồ', short_name: 'Bản đồ', url: '/map' },
+      { name: 'Bản đồ', short_name: 'Bản đồ', url: '/' },
       { name: 'Đã lưu', short_name: 'Đã lưu', url: '/saved' },
     ],
   };

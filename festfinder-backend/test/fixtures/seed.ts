@@ -532,6 +532,16 @@ export async function seed(db: Db, now: Date, opts: SeedOptions) {
     await post('ravo', ids.friend.f2, 'talk', 'Đồng ý, nhớ mang nút tai nha mọi người.', 29, { parentId: hype });
     await post('ravo', ids.friend.f6, 'crew', 'Mình đi từ Quận 7, có ai muốn đi chung Grab không? Hẹn ở cổng chính lúc 17:00.', 20, { helpful: 3 });
     await post('ravo', await someone(12), 'talk', 'Năm nay có khu ăn uống bên trong không ạ?', 3);
+    // The event page's chat (owner, 2026-12-11): a few lines in the night's room and in techno's.
+    const chat = (room: string, userId: string, body: string, ageMin: number) =>
+      q.query('insert into chat_messages (room, user_id, body, created_at) values ($1,$2,$3,$4)', [room, userId, body, new Date(now.getTime() - ageMin * 60_000)]);
+    await chat(`event:${ids.event.ravo}`, ids.friend.f6, 'Có ai đi từ Quận 7 không, đi chung Grab nha', 95);
+    await chat(`event:${ids.event.ravo}`, ids.friend.f2, 'Mình Bình Thạnh, 17:00 có mặt ở cổng chính', 80);
+    await chat(`event:${ids.event.ravo}`, ids.friend.f3, 'Line-up năm nay đỉnh thật, chờ set Hoaprox', 42);
+    await chat(`event:${ids.event.ravo}`, ids.friend.f1, 'Nhớ mang nút tai và sạc dự phòng mọi người ơi', 12);
+    await chat('style:techno', ids.friend.f6, 'Tuần này Sài Gòn có đêm techno nào hay không?', 300);
+    await chat('style:techno', ids.friend.f3, 'Thứ Bảy có Ravolution ở SECC, hai sân khấu', 290);
+    await chat('style:techno', ids.friend.f2, 'Ai thích hard techno thì hú mình nhé', 60);
 
     await q.query(`insert into hype_goals (event_id, threshold, reward, reached_at) values
       ($1, 2000, $2, $5), ($1, 2500, $3, null), ($1, 3000, $4, null)`, [ids.event.ravo,
