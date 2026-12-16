@@ -27,7 +27,7 @@ test('a page names its five languages to search engines and arrives in its own',
   expect(html).toContain('<meta property="og:locale" content="th_TH"/>');
   expect(html).toContain('ราคา');
   const home = await (await request.get('/?lang=ja')).text();
-  expect(home).toMatch(/<h1[^>]*>すべてのイベント<\/h1>/);
+  expect(home).toMatch(/<h1[^>]*>すべてのEDMナイトを、ひとつの地図に<\/h1>/);
   expect(home).toMatch(/<link rel="alternate" hrefLang="id" href="[^"]*\/\?lang=id"/);
   // A Vietnamese or English page carries none of the other languages' lines.
   for (const path of ['/e/ravo', '/e/ravo?lang=en']) expect(await (await request.get(path)).text()).not.toContain('ราคา');
@@ -45,10 +45,10 @@ test('a page names its five languages to search engines and arrives in its own',
  * the home page to search engines in every language: the same title, canonical and hreflang links.
  */
 test("one city's list has the home page's head in every language", async ({ request }) => {
-  /** The head's title, meta tags and canonical and alternate links. */
+  /** The head's title, meta tags and canonical and alternate links, sorted: React may stream a tag (the font's size-adjust) before or after the rest. */
   const head = (html: string) => {
     const h = html.slice(0, html.indexOf('</head>'));
-    return [...h.matchAll(/<title>[^<]*<\/title>|<meta\b[^>]*>|<link rel="(?:canonical|alternate)"[^>]*>/g)].map((m) => m[0]);
+    return [...h.matchAll(/<title>[^<]*<\/title>|<meta\b[^>]*>|<link rel="(?:canonical|alternate)"[^>]*>/g)].map((m) => m[0]).sort();
   };
   for (const l of ['vi', 'en', 'th', 'ja', 'id']) {
     const q = l === 'vi' ? '' : `lang=${l}`;
@@ -62,7 +62,7 @@ test("one city's list has the home page's head in every language", async ({ requ
 
 test('a Thai page reads Thai from the list to an event, and offers every language', async ({ page }) => {
   const problems = await open(page, '/?lang=th');
-  await expect(page.getByRole('heading', { level: 1, name: 'ทุกอีเวนต์' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'ทุกค่ำคืน EDM บนแผนที่เดียว' })).toBeVisible();
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', '/');
   await expect(footer.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/?lang=en');
@@ -185,7 +185,7 @@ test('the router\'s prefetch is never moved to another language; a page load and
     if (r.status() === 204) empty.push(new URL(r.url()).pathname);
   });
   await page.goto('/?lang=en');
-  await expect(page.getByRole('heading', { level: 1, name: 'Every event' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Every EDM night, on one map' })).toBeVisible();
   await expect.poll(() => empty).toContain('/blog');
   await expect.poll(() => pending.size).toBe(0);
   await page.waitForLoadState('networkidle', { timeout: 10_000 });
