@@ -5,6 +5,7 @@
  * rewrite in next.config.ts); server components call it directly.
  */
 import 'server-only';
+import { connection } from 'next/server';
 
 export const API_ORIGIN = process.env.FF_API_ORIGIN ?? 'http://localhost:4000';
 
@@ -56,6 +57,17 @@ export async function apiOr<T>(path: string, fallback: T, opts: { lang?: Lang; r
   } catch {
     return fallback;
   }
+}
+
+/**
+ * A build-time read that may find the API down. During `next build` the page then renders on
+ * request instead of being built without its data; at request time the error stands.
+ */
+export async function whenApiUp<T>(read: () => Promise<T>): Promise<T> {
+  return read().catch(async (e: unknown) => {
+    if (e instanceof ApiUnavailable && process.env.NEXT_PHASE === 'phase-production-build') await connection();
+    throw e;
+  });
 }
 
 export interface Venue {

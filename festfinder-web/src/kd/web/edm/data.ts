@@ -2,7 +2,7 @@
  * The EDM tree as GET /styles answers it (festfinder-backend routes/styles.ts, lib/branches.ts):
  * fourteen branches, slowest first, with their styles, sub-genres and coming nights.
  */
-import { api, type Lang } from '@/lib/api';
+import { api, ApiUnavailable, type Lang } from '@/lib/api';
 import type { Pair } from '../../copy';
 
 export interface Bpm { min: number; max: number; open?: true; half?: [number, number] }
@@ -17,7 +17,12 @@ export interface Branch {
 }
 export interface Tree { today: string; total: number; branches: Branch[] }
 
-export const loadTree = (lang: Lang) => api<Tree>('/styles', { lang, revalidate: 60 });
+/** The tree is always there: a "not found" is an API from before it (the site is built while a deploy still swaps the API), so it counts as no answer. */
+export async function loadTree(lang: Lang): Promise<Tree> {
+  const tree = await api<Tree>('/styles', { lang, revalidate: 60 });
+  if (!tree) throw new ApiUnavailable('/styles: not found');
+  return tree;
+}
 
 /** A branch's tempo as people write it: "118–130", "150–300+", "140 / 70", "130–150 / 65–75". */
 export function bpmText(b: Bpm): string {
