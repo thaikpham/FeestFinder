@@ -50,7 +50,7 @@ function FeedAd({ lang }: { lang: Lang }) {
     })();
     return () => { live = false; };
   }, [lang]);
-  return ad ? <li className="py-4"><AdBanner ad={ad} lang={lang} /></li> : null;
+  return ad ? <li className="relative z-[1] py-4"><AdBanner ad={ad} lang={lang} /></li> : null;
 }
 
 /** The rows, day by day. */
@@ -85,7 +85,7 @@ export function Timeline({ lang, title, rows, today, now, show, onMore, onFocus 
         <h2 id="nights-h" className="kd-d2 first-letter:uppercase">{title}</h2>
         <span className="kd-m">{T.timeline}</span>
       </div>
-      <ol className="kd-tl">
+      <ol className="kd-tl-list">
         {groups.map((g, i) => {
           const newMonth = i > 0 && g.day.slice(0, 7) !== groups[i - 1].day.slice(0, 7);
           count += g.nights.length;

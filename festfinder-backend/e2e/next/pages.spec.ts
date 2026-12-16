@@ -24,6 +24,15 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop
     await expect(main.locator('section[aria-label*="Bản đồ"]')).toBeVisible();
     // The timeline
     await expect(main.locator('section#nights')).toBeVisible();
+    // An ad in the timeline covers the rail, which never crosses its words.
+    const ad = main.locator('section#nights aside').first();
+    await ad.scrollIntoViewIfNeeded();
+    expect(await ad.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const rail = el.closest('ol')!;
+      const x = rail.getBoundingClientRect().left + parseFloat(getComputedStyle(rail, '::before').left) + 1;
+      return el.contains(document.elementFromPoint(x, r.top + r.height / 2));
+    })).toBe(true);
     // Calendar section (which is a table)
     await expect(main.locator('section[aria-labelledby="cal-h"] table')).toBeVisible();
     expect(problems).toEqual([]);
@@ -55,6 +64,8 @@ test('a phone: the facts, the about and the fact sheet open, then the tickets, a
   const sheet = page.getByRole('heading', { level: 2, name: 'Thông tin chính' });
   expect((await about.boundingBox())!.y).toBeLessThan((await panel.boundingBox())!.y);
   expect((await sheet.boundingBox())!.y).toBeLessThan((await panel.boundingBox())!.y);
+  // The lead text is text alone (the timeline once shared its class, and drew its rail over it).
+  expect(await page.locator('#about p').first().evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
   await expect(page.locator('#about details').filter({ hasText: 'Thông tin chính' })).toHaveCount(0);
   await panel.scrollIntoViewIfNeeded();
   await expect(dock).toHaveAttribute('data-away', 'true');

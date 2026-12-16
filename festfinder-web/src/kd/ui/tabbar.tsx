@@ -9,7 +9,7 @@ import { cx } from '../cx';
 export interface TabBarItem { key: string; label: string; href?: string; icon: ReactNode; external?: boolean; onClick?: () => void; dialog?: boolean; prefetch?: 'viewport' }
 
 /**
- * The bottom tab bar: five tabs, the current one marked with a turquoise tick. `edge` is the site's
+ * The bottom tab bar: its tabs share the width, the current one marked with a turquoise tick. `edge` is the site's
  * (design v2): solid and edge to edge, hidden from 900px where the nav takes over; without it, the
  * app's floating glass bar. A tab without `href` is a button (the site's "Tìm" opens a sheet).
  */

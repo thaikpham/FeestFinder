@@ -236,7 +236,7 @@
 
   /* ---- mobile shell ---- */
   .kd-bar { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px 0 16px; }
-  .kd-tabbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 64px; padding: 0 4px; border-radius: var(--radius-sheet); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kd-tabbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 64px; padding: 0 4px; border-radius: var(--radius-sheet); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .kd-tb { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--color-fg-3); transition: color var(--dur-1) var(--ease-ff); }
   .kd-tb:hover { color: var(--color-fg-1); }
   .kd-tb[aria-current='page'] { color: var(--color-fg-1); }
@@ -548,14 +548,14 @@
 
   /* ---- the home page's timeline (web/list/timeline.tsx, owner 2026-12-11) ----
      The date column, a rail of the information colour that fades into a line as the days get further,
-     a node per day (today's lit), and the nights beside it. */
-  .kd-tl { --tl-date: 48px; --tl-gap: 28px; position: relative; display: flex; flex-direction: column; }
-  @media (min-width: 760px) { .kd-tl { --tl-date: 88px; --tl-gap: 48px; } }
-  .kd-tl::before { content: ''; position: absolute; top: 20px; bottom: 0; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 1px); width: 2px; border-radius: 2px; background: linear-gradient(to bottom, var(--color-info), color-mix(in srgb, var(--color-info) 35%, var(--color-line-1)) 320px, var(--color-line-1) 720px); }
+     a node per day (today's lit), and the nights beside it. Its list is kd-tl-list: kd-tl alone is the lead text. */
+  .kd-tl-list { --tl-date: 48px; --tl-gap: 28px; position: relative; display: flex; flex-direction: column; }
+  @media (min-width: 760px) { .kd-tl-list { --tl-date: 88px; --tl-gap: 48px; } }
+  .kd-tl-list::before { content: ''; position: absolute; top: 20px; bottom: 0; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 1px); width: 2px; border-radius: 2px; background: linear-gradient(to bottom, var(--color-info), color-mix(in srgb, var(--color-info) 35%, var(--color-line-1)) 320px, var(--color-line-1) 720px); }
   .kd-tl-day { position: relative; display: grid; grid-template-columns: var(--tl-date) minmax(0, 1fr); column-gap: var(--tl-gap); padding-block: 10px; }
   .kd-tl-day::before { content: ''; position: absolute; z-index: 1; top: 26px; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--color-surface-0); box-shadow: inset 0 0 0 2px var(--color-info); }
   .kd-tl-today::before { background: var(--color-info); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-info) 22%, transparent), 0 0 22px color-mix(in srgb, var(--color-info) 70%, transparent); }
-  .kd-tl-date { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 14px; text-align: right; align-self: start; min-width: 0; }
+  .kd-tl-date { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 14px; text-align: right; white-space: nowrap; align-self: start; min-width: 0; }
   @media (min-width: 760px) {
     .kd-tl-date { position: sticky; top: 84px; transition: top var(--dur-2) var(--ease-ff); }
     /* The nav slid away (ui/immersive.tsx): the date rises with it. */

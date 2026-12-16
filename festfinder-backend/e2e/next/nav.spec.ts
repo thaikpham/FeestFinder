@@ -49,6 +49,9 @@ test('a phone: the four places in the tab bar on every public screen; the bar on
     for (const name of ['Bản đồ', 'Blog', 'Đã lưu', 'Tôi']) {
       if (!(await tabs.getByText(name, { exact: true }).isVisible())) missing.push(`${path}: ${name}`);
     }
+    // They share the whole width: no empty column at the end.
+    const last = (await tabs.getByRole('link', { name: 'Tôi', exact: true }).boundingBox())!;
+    if (last.x + last.width < 380) missing.push(`${path}: the tabs stop at ${Math.round(last.x + last.width)}px of 390`);
     // Search left the tab bar for the top (design v2 phase 12, owner 2026-10-18).
     if (await tabs.getByText('Tìm', { exact: true }).count()) missing.push(`${path}: Tìm in the tab bar`);
     if (!(await page.getByRole('banner').getByRole('button', { name: 'Tìm kiếm' }).isVisible())) missing.push(`${path}: search on top`);
