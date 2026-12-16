@@ -96,10 +96,8 @@ const config: NextConfig = {
         // Indonesian /?lang=th|ja|id (design v2 phase 10), each its own too.
         { source: '/', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/en' },
         { source: '/', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/:lang' },
-        // The EDM tree (owner, 2026-12-11): /edm?lang=… and /edm/<branch>?lang=… are pages of their own too.
-        // A branch's rule comes first: after it, /edm's own would be read again as a branch named "en".
+        // A branch of the EDM tree (owner, 2026-12-11): /edm/<branch>?lang=… is a page of its own too.
         { source: '/edm/:branch', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/edm/:branch/:lang' },
-        { source: '/edm', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/edm/:lang' },
         // An event or organiser page in English is /e/<slug>?lang=en: a cached page of its own.
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/e/:slug/en' },
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/e/:slug/:lang' },
@@ -113,9 +111,9 @@ const config: NextConfig = {
         ...DIRECTORY_FILTERS.map((has) => ({ source: '/a', has: [has], destination: '/a-search' })),
         { source: '/a', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/en' },
         { source: '/a', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:lang' },
-        // The blog's frame speaks Vietnamese and English; Thai, Japanese and Indonesian read the English one. A post keeps the language it was written in.
+        // /blog speaks every language (the EDM tree is on it); a post's frame Vietnamese and English, which Thai, Japanese and Indonesian read. A post keeps the language it was written in.
         { source: '/blog/:slug', has: [{ type: 'query', key: 'lang', value: '(en|th|ja|id)' }], destination: '/blog/:slug/en' },
-        { source: '/blog', has: [{ type: 'query', key: 'lang', value: '(en|th|ja|id)' }], destination: '/blog/en' },
+        { source: '/blog', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/blog/:lang' },
         { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/:by/:slug/en' },
         { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:by/:slug/:lang' },
       ],
@@ -166,7 +164,7 @@ const config: NextConfig = {
       { source: '/p/:slug/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
       { source: '/p', destination: '/', permanent: true },
       { source: '/p/:path*', destination: '/', permanent: true },
-      { source: '/blog/en', destination: '/blog?lang=en', permanent: true },
+      { source: '/blog/:lang(en|th|ja|id)', destination: '/blog?lang=:lang', permanent: true },
       { source: '/blog/:slug/en', destination: '/blog/:slug?lang=en', permanent: true },
       { source: '/a/:slug/en', destination: '/a/:slug?lang=en', permanent: true },
       { source: '/a/:by(style|city)/:slug/en', destination: '/a/:by/:slug?lang=en', permanent: true },
@@ -189,7 +187,9 @@ const config: NextConfig = {
       { source: '/map', destination: '/', permanent: true },
       { source: '/map/en', destination: '/?lang=en', permanent: true },
       { source: '/map/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
-      { source: '/edm/:lang(en|th|ja|id)', destination: '/edm?lang=:lang', permanent: true },
+      // The EDM tree opens the blog (owner, 2026-12-16); its branches keep their pages.
+      { source: '/edm', destination: '/blog', permanent: true },
+      { source: '/edm/:lang(en|th|ja|id)', destination: '/blog?lang=:lang', permanent: true },
       { source: '/edm/:branch/:lang(en|th|ja|id)', destination: '/edm/:branch?lang=:lang', permanent: true },
       // FeestFinder sells no tickets and runs no door (owner, 2026-10-20): the old screens lead to their nearest place.
       { source: '/app/tickets', destination: '/profile', permanent: true },

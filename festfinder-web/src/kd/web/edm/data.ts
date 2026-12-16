@@ -14,7 +14,11 @@ export interface Branch {
   subs: { name: string; desc: Pair; style: string | null }[];
   guide: { slug: string; title: Pair } | null;
   anthem: Anthem | null;
+  /** Its name on a drawing, its place from calm (1) to explosive (14), and where it came from (lib/lineage.ts); none from an API before them. */
+  short?: string; energy?: number; origin?: Origin;
 }
+/** The genre a branch began with: where, in which decade, and the branches it grew out of. */
+export interface Origin { name: string; place: Pair; decade: number; from: string[] }
 export interface Tree { today: string; total: number; branches: Branch[] }
 
 /** The tree is always there: a "not found" is an API from before it (the site is built while a deploy still swaps the API), so it counts as no answer. */
@@ -28,6 +32,14 @@ export async function loadTree(lang: Lang): Promise<Tree> {
 export function bpmText(b: Bpm): string {
   const span = (lo: number, hi: number) => (lo === hi ? String(lo) : `${lo}–${hi}`);
   return span(b.min, b.max) + (b.open ? '+' : '') + (b.half ? ' / ' + span(b.half[0], b.half[1]) : '');
+}
+
+/** What to try next from a branch: its parents and children in the family tree, the nearest in energy first. */
+export function kinOf(branches: Branch[], b: Branch, n = 2): Branch[] {
+  if (!b.energy) return [];
+  const kin = (x: Branch) => x.origin?.from.includes(b.key) || b.origin?.from.includes(x.key);
+  const far = (x: Branch) => Math.abs((x.energy ?? 0) - (b.energy ?? 0)) + (kin(x) ? 0 : 100);
+  return branches.filter((x) => x.key !== b.key).sort((x, y) => far(x) - far(y)).slice(0, n);
 }
 
 /** The tempo axis every branch is drawn on, in BPM. */

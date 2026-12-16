@@ -1,13 +1,8 @@
-/** The EDM tree's text (/edm and /edm/<branch>; owner, 2026-12-11). The branches' own words come from the API. */
+/** The EDM tree's text (at the head of /blog and on /edm/<branch>; owner, 2026-12-11). The branches' own words come from the API. */
 import type { Dict } from '../../copy';
 
 export const EDM = {
   title: { en: 'The EDM tree', vi: 'Cây EDM' },
-  metaTitle: { en: 'The EDM tree: 14 branches of electronic music | FeestFinder', vi: 'Cây EDM: 14 nhánh nhạc điện tử | FeestFinder' },
-  metaDesc: {
-    en: 'Fourteen branches of electronic music from slowest to fastest, their sub-genres and their coming club nights, raves and festivals in Asia.',
-    vi: '14 nhánh nhạc điện tử từ chậm đến nhanh, các sub-genre và những đêm club, rave, lễ hội sắp tới ở châu Á.',
-  },
   branchTitle: { en: '{b}: sub-genres, tempo and coming nights | FeestFinder', vi: '{b}: sub-genre, BPM và đêm sắp tới | FeestFinder' },
   branches: { en: 'Branches, slowest first', vi: 'Các nhánh, từ chậm đến nhanh' },
   styles: { en: 'Styles', vi: 'Dòng nhạc' },
@@ -26,5 +21,12 @@ export const EDM = {
   play: { en: 'Play {t}', vi: 'Phát {t}' },
   openYoutube: { en: 'Open on YouTube', vi: 'Mở trên YouTube' },
   placeInTree: { en: 'In the EDM tree', vi: 'Trong cây EDM' },
+  soundMap: { en: 'Sound map', vi: 'Bản đồ âm thanh' },
+  calm: { en: 'Calm', vi: 'Êm' },
+  explosive: { en: 'Explosive', vi: 'Bùng nổ' },
+  hear: { en: 'Listen to {b}: {t}', vi: 'Nghe thử {b}: {t}' },
+  family: { en: 'Family tree', vi: 'Phả hệ' },
+  from: { en: 'grew out of {g}', vi: 'sinh ra từ {g}' },
+  ifYouLike: { en: 'If you like {b}, try', vi: 'Nếu bạn thích {b}, thử' },
   nextTo: { en: 'Next to it', vi: 'Nhánh liền kề' },
 } satisfies Dict;

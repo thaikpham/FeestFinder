@@ -107,7 +107,7 @@ test('a first visit reads English; the language a person picks is kept, and a sh
   expect(at('/e/ravo', '?lang=en', 'vi')).toBe('/e/ravo');
   expect(at('/e/ravo', '', 'vi')).toBeNull();
   expect(at('/blog/some-post', '', 'en')).toBe('/blog/some-post?lang=en');
-  expect(at('/edm', '', null)).toBe('/edm?lang=en');
+  expect(at('/blog', '?category=news', null)).toBe('/blog?category=news&lang=en');
   expect(at('/edm/techno', '?lang=en', 'vi')).toBe('/edm/techno');
   expect(langRedirect({ path: '/edm/techno', search: '?setlang=en', cookie: 'vi', ua: CHROME })).toEqual({ to: '/edm/techno?lang=en', set: 'en' });
   expect(at('/e/ravo', '', null, 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).toBeNull();

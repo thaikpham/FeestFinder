@@ -1,20 +1,13 @@
 /** The blog's text: /blog, /blog/<slug>, /blog/new, /blog/<slug>/edit and /blog/mine. */
 import type { Dict } from '../../copy';
+import { BLOG_LIST } from './list-copy';
+
+export { CATEGORY_LABEL, NEWS_TOPIC_LABEL } from './list-copy';
 
 export const BLOG = {
+  ...BLOG_LIST,
   nav: { en: 'Blog', vi: 'Blog' },
-  title: { en: 'Blog', vi: 'Blog' },
-  write: { en: 'Write a post', vi: 'Viết bài' },
-  mine: { en: 'My posts', vi: 'Bài của tôi' },
-  all: { en: 'All', vi: 'Tất cả' },
-  categories: { en: 'Categories', vi: 'Chuyên mục' },
-  empty: { en: 'No post in this category yet', vi: 'Chưa có bài nào trong chuyên mục này' },
-  none: { en: 'No posts yet', vi: 'Chưa có bài viết nào' },
-  more: { en: 'Load more', vi: 'Tải thêm' },
-  minutes: { en: '{n} min read', vi: '{n} phút đọc' },
-  tracksN: { en: '{n} tracks', vi: '{n} bài nhạc' },
   by: { en: 'By {n}', vi: 'Bởi {n}' },
-  member: { en: 'a FeestFinder member', vi: 'một thành viên FeestFinder' },
   tracks: { en: 'Tracks', vi: 'Bài nhạc' },
   play: { en: 'Play', vi: 'Phát' },
   openOn: { en: 'Open on {s}', vi: 'Mở trên {s}' },
@@ -77,13 +70,6 @@ export const BLOG = {
   gate: { en: 'Log in to write a post', vi: 'Đăng nhập để viết bài' },
   signIn: { en: 'Log in', vi: 'Đăng nhập' },
   // the news feed (the EDM press's headlines, under the News tab)
-  newsTitle: { en: 'Latest from the EDM press', vi: 'Tin mới từ báo chí EDM' },
-  newsTopics: { en: 'Topics', vi: 'Chủ đề' },
-  newsAll: { en: 'All', vi: 'Tất cả' },
-  newsAuto: { en: 'Automatic summary', vi: 'Tóm tắt tự động' },
-  newsRead: { en: 'Read on {s}', vi: 'Đọc trên {s}' },
-  newsNone: { en: 'No headlines yet', vi: 'Chưa có tin nào' },
-  newsPosts: { en: 'Posts', vi: 'Bài viết' },
   // the style hub (style-hub.tsx): everything the site has about a style
   hubTitle: { en: 'More {s}', vi: 'Thêm về {s}' },
   hubNights: { en: 'Coming nights', vi: 'Lịch đêm nhạc' },
@@ -97,18 +83,3 @@ export const BLOG = {
   hubChartMore: { en: 'The whole chart on {s}', vi: 'Xem cả bảng trên {s}' },
 } satisfies Dict;
 
-export const NEWS_TOPIC_LABEL = {
-  festival: { en: 'Festivals', vi: 'Festival' },
-  artist: { en: 'Artists', vi: 'Nghệ sĩ' },
-  industry: { en: 'Industry', vi: 'Ngành' },
-  tech: { en: 'Tech', vi: 'Công nghệ' },
-  scene: { en: 'Scene', vi: 'Đời sống club' },
-} satisfies Dict;
-
-export const CATEGORY_LABEL = {
-  styles: { en: 'Music styles', vi: 'Dòng nhạc' },
-  news: { en: 'News', vi: 'Tin tức' },
-  playlist: { en: 'Playlists', vi: 'Playlist' },
-  dj: { en: 'DJ skills', vi: 'Kỹ năng DJ' },
-  venues: { en: 'Clubs & cafés', vi: 'Club & cafe' },
-} satisfies Dict;

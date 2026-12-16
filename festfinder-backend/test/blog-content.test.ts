@@ -102,7 +102,7 @@ describe('blog content packs: written once in the repository, edited by the team
     // The web's sitemap reads the same list: a post written in both languages is a pair, the blog too.
     const pages = (await env.as().get('/seo/sitemap')).body.pages as { path: string; langs: string }[];
     assert.equal(pages.find((p) => p.path === '/blog/techno')?.langs, 'pair');
-    assert.equal(pages.find((p) => p.path === '/blog')?.langs, 'pair');
+    assert.equal(pages.find((p) => p.path === '/blog')?.langs, 'every');
   });
 
   it('reads a DJ lesson’s steps as a HowTo and the glossary’s tables as a DefinedTermSet, under the course’s pillar', async () => {

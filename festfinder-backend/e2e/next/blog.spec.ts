@@ -129,11 +129,12 @@ test('the team approves the waiting editorial posts in one go, and the blog show
  * and sources in both languages (51 KB in production for 24 cards; Lighthouse gave the list 79 on a
  * phone). GET /posts lists cards and the page sends each card's words in its language: 18.1 KB here
  * with the editorial packs approved above (the local preview's /blog went from 53 to 18), rounded up.
- * Only goes down.
+ * 2026-12-16: the page opens with the EDM tree's two drawings and ends with its fourteen branches
+ * (owner; they were /edm, a page of their own): 28.0 KB. Only goes down.
  */
-const BLOG_HTML_KB = 19;
+const BLOG_HTML_KB = 29;
 
-test('the list sends only what its cards draw, its first picture alone asks first, and "Tải thêm" adds the next', async ({ page }) => {
+test('the list sends only what its cards draw, its pictures wait under the drawings, and "Tải thêm" adds the next', async ({ page }) => {
   const html = await (await page.request.get('/blog')).text();
   const kb = gzipSync(html).length / 1024;
   expect(kb, `/blog is ${kb.toFixed(1)} KB gzipped`).toBeLessThanOrEqual(BLOG_HTML_KB);
@@ -145,11 +146,9 @@ test('the list sends only what its cards draw, its first picture alone asks firs
   const covers = page.locator('main article img.kd-cover');
   await expect(page.locator('main article')).toHaveCount(24);
   expect(await covers.count()).toBeGreaterThan(1);
-  // One picture leads, the first card's that has one: eager and high. The rest wait their turn, lazy and low, even the one in sight.
-  await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(1);
-  await expect(covers.first()).toHaveAttribute('fetchpriority', 'high');
-  await expect(covers.first()).toHaveAttribute('loading', 'eager');
-  await expect(page.locator('main article img.kd-cover:not([fetchpriority="high"]):not([loading="lazy"][fetchpriority="low"])')).toHaveCount(0);
+  // The sound map fills the first screen (owner, 2026-12-16): every cover waits its turn, lazy and low.
+  await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(0);
+  await expect(page.locator('main article img.kd-cover:not([loading="lazy"][fetchpriority="low"])')).toHaveCount(0);
 
   // The next ones, drawn as the first: their words in the page's language.
   await page.getByRole('button', { name: 'Tải thêm' }).click();

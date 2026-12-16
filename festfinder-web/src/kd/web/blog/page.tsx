@@ -1,8 +1,11 @@
 /**
- * /blog (and ?lang=en): posts about music styles, news, playlists, DJ skills, clubs and cafés;
+ * /blog (in every language): a landing page (owner, 2026-12-16), the EDM tree's sound map and family
+ * tree on top, then the posts about music styles, news, playlists, DJ skills, clubs and cafés, then
+ * the tree's fourteen branches;
  * /blog/<slug>: one post, with its structured data. Rendered on the server; the category tabs
  * and "Sửa" for its author come in the browser.
  */
+import type { Metadata } from 'next';
 import { api, apiOr, jsonLdHtml, type BlogSeo, type Lang } from '@/lib/api';
 import { fill, pick } from '../../copy';
 import { dayMonth } from '../../format';
@@ -22,7 +25,12 @@ import { BLOG } from './copy';
 import { EditLink } from './edit-link';
 import { readIn, say, text, type Post, type PostList } from './model';
 import { StyleHub } from './style-hub';
+import { loadTree } from '../edm/data';
+import { FamilyTree } from '../edm/family';
+import { head } from '../edm/page';
 import { TreePlace } from '../edm/place';
+import { SoundMap } from '../edm/sound-map';
+import { Branches } from '../edm/tree';
 import { PostTracks } from './tracks';
 import { FIT } from '../../fits';
 
@@ -31,10 +39,19 @@ const enc = encodeURIComponent;
 const fullDate = (iso: string, lang: Lang) => dayMonth(iso, lang) + (lang === 'vi' ? '.' : ' ') + iso.slice(0, 4);
 const EMPTY: PostList = { items: [], total: 0, categories: { styles: 0, news: 0, playlist: 0, dj: 0, venues: 0 }, nextOffset: null };
 
+export function blogMetadata(lang: Lang): Metadata {
+  const T = pick(BLOG, lang);
+  return head('/blog', T.metaTitle, T.metaDesc, lang);
+}
+
 export async function BlogPage({ lang }: { lang: Lang }) {
   const T = pick(BLOG, lang);
   const W = pick(WEB, lang);
-  const got = await apiOr<PostList>('/posts?limit=24', EMPTY, { lang, revalidate: 120 });
+  // The posts come without the tree when it cannot answer, and the other way round.
+  const [got, tree] = await Promise.all([
+    apiOr<PostList>('/posts?limit=24', EMPTY, { lang, revalidate: 120 }),
+    loadTree(lang).catch(() => null),
+  ]);
   // Each card's words in this page's language, nothing more: the browser gets only what it draws.
   const first = { ...got, items: got.items.map((p) => cardOf(p, lang)) };
   return (
@@ -42,7 +59,7 @@ export async function BlogPage({ lang }: { lang: Lang }) {
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} current="blog" />
-          <main id="main" className="kd-wrap flex flex-col gap-5 py-8">
+          <main id="main" className="kd-wrap flex flex-col gap-8 py-8">
             <div className="kd-sec items-end">
               <h1 className="kd-d2">{T.title}</h1>
               <div className="flex flex-wrap gap-2">
@@ -50,7 +67,13 @@ export async function BlogPage({ lang }: { lang: Lang }) {
                 <LinkButton tone="acc" href={inLang('/blog/new', lang)}>{T.write}</LinkButton>
               </div>
             </div>
-            <BlogBrowser lang={lang} first={first} />
+            {/* On a computer the drawings share the first screen and the posts follow; on a phone the family tree comes after the posts. */}
+            <div className="grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              {tree ? <SoundMap branches={tree.branches} lang={lang} /> : null}
+              {tree ? <div className="order-1 min-w-0 lg:order-none"><FamilyTree branches={tree.branches} lang={lang} /></div> : null}
+              <div id="posts" className="min-w-0 scroll-mt-20 lg:col-span-2"><BlogBrowser lang={lang} first={first} /></div>
+              {tree ? <div className="order-1 min-w-0 lg:order-none lg:col-span-2"><Branches tree={tree} lang={lang} /></div> : null}
+            </div>
           </main>
           <div className="mt-auto"><WebFooter lang={lang} otherLang={lang === 'vi' ? { href: '/blog?lang=en', label: W.english } : { href: '/blog', label: W.vietnamese }} /></div>
         </div>

@@ -8,8 +8,8 @@ export const CUTOVER: readonly RegExp[] = [
   /^\/kit$/,
   // The home page, both languages: the map, the timeline and the calendar (/list and /map redirect here).
   /^\/(en)?$/,
-  // The EDM tree and its branches (/edm, /edm/<branch>; ?lang= is rewritten to a page of its own).
-  /^\/edm(\/[a-z-]+)?$/,
+  // The EDM tree's branches (?lang= is rewritten to a page of its own); the tree itself opens /blog.
+  /^\/edm\/[a-z-]+$/,
   // The event pages, both languages (/e/<slug>/en is where ?lang=en is rewritten to).
   /^\/e\/[^/]+(\/en)?$/,
   // The organiser pages, both languages.

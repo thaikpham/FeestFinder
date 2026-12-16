@@ -245,7 +245,7 @@ export function WebFooter({ lang, otherLang }: { lang: Lang; otherLang?: { href:
       <div className="kd-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
         <Logo lang={lang} height={18} />
         <nav aria-label={T.footerNav} className="-mx-2.5 flex flex-wrap items-center gap-0.5">
-          <a className="kd-nl" href={inLang('/edm', lang)} onClick={foot('edm')}>{T.edmTree}</a>
+          <a className="kd-nl" href={inLang('/blog', lang)} onClick={foot('edm')}>{T.edmTree}</a>
           <a className="kd-nl" href={inLang('/a', lang)} onClick={foot('artists')}>{T.artists}</a>
           <a className="kd-nl" href="/studio" onClick={foot('organisers')}>{T.forOrganisers}</a>
           <a className="kd-nl" href={inLang('/about', lang)} onClick={foot('about')}>{T.about}</a>
