@@ -5,7 +5,7 @@ import { many, one } from '../db/index.ts';
 import { notFound } from '../lib/errors.ts';
 import { GENRES, L } from '../lib/i18n.ts';
 import { searchNormalize } from '../lib/contact.ts';
-import { cityAt, cityBySlug, cityLabel, countryByCode, countryCode, launchedCities, launchedCity, placesForClient } from '../lib/places.ts';
+import { cityAt, cityBySlug, cityLabel, countryByCode, countryCode, launchedCity, placesForClient } from '../lib/places.ts';
 import { artistLinks } from '../services/artists.ts';
 import { lineupPreviews } from '../services/mixes.ts';
 import { countEventMetric } from '../services/partners.ts';
@@ -27,6 +27,7 @@ import { momentsOf } from './moments.ts';
 import { organizerCounts } from '../services/follows.ts';
 import { FESTIVAL_BRANDS } from '../lib/festivals.ts';
 import { BRANCHES, branchByKey, isBranch } from '../lib/branches.ts';
+import { currentEventSlug, queryPart } from '../services/event-slug.ts';
 
 const PRICE_BANDS = ['free', 'under', 'over'] as const;
 const BBOX = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/;
@@ -97,9 +98,8 @@ function feedFilters(sql: SqlParams, f: z.infer<typeof ExploreQuery>, today: str
   if (f.artist) where.push(`${sql.p(f.artist)} = any(e.artists)`);
   if (f.area) where.push(`e.area = ${sql.p(f.area)}`);
   if (opts.city !== false && f.city) where.push(`e.city = ${sql.p(f.city)}`);
-  // Only listed cities appear in discovery, whatever the country filter says; the festivals Feest
-  // Radar watches appear wherever in Asia they land (lib/festivals.ts).
-  where.push(`(e.city = any(${sql.p(launchedCities().map((c) => c.slug))}::text[]) or e.festival is not null)`);
+  // Every city a live night is in shows (owner, 2026-12-07): a listing is reviewed before it goes
+  // live, and a city made by the venue search is not launched (no city page, filter or sitemap entry).
   if (f.flagship) where.push(`e.festival = any(${sql.p(FESTIVAL_BRANDS.filter((b) => b.tier === 'world').map((b) => b.key))}::text[])`);
   if (f.country) where.push(`e.city in (select slug from cities where country_code = ${sql.p(f.country)})`);
   if (opts.style !== false && f.style?.length) where.push(`e.styles && ${sql.p(f.style)}::text[]`);
@@ -316,9 +316,14 @@ export default async function catalogRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get<{ Params: { idOrSlug: string } }>('/events/:idOrSlug', async (req) => {
+  app.get<{ Params: { idOrSlug: string } }>('/events/:idOrSlug', async (req, reply) => {
     const now = ctx.clock.now();
     const ev = await findEvent(ctx, req.params.idOrSlug);
+    // The address a listing had before its title was set (event_slug_history) moves on, query and all.
+    if (!ev) {
+      const current = await currentEventSlug(ctx.db, req.params.idOrSlug);
+      if (current) return reply.code(301).header('location', `/events/${encodeURIComponent(current)}${queryPart(req.url)}`).send();
+    }
     const visible = ev && ev.status === 'live' && !ev.held_for_reports;
     if (!ev || (!visible && !(await canPreview(ctx, req, ev.organizer_id, ev.submitted_by)))) throw notFound(L('Event not found', 'Không tìm thấy sự kiện'));
     const userId = req.session?.user?.id ?? null;

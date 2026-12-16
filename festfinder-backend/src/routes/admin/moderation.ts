@@ -23,6 +23,7 @@ import { askArtistsToConfirm } from '../../services/lineup.ts';
 import { festivalByKey } from '../../lib/festivals.ts';
 import { awardNow } from '../../services/badges.ts';
 import { bandOf, FIT_BAND_LABEL, type FitReason } from '../../services/ingest/fit.ts';
+import { settleEventSlug } from '../../services/event-slug.ts';
 
 const queueFestival = (key: string | null) => {
   const b = festivalByKey(key);
@@ -109,6 +110,7 @@ export async function approveListing(ctx: Ctx, q: Queryable, s: UserSession, eve
   const now = ctx.clock.now();
   const ev = await one<any>(q, 'select * from events where id = $1 for update', [eventId]);
   if (!ev) throw notFound();
+  ev.slug = await settleEventSlug(q, eventId);
   const from = ev.status;
   await q.query(`update events set status = 'live', genre = coalesce(genre, 'EDM'), published_at = coalesce(published_at, $2), decided_at = $2 where id = $1`, [ev.id, now]);
   // "Tin đầu" for the organiser, "Mắt tinh" for whoever sent it in (inside the approval, so they see it).

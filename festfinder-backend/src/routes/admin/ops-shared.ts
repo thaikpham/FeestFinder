@@ -10,6 +10,7 @@ import { cityOf } from '../../lib/places.ts';
 import { announceNewListing } from '../../services/listing.ts';
 import { notifyOrganizer } from '../../services/notify.ts';
 import { missingForSubmit } from '../organizer/events.ts';
+import { settleEventSlug } from '../../services/event-slug.ts';
 
 
 /*
@@ -83,6 +84,7 @@ export function missingForPublish(ev: any): string[] {
 }
 
 export async function publishByTeam(q: Queryable, s: UserSession, ev: any, now: Date) {
+  const slug = await settleEventSlug(q, ev.id);
   await q.query(`update events set status = 'live', genre = coalesce(genre, 'EDM'), published_at = coalesce(published_at, $2), decided_at = $2 where id = $1`, [ev.id, now]);
   await q.query(`insert into moderation_decisions (event_id, decision, decided_by, decided_at) values ($1,'approved',$2,$3)`, [ev.id, s.user.id, now]);
   await appendAudit(q, {
@@ -94,7 +96,7 @@ export async function publishByTeam(q: Queryable, s: UserSession, ev: any, now: 
     title: L(`${ev.title} is live`, `${ev.title} đã lên sóng`),
     body: L(`Published by the FeestFinder team and now showing in ${cityOf(ev.city).name.en}.`, `Đội FeestFinder đã đăng tin này, đang hiển thị tại ${cityOf(ev.city).name.vi}.`),
     // The page itself, to open and to share (design v2 phase 16): the share sheet there makes the story picture.
-    cta: L('Open the page and share it', 'Mở trang và chia sẻ'), link: { url: `/e/${encodeURIComponent(ev.slug)}` },
+    cta: L('Open the page and share it', 'Mở trang và chia sẻ'), link: { url: `/e/${encodeURIComponent(slug)}` },
   });
   if (!ev.published_at) await announceNewListing(q, ev.id, now);
   await refreshConfidence(q, now, [ev.id]);

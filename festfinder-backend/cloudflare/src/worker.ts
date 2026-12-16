@@ -26,16 +26,33 @@ interface Env {
    * apac, next to the Supabase database in Tokyo: every request makes several queries.
    */
   API_LOCATION?: string;
+  /** The Worker's version (wrangler.jsonc `version_metadata`); absent under `wrangler dev` without one. */
+  CF_VERSION_METADATA?: WorkerVersionMetadata;
   [name: string]: unknown;
 }
 
 /** Only for this Worker; never passed to the container. */
 const WORKER_ONLY = new Set(['API_INSTANCES', 'API_LOCATION']);
 
+/**
+ * The Worker's version and a short SHA-256 of its variables and secrets. A deploy changes the first and
+ * `wrangler secret put` the second (whether or not it makes a version), so either starts containers
+ * with the new environment: a running container never re-reads its environment (the library reads it
+ * only when a container starts), and the old containers get no traffic and stop after sleepAfter.
+ */
+async function generation(env: Env): Promise<string> {
+  const vars = Object.entries(env)
+    .filter(([k, v]) => typeof v === 'string' && !WORKER_ONLY.has(k))
+    .sort(([a], [b]) => a.localeCompare(b));
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(vars)));
+  const short = [...new Uint8Array(hash).subarray(0, 6)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${env.CF_VERSION_METADATA?.id ?? 'local'}-${short}`;
+}
+
 /** One of the containers, at random (getRandom in @cloudflare/containers, with a location hint). */
-function anyContainer(env: Env) {
+async function anyContainer(env: Env) {
   const n = Math.max(1, Number(env.API_INSTANCES ?? 2) || 2);
-  const id = env.API.idFromName(`instance-${Math.floor(Math.random() * n)}`);
+  const id = env.API.idFromName(`${await generation(env)}-instance-${Math.floor(Math.random() * n)}`);
   return env.API.get(id, { locationHint: (env.API_LOCATION || 'apac') as DurableObjectLocationHint });
 }
 
@@ -123,7 +140,8 @@ export default {
 
     let res: Response;
     try {
-      res = await anyContainer(env).fetch(new Request(request, { headers }));
+      const container = await anyContainer(env);
+      res = await container.fetch(new Request(request, { headers }));
     } catch (e) {
       console.error('the API container did not answer', e);
       const en = langOf(request.headers) === 'en';

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { directoryRoute } from '@/kd/web/directory/page';
 
-// Rendered on request, like /a.
+// Rendered on request: it reads the filters its address names.
 export const dynamic = 'force-dynamic';
 
 // The names events list that nobody runs yet (lineups, Feest Radar), apart from the

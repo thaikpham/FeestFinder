@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { json, many, one } from '../db/index.ts';
 import { AppError, badRequest, conflict, notFound, tooMany } from '../lib/errors.ts';
 import { GENRES, L, REJECT_REASONS, type Localized } from '../lib/i18n.ts';
-import { DEFAULT_CITY, launchedCity } from '../lib/places.ts';
+import { cityAt, DEFAULT_CITY, ensureCity } from '../lib/places.ts';
 import { slugify } from '../lib/contact.ts';
 import { randomCode, sha256 } from '../lib/crypto.ts';
 import { dateStr, imageUrl, parse, timeStr, uuid } from '../lib/validate.ts';
@@ -37,7 +37,8 @@ const SubmissionInput = z.object({
   venueName: z.string().trim().min(2).max(160),
   address: z.string().trim().max(240).default(''),
   area: z.string().trim().max(60).default(''),
-  city: launchedCity.default(DEFAULT_CITY),
+  /** A city by slug (a built-in, launched or place-created one); the venue's pin names it when the venue has one. */
+  city: z.string().trim().min(1).max(40).default(DEFAULT_CITY),
   entryMode: z.enum(['free', 'paid']),
   priceFrom: z.number().int().min(0).max(100_000_000).default(0),
   ticketUrl: z.string().url().max(500).optional(),
@@ -76,21 +77,23 @@ export default async function communityRoutes(app: FastifyInstance) {
         venue = await one<any>(q, 'select * from venues where id = $1', [b.venueId]);
         if (!venue) throw badRequest('venue_unknown', L('Pick a venue from the list', 'Chọn địa điểm trong danh sách'));
       }
+      const city = await ensureCity(q, cityAt(venue?.lat, venue?.lng) ?? b.city);
+      if (!city) throw badRequest('city_unknown', L('Pick the city from the list', 'Chọn thành phố trong danh sách'));
       const ev = await one<any>(q,
         `insert into events (slug, organizer_id, submitted_by, title, genre, description, venue_id, venue_name, address, area, lat, lng,
                              starts_on, ends_on, start_time, end_time, entry_mode, price_from, ticket_url, event_url, lineup, artists, cover_url,
-                             art, status, submitted_at, created_at, city)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$21,$22,$23,'in_review',$24,$24,$25) returning id`,
+                             art, status, submitted_at, created_at, city, currency)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$21,$22,$23,'in_review',$24,$24,$25,$26) returning id`,
         [slug, organizerId, s.user.id, b.title, b.genre, json({ en: b.description, vi: b.description }),
           venue?.id ?? null, venue?.name ?? b.venueName, venue?.address ?? (b.address || null), venue?.area ?? (b.area || null), venue?.lat ?? null, venue?.lng ?? null,
           b.startsOn, b.endsOn ?? b.startsOn, b.startTime, b.endTime, b.entryMode, b.entryMode === 'free' ? 0 : b.priceFrom,
-          b.ticketUrl ?? null, b.sourceUrl, b.lineup, b.coverUrl ?? null, 'linear-gradient(135deg,#0AE448,#ABFF84)', now, b.city]);
+          b.ticketUrl ?? null, b.sourceUrl, b.lineup, b.coverUrl ?? null, 'linear-gradient(135deg,#0AE448,#ABFF84)', now, city.slug, city.currency]);
       await q.query(`update events set ticket_link_status = case when ticket_url is null then null else 'unchecked' end where id = $1`, [ev.id]);
       await refreshDerived(q, ev.id, now);
       const risk = await assessRisk(q, ev.id, now);
       // The same matching rules as imported events: title, venue, date, time, artists, pin.
       const dup = await findSimilar(q, {
-        title: b.title, startsOn: b.startsOn, startTime: b.startTime, city: b.city, venueId: venue?.id ?? null,
+        title: b.title, startsOn: b.startsOn, startTime: b.startTime, city: city.slug, venueId: venue?.id ?? null,
         venueName: venue?.name ?? b.venueName, lat: venue?.lat ?? null, lng: venue?.lng ?? null, lineup: b.lineup,
       }, { excludeId: ev.id });
       const signals = [...(dup ? [{ ok: false, label: L(`Maybe a duplicate of “${dup.title}” (${dup.reason})`, `Có thể trùng “${dup.title}” (${dup.reason})`) }] : []), ...risk.signals];
@@ -101,7 +104,7 @@ export default async function communityRoutes(app: FastifyInstance) {
         targetType: 'event', targetId: ev.id, targetLabel: b.title, diff: [{ f: 'status', a: '—', b: 'in_review' }, { f: 'source', a: '—', b: b.sourceUrl }],
       });
       if (team) await approveListing(ctx, q, team, ev.id, 'listing.approved');
-      else await askForReview(q, now, { id: ev.id, title: b.title, starts_on: b.startsOn, city: b.city }, `Community · ${s.user.name || s.user.phone || s.user.email || ''}`);
+      else await askForReview(q, now, { id: ev.id, title: b.title, starts_on: b.startsOn, city: city.slug }, `Community · ${s.user.name || s.user.phone || s.user.email || ''}`);
       return ev.id as string;
     });
     const ev = await one<any>(ctx.db, 'select id, slug, status, title from events where id = $1', [id]);

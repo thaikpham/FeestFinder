@@ -24,6 +24,7 @@ Before a release the browser checks hold the same line in the lab: `e2e/next/per
 ## Pull requests
 
 - CI (`ci.yml`) should answer within 8 minutes: the browser checks run in three shards, each on its own build and database. On 2026-10-18 it took about 9: the second shard (the every-screen checks: health, layout, performance) runs 7½ minutes while the first runs 2; balancing them is next.
+- `perf.spec.ts` measures on whatever runner GitHub gives the second shard, and those are not one machine: from 2026-11-05 the same commit measured the home page's TBT-lite at 52–79 ms on some runs and 114–254 ms on others, every public page rising together (`8c79b12` and the merge `02a7e21`, one tree: 68 ms, then 114–126 ms), so `main` went red with no change to the site. Since 2026-12-07 the test times a fixed script on the runner before the first load and throttles a slower runner less (`cpuRate`: 4 × 14 ms over the runner's time, between 2.5× and 4×); the first line of its table says the runner's time and the rate. A screen over budget on a runner the table shows at 2.5× is a runner slower than the floor, not the screen.
 - The lint budgets (`--max-warnings` of the API's oxlint, the web's ESLint) go down with every phase; most of the API's are `any` on untyped SQL rows. The plan: name the row types and share zod schemas as the contract, so the web gets a typed client instead of `FF.get` returning `any` (`docs/TECH_DEBT.md`, item 22).
 
 ## Incidents

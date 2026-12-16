@@ -29,7 +29,7 @@ const PAGES: readonly RegExp[] = [
   /^\/a\/(style|city)\/[^/]+$/,
   /^\/(a|p|blog)\/(?!(en|th|ja|id|new|mine|style|city)$)[^/]+$/,
   /^\/(p|blog)$/,
-  /^\/(about|advertise|saved|profile)$/,
+  /^\/(about|advertise|privacy|saved|profile)$/,
   /^\/stats\/[^/]+$/,
 ];
 /** A file (/e/x.md, /sitemap.xml) is never a page in a language. */

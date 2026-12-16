@@ -112,7 +112,7 @@ The map was removed on 2026-10-02 (commit `138fa3a`) because it cost more than i
 
 ## Geography and time assumptions
 
-- Cities: `CITIES`/`CITY_SLUGS` constant (4 Vietnamese cities) in `lib/i18n.ts`, mirrored as `CITY_LIST` in `pages/web/logic.js` and the app; `cityFrom()` regexes in `prefill.ts`; `HCMC_CENTRE` as the distance origin.
+- Cities: `CITIES`/`CITY_SLUGS` constant (4 Vietnamese cities) in `lib/i18n.ts`, mirrored as `CITY_LIST` in `pages/web/logic.js` and the app; `cityFrom()` regexes in `prefill.ts`; `HCMC_CENTRE` as the distance origin. The city picker's world list is GeoNames' places of 15,000 people or more (`lib/world-cities.ts`, CC BY 4.0, no Google): a place chosen is made a city of its own, never launched.
 - Time: `lib/time.ts` fixes UTC+7 (`atVn`, `vnDate`, `eventBounds`, windows, quiet hours). About 70 call sites in routes and services, and the SEO builder writes `+07:00`.
 - Money: integer VND everywhere (`price_from`, tiers, orders, payouts), formatted with `₫`.
 

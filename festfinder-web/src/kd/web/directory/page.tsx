@@ -3,15 +3,16 @@
  * the profile's cover and avatar): /a, /a/style/<style> and /a/city/<city>, each with an English
  * page at ?lang=en. The server renders the head and structured data the API builds
  * (GET /seo/directory/:key), and the first 24 artists as links; filters, search and more
- * artists come in the browser. /a renders the filters its query names too, so a shared link
- * opens on its list.
+ * artists come in the browser. A filtered address (/a?q=, ?role=, ?style=, ?city=, ?booking=,
+ * ?upcoming=) is /a-search (next.config.ts), rendered on request, so a shared link opens on its list.
  */
 import { notFound } from 'next/navigation';
-import { api, apiOr, jsonLdHtml, type DirectorySeo, type Lang } from '@/lib/api';
-import { loadDir } from '@/components/seo-meta';
+import { connection } from 'next/server';
+import { api, apiOr, ApiUnavailable, jsonLdHtml, type DirectorySeo, type Lang } from '@/lib/api';
+import { directoryMetadata, loadDir, type DirKey, type DirProps } from '@/components/seo-meta';
 import { KdProvider } from '../../runtime';
 import { WebNav } from '../chrome';
-import { pick } from '../../copy';
+import { langOf, pick } from '../../copy';
 import { DirectoryBrowser } from './browser';
 import { DIR } from './copy';
 import {
@@ -68,13 +69,31 @@ export function DirectoryPage({ data, scope, lang }: {
 }
 
 /**
- * A route's page: which list its address names, in one language. Only /a reads its query
- * (`query`): it is rendered on every request anyway, while the style and city pages are cached.
+ * A build-time read that may find the API down. During `next build` the page then renders on
+ * request instead of being built without its data; at request time the error stands (api.ts).
  */
-export const directoryRoute = (scopeOf: (slug?: string) => Scope, lang: Lang, opts: { query?: boolean } = {}) =>
+export async function whenApiUp<T>(read: () => Promise<T>): Promise<T> {
+  return read().catch(async (e: unknown) => {
+    if (e instanceof ApiUnavailable && process.env.NEXT_PHASE === 'phase-production-build') await connection();
+    throw e;
+  });
+}
+
+/** The head of a directory page, read the way its list is (whenApiUp). */
+export const directoryMetadataRoute = (keyOf: DirKey, lang: Lang) => (props: DirProps) =>
+  whenApiUp(() => directoryMetadata(keyOf, lang)(props));
+
+/**
+ * A route's page: which list its address names, in one language. `query` reads the address's
+ * filters, and `lang` 'query' takes the language from its `?lang=` (/a-search). The signed-out
+ * list reads neither: it is built ahead of time and revalidated in the background (ISR).
+ */
+export const directoryRoute = (scopeOf: (slug?: string) => Scope, lang: Lang | 'query', opts: { query?: boolean } = {}) =>
   async function Page(props: { params: Promise<{ slug?: string }>; searchParams: Promise<Search> }) {
     const scope = scopeOf((await props.params).slug);
-    const data = await loadDirectory(scope, lang, opts.query ? await props.searchParams : undefined);
+    const search = opts.query ? await props.searchParams : undefined;
+    const at = lang === 'query' ? langOf(search?.lang) : lang;
+    const data = await whenApiUp(() => loadDirectory(scope, at, search));
     if (!data) notFound();
-    return <DirectoryPage data={data} scope={scope} lang={lang} />;
+    return <DirectoryPage data={data} scope={scope} lang={at} />;
   };

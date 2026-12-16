@@ -485,6 +485,8 @@ export interface Rows {
     aliases: string[];
     launched: boolean;
     sort: number;
+    auto: boolean;
+    created_at: Date;
   };
   collection_items: {
     collection_id: string;
@@ -506,6 +508,8 @@ export interface Rows {
     currency: string;
     timezone: string;
     sort: number;
+    auto: boolean;
+    created_at: Date;
   };
   database_environment: {
     id: number;
@@ -598,6 +602,11 @@ export interface Rows {
     event_id: string;
     user_id: string | null;
     channel: string;
+    created_at: Date;
+  };
+  event_slug_history: {
+    slug: string;
+    event_id: string;
     created_at: Date;
   };
   event_sources: {

@@ -5,6 +5,7 @@ import { notFound } from '../lib/errors.ts';
 import { parse } from '../lib/validate.ts';
 import { genreArtPng } from '../services/ogimage.ts';
 import { buildArtistSeo, buildBlogSeo, buildCollectionSeo, buildDirectorySeo, buildEventSeo, buildOrganizerSeo, llmsTxt, pageMarkdown, robotsTxt, sitemapPages, sitemapXml } from '../services/seo.ts';
+import { currentEventSlug, queryPart } from '../services/event-slug.ts';
 
 /** robots.txt, the sitemap, llms.txt, the IndexNow key file, link-preview art, and what each public page says to search engines and AI agents. */
 export default async function seoRoutes(app: FastifyInstance) {
@@ -44,7 +45,12 @@ export default async function seoRoutes(app: FastifyInstance) {
   for (const k of kinds) {
     app.get<{ Params: { slug: string } }>(`/seo/${k.api}/:slug`, async (req, reply) => {
       const seo = await k.build(ctx, req.params.slug, langOf(req.query));
-      if (!seo) throw notFound(k.missing);
+      if (!seo) {
+        // An event's former address moves to its current one (event_slug_history), query and all.
+        const current = k.api === 'events' ? await currentEventSlug(ctx.db, req.params.slug) : null;
+        if (current) return reply.code(301).header('location', `/seo/events/${encodeURIComponent(current)}${queryPart(req.url)}`).send();
+        throw notFound(k.missing);
+      }
       return reply.header('cache-control', 'public, max-age=60').send(seo);
     });
 

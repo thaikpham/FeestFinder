@@ -11,6 +11,11 @@ description: Add or launch a city in FeestFinder (places, currency, timezone, ma
    ```bash
    cd festfinder-backend && bash scripts/build-tiles.sh
    ```
-   Then upload both archives to the Vercel Blob store `feestfinder-tiles` under a **new** folder named after the planet build (`tiles/<build>/…`; the old folder is cached for a year), point `MAP_OVERVIEW_URL` and `MAP_TILES_URL` at them on both Vercel projects (`feestfinder`, `feestfinder-web`; the web reads them at build time for its CSP), and redeploy. Delete the old folder once production uses the new one.
+   Then upload both archives to the R2 bucket `feestfinder-tiles` (served from `https://tiles.feestfinder.com`) under a **new** folder named after the planet build (`tiles/<build>/…`; the old folder is cached for a year), from `festfinder-backend/cloudflare`:
+   ```bash
+   npx wrangler r2 object put feestfinder-tiles/tiles/<build>/feestfinder-cities.pmtiles --file <path> --remote
+   npx wrangler r2 object put feestfinder-tiles/tiles/<build>/feestfinder-world.pmtiles --file <path> --remote
+   ```
+   Point `MAP_OVERVIEW_URL` and `MAP_TILES_URL` at `https://tiles.feestfinder.com/tiles/<build>/…` in the API's secrets (`npx wrangler secret put` in `festfinder-backend/cloudflare`) and in the GitHub `production` environment's variables (the web reads them at build time), then deploy both with the "Cloudflare" workflow (the `feestfinder-ship` skill, step 4). Delete the old folder once production uses the new one.
 4. Ingestion sources for the city go in the Console (`/console/sources`); no Resident Advisor or Facebook adapters.
 5. Note it in `docs/FEESTFINDER_ROADMAP.md`.

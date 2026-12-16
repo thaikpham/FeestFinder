@@ -1,12 +1,8 @@
-import { directoryMetadata } from '@/components/seo-meta';
-import { directoryRoute } from '@/kd/web/directory/page';
+import { directoryMetadataRoute, directoryRoute } from '@/kd/web/directory/page';
 
-// No dynamic segment, so Next would render it at build time, when the API may not be there:
-// rendered on request instead (the API caches the list for five minutes).
-export const dynamic = 'force-dynamic';
-
-// /a?lang=id (and its filters), rewritten here in next.config.ts.
+// /a?lang=id, rewritten here in next.config.ts (its filters go to /a-search). Built ahead of time, refreshed each minute (loadDir's 60 s fetch is the shortest).
+export const revalidate = 60;
 
 const scope = () => ({});
-export const generateMetadata = directoryMetadata(() => 'all', 'id');
-export default directoryRoute(scope, 'id', { query: true });
+export const generateMetadata = directoryMetadataRoute(() => 'all', 'id');
+export default directoryRoute(scope, 'id');

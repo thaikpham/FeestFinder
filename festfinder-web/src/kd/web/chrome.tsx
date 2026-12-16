@@ -249,6 +249,7 @@ export function WebFooter({ lang, otherLang }: { lang: Lang; otherLang?: { href:
           <a className="kd-nl" href={inLang('/a', lang)} onClick={foot('artists')}>{T.artists}</a>
           <a className="kd-nl" href="/studio" onClick={foot('organisers')}>{T.forOrganisers}</a>
           <a className="kd-nl" href={inLang('/about', lang)} onClick={foot('about')}>{T.about}</a>
+          <a className="kd-nl" href={inLang('/privacy', lang)} onClick={foot('privacy')}>{T.privacy}</a>
           <a className="kd-nl" href={inLang('/advertise', lang)} onClick={foot('advertise')}>{T.advertise}</a>
           {/* Opens the feedback sheet (kd/feedback/widget.tsx). */}
           <button type="button" className="kd-nl" onClick={() => window.dispatchEvent(new Event('ff:feedback'))}>{T.feedback}</button>

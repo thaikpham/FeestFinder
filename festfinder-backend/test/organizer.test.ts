@@ -224,15 +224,16 @@ describe('organizer back office (Ravolution)', () => {
     assert.equal(created.body.venue.address, '12 Lê Lợi, Bến Nghé, Quận 1');
     const path = `/organizer/events/${created.body.id}`;
 
-    // A venue in a city FeestFinder does not list is refused, and the night keeps its venue and city.
-    const refused = await env.as(token).patch(path, { venueId: island.id });
-    assert.equal(refused.body.error.code, 'city_not_listed');
+    // A venue in a city FeestFinder does not list yet is kept: the night follows its pin there, in that city's money.
+    const unlisted = await env.as(token).patch(path, { venueId: island.id });
+    assert.equal(unlisted.status, 200);
+    assert.equal(unlisted.body.city, 'phuket');
+    assert.equal(unlisted.body.currency, 'THB');
+    // A city nobody knows is refused, and the night keeps the city it has.
+    assert.equal((await env.as(token).patch(path, { city: 'atlantis' })).body.error.code, 'city_unknown');
     const kept = await one<any>(env.ctx.db, 'select venue_id, city from events where id = $1', [created.body.id]);
-    assert.equal(kept.venue_id, saigon.id);
-    assert.equal(kept.city, 'ho-chi-minh');
-    // Sending the city along (as the Studio does) does not let an unlisted venue or pin through.
-    assert.equal((await env.as(token).patch(path, { venueId: island.id, city: 'ho-chi-minh' })).body.error.code, 'city_not_listed');
-    assert.equal((await env.as(token).patch(path, { venueId: null, city: 'ho-chi-minh', lat: 7.8804, lng: 98.3923 })).body.error.code, 'city_not_listed');
+    assert.equal(kept.venue_id, island.id);
+    assert.equal(kept.city, 'phuket');
 
     // A pin the organiser sets on the map places the night in the city the pin is in.
     const hanoi = await env.as(token).patch(path, { venueId: null, lat: 21.0285, lng: 105.8542 });
