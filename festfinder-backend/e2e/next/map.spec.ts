@@ -246,6 +246,32 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     expect(problems).toEqual([]);
   });
 
+  test('the map goes down to the streets only inside a listed city: past one it stops where the world is still drawn', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    // Two nights about 5 km apart: two pins once the map is at a city's streets, one cluster of two on the world's map.
+    let at: [number, number] = [10.775, 106.7];
+    await page.route(/\/events\/map\?.*q=ravolution/, async (route) => {
+      const body = await (await route.fetch()).json();
+      expect(body.items.length).toBeGreaterThan(1);
+      body.items = body.items.slice(0, 2).map((e: object, i: number) => ({ ...e, lat: at[0], lng: at[1] + i * 0.05, approx: false }));
+      await route.fulfill({ json: body });
+    });
+    const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
+    const pins = map.locator('.maplibregl-marker .kd-ppin'), clusters = map.locator('.maplibregl-marker.kd-mb');
+    const problems = await open(page, '/?q=ravolution');
+    await map.hover();
+    await expect(pins).toHaveCount(2, { timeout: 15_000 });
+    await expect(clusters).toHaveCount(0);
+    // Phuket is not a listed city: no street is drawn there (2026-12-16, the home page was a black ground).
+    at = [7.88, 98.34];
+    await page.reload();
+    await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
+    await map.hover();
+    await expect(clusters).toHaveText('2', { timeout: 15_000 });
+    await expect(pins).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
   test('a search from the address narrows the map and the calendar, and its chip clears it', async ({ page }) => {
     const problems = await open(page, '/?q=hozo');
     await expect(night(page, 'Ravolution')).toHaveCount(0);

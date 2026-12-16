@@ -21,7 +21,7 @@ import { KdLink, inLang } from '../../link';
 import { useKd } from '../../runtime';
 import { Calendar, comingNights, dayName, freeNights, nextNights, weekendNights, type HomeEvent, type Listed } from './calendar';
 import { LIST } from './copy';
-import { MapBoard } from './map-board';
+import { MapBoard, type Place } from './map-board';
 import { dayAnchor, Timeline, WeekStrip } from './timeline';
 
 const HomeMap = dynamic(() => import('./home-map').then((m) => m.HomeMap), { ssr: false });
@@ -38,7 +38,7 @@ type Choice = 'tonight' | 'weekend' | 'free';
 const PAGE = 24;
 
 export function Dashboard({ lang, heading, events, today, city, styles, branches = [], places, highlight, banner, siteUrl }: {
-  lang: Lang; heading: string; events: HomeEvent[]; today: string; city?: string; places: { name: string; at: [number, number] }[];
+  lang: Lang; heading: string; events: HomeEvent[]; today: string; city?: string; places: Place[];
   styles: { key: string; label: Pair }[]; branches?: { key: string; label: Pair }[]; highlight: ReactNode; banner?: ReactNode; siteUrl: string;
 }) {
   const T = pick(LIST, lang);

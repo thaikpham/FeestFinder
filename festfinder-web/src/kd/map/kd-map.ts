@@ -90,7 +90,8 @@ export interface KdMap {
   select(id: string | null): void;
   setMe(at: { lat: number; lng: number } | null): void;
   bounds(): Box;
-  fit(box: Box, animate?: boolean): void;
+  /** `maxZoom`: the closest this fit may reach (else `fitMaxZoom`). */
+  fit(box: Box, animate?: boolean, maxZoom?: number): void;
   flyTo(at: { lat: number; lng: number }, zoom?: number): void;
   zoom(by: number): void;
   resize(): void;
@@ -309,7 +310,7 @@ export async function createKdMap(el: HTMLElement, opts: KdMapOptions): Promise<
       const b = map.getBounds();
       return [r3(Math.max(-180, b.getWest())), r3(Math.max(-85, b.getSouth())), r3(Math.min(180, b.getEast())), r3(Math.min(85, b.getNorth()))];
     },
-    fit(box, animate) { map.fitBounds(box, { padding: 40, maxZoom: opts.fitMaxZoom ?? 17, animate: animate !== false, duration: 600 }); },
+    fit(box, animate, maxZoom) { map.fitBounds(box, { padding: 40, maxZoom: maxZoom ?? opts.fitMaxZoom ?? 17, animate: animate !== false, duration: 600 }); },
     flyTo(at, zoom) { map.easeTo({ center: [at.lng, at.lat], zoom: zoom ?? Math.max(map.getZoom(), 13) }); },
     zoom(by) { map.easeTo({ zoom: map.getZoom() + by }); },
     resize() { map.resize(); },

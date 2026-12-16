@@ -3,7 +3,7 @@
  * The home page's map before MapLibre (owner, 2026-11-06: the map loads at a touch, a pointer, or once
  * the page is idle, so its script never weighs on the first seconds): the same pins, prices and
  * clusters, and the cities' names, placed where the map will put them. The frame is MapLibre's own
- * fit of the pins' bounds (Web Mercator, 40px padding, zoom 12 at most), so the map takes over in place.
+ * fit of the pins' bounds (Web Mercator, 40px padding, as close as `closest` says), so the map takes over in place.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick, type Lang } from '../../copy';
@@ -22,6 +22,17 @@ export function boxOf(items: { lat: number; lng: number }[]): Box {
   return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
 }
 
+/** A listed city: its name at its centre, and the box its streets are drawn in. */
+export interface Place { name: string; at: [number, number]; box: Box | null }
+
+/**
+ * How close the map may go over `box`: to the streets inside one listed city, else only as far as the
+ * world's own archive is drawn whole (zoom 6: sea, borders, main roads), since past it there is
+ * nothing but a black ground (a festival in Phuket, 2026-12-16).
+ */
+export const closest = (box: Box, places: Place[], near = 12) =>
+  places.some(({ box: c }) => c && box[0] >= c[0] && box[1] >= c[1] && box[2] <= c[2] && box[3] <= c[3]) ? near : 6;
+
 /** What a pin says: free, "see price", or the price in short. */
 export function pinText(x: HomeEvent, lang: Lang): string {
   const T = pick(LIST, lang);
@@ -33,7 +44,7 @@ const mx = (lng: number) => (lng + 180) / 360;
 const my = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
 
 /** MapLibre's fitBounds: the scale (px per world) and the centre that fit `box` in w × h. */
-export function frame(box: Box, w: number, h: number, pad = 40, maxZoom = 12) {
+export function frame(box: Box, w: number, h: number, maxZoom: number, pad = 40) {
   const [x0, x1, y0, y1] = [mx(box[0]), mx(box[2]), my(box[3]), my(box[1])];
   const fit = Math.min((w - 2 * pad) / Math.max(x1 - x0, 1e-9), (h - 2 * pad) / Math.max(y1 - y0, 1e-9));
   const scale = Math.max(512, Math.min(fit, 512 * 2 ** maxZoom));
@@ -44,7 +55,7 @@ export function frame(box: Box, w: number, h: number, pad = 40, maxZoom = 12) {
 /** A pin or a cluster; `live` is the night under way it stands for (its first night). */
 type Dot = { x: number; y: number; items: HomeEvent[]; live: boolean };
 
-export function MapBoard({ lang, events, now, places }: { lang: Lang; events: HomeEvent[]; now: number; places: { name: string; at: [number, number] }[] }) {
+export function MapBoard({ lang, events, now, places }: { lang: Lang; events: HomeEvent[]; now: number; places: Place[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
@@ -61,7 +72,8 @@ export function MapBoard({ lang, events, now, places }: { lang: Lang; events: Ho
     const gather: Dot[] = [];
     let names: { name: string; x: number; y: number }[] = [];
     if (size) {
-      const at = frame(boxOf(events), size.w, size.h);
+      const box = boxOf(events);
+      const at = frame(box, size.w, size.h, closest(box, places));
       // MapLibre's clusters gather pins within 52px.
       for (const e of events) {
         const [x, y] = at(e.lng, e.lat);

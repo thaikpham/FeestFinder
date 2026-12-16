@@ -19,14 +19,14 @@ import { square } from '../../img';
 import { priceLine } from '../price';
 import type { HomeEvent } from './calendar';
 import { LIST } from './copy';
-import { boxOf, pinText } from './map-board';
+import { boxOf, closest, pinText, type Place } from './map-board';
 import { isLive, stampOf } from './stamp';
 
 /** The card over the map: a night's, or a place's nights. */
 const CARD = 'kd-glass absolute bottom-4 left-4 z-[3] w-[min(380px,calc(100%-32px))] rounded-org p-3';
 
 export function HomeMap({ lang, events, now, places, onReady, focus }: {
-  lang: Lang; events: HomeEvent[]; now: number; places: { name: string; at: [number, number] }[]; onReady: () => void;
+  lang: Lang; events: HomeEvent[]; now: number; places: Place[]; onReady: () => void;
   /** A night the timeline asked to see (`n` counts the asks, so the same night twice flies again): the map flies to its pin and opens its card. */
   focus?: { id: string; n: number } | null;
 }) {
@@ -45,7 +45,7 @@ export function HomeMap({ lang, events, now, places, onReady, focus }: {
     let dead = false, made: KdMap | null = null;
     createKdMap(el.current!, {
       bounds: boxOf(first.current.events),
-      fitMaxZoom: 12,
+      fitMaxZoom: closest(boxOf(first.current.events), first.current.places),
       cooperative: { windows: T.gestureWin, mac: T.gestureMac, mobile: T.gestureTouch },
       zoomLabels: { in: T.zoomIn, out: T.zoomOut },
       // The name starts with what the pin shows (its price), then says whose it is.
@@ -69,7 +69,7 @@ export function HomeMap({ lang, events, now, places, onReady, focus }: {
       id: x.id, lat: x.lat, lng: x.lng, family: familyOf(x.genre), title: x.title, approx: x.approx, label: pinText(x, lang),
       live: isLive(x, now) ? stampOf(x) : undefined,
     })));
-    if (events !== first.current.events) map.fit(boxOf(events));
+    if (events !== first.current.events) map.fit(boxOf(events), true, closest(boxOf(events), first.current.places));
     onReady();
   }, [map, events, lang, now, onReady]);
 
@@ -80,7 +80,7 @@ export function HomeMap({ lang, events, now, places, onReady, focus }: {
     if (!map || !focus) return;
     const e = events.find((x) => x.id === focus.id);
     if (!e) return;
-    map.flyTo({ lat: e.lat, lng: e.lng }, 14);
+    map.flyTo({ lat: e.lat, lng: e.lng }, closest(boxOf([e]), first.current.places, 14));
     setMany(null);
     setSel(e.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new ask flies; the nights changing does not
