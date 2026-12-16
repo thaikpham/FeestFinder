@@ -16,6 +16,7 @@ import { runImageCdn } from './services/image-cdn.ts';
 import { importBlogContent } from './services/blog-content.ts';
 import { purgeFeedbackAttachments } from './routes/feedback.ts';
 import { webHealth } from './services/web-signals.ts';
+import { pruneChat } from './services/chat.ts';
 import { digestPending, fetchDueNews } from './services/news.ts';
 import { refreshDueCharts } from './services/charts.ts';
 
@@ -121,6 +122,10 @@ export const jobs = {
   async webHealth(ctx: Ctx) {
     return webHealth(ctx.db, ctx.clock.now());
   },
+  /** The event page's chat keeps a month: older messages go, with their reports, every four hours (owner, 2026-12-11). */
+  async pruneChat(ctx: Ctx) {
+    return pruneChat(ctx.db, ctx.clock.now());
+  },
 
   /** The news feed: each publication's feed read on its interval, new headlines kept with their pictures (services/news.ts). */
   async fetchNews(ctx: Ctx) {
@@ -175,6 +180,7 @@ export const SCHEDULE: Slot[] = [
   { job: 'awardBadges', every: 60 * 60_000, at: 27, heavy: true },
   { job: 'webHealth', every: 60 * 60_000, at: 40 },
   { job: 'purgeFeedbackAttachments', every: 4 * 60 * 60_000, at: 47 },
+  { job: 'pruneChat', every: 4 * 60 * 60_000, at: 53 },
 ];
 
 /** The jobs one call of POST /internal/jobs runs in a given minute since the epoch, in order. */

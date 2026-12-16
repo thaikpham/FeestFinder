@@ -47,6 +47,7 @@ import styleRoutes from './routes/styles.ts';
 import trackRoutes from './routes/tracks.ts';
 import internalRoutes from './routes/internal.ts';
 import discussionRoutes from './routes/discussion.ts';
+import chatRoutes from './routes/chat.ts';
 import communityRoutes from './routes/community.ts';
 import seoRoutes from './routes/seo.ts';
 import nightRoutes from './routes/night.ts';
@@ -94,8 +95,11 @@ export function isInternal(ip: string): boolean {
  * Reads that answer every visitor without a session alike, which the CDN may keep for a minute.
  * One path segment after the prefix at most, so nothing nested (a ticket, a plan) is ever public.
  */
-const PUBLIC_READS = [/^\/events$/, /^\/events\/map$/, /^\/events\/[^/]+$/, /^\/artists$/, /^\/artists\/[^/]+$/, /^\/organizers\/[^/]+$/, /^\/collections\/[^/]+$/, /^\/shelves$/, /^\/embed\/organizers\/[^/]+$/, /^\/posts$/, /^\/posts\/[^/]+$/, /^\/news$/, /^\/styles\/[^/]+$/, /^\/charts$/, /^\/calendar\.ics$/];
+const PUBLIC_READS = [/^\/events$/, /^\/events\/map$/, /^\/events\/[^/]+$/, /^\/artists$/, /^\/artists\/[^/]+$/, /^\/organizers\/[^/]+$/, /^\/collections\/[^/]+$/, /^\/shelves$/, /^\/embed\/organizers\/[^/]+$/, /^\/posts$/, /^\/posts\/[^/]+$/, /^\/news$/, /^\/styles$/, /^\/styles\/[^/]+$/, /^\/charts$/, /^\/calendar\.ics$/];
 export const isPublicRead = (url: string) => PUBLIC_READS.some((r) => r.test(url.split('?')[0]));
+/** Reads the page asks again every few seconds (the event page's chat, owner 2026-12-11): the CDN keeps them two seconds, so a room many people watch costs one read per beat. */
+const LIVE_READS = [/^\/chat\/[^/]+\/messages$/];
+export const isLiveRead = (url: string) => LIVE_READS.some((r) => r.test(url.split('?')[0]));
 /** Whether a value (a string, or one inside an object or array, a few levels deep) holds a NUL. */
 function hasNul(v: unknown, depth = 0): boolean {
   if (typeof v === 'string') return v.includes('\u0000');
@@ -292,11 +296,11 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
   app.addHook('onSend', async (req, reply, payload) => {
     if (reply.hasHeader('cache-control')) return payload;
     if (req.session || reply.hasHeader('set-cookie')) reply.header('cache-control', 'private, no-store');
-    else if ((req.method === 'GET' || req.method === 'HEAD') && reply.statusCode === 200 && !hasSessionCookie(req) && !req.headers['x-ff-session'] && isPublicRead(req.url)) {
+    else if ((req.method === 'GET' || req.method === 'HEAD') && reply.statusCode === 200 && !hasSessionCookie(req) && !req.headers['x-ff-session'] && (isPublicRead(req.url) || isLiveRead(req.url))) {
       // Only Vercel's CDN keeps the copy (it reads this header and passes it on to nobody); the
       // browser asks again every time, so signing in never shows a stale anonymous answer.
       reply.header('cache-control', 'public, max-age=0, must-revalidate');
-      reply.header('vercel-cdn-cache-control', 'max-age=60, stale-while-revalidate=60');
+      reply.header('vercel-cdn-cache-control', isLiveRead(req.url) ? 'max-age=2' : 'max-age=60, stale-while-revalidate=60');
       reply.header('vary', 'x-ff-session, x-lang, accept-language');
     }
     return payload;
@@ -394,6 +398,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
   await app.register(devConsoleRoutes);
   await app.register(internalRoutes);
   await app.register(discussionRoutes);
+  await app.register(chatRoutes);
   await app.register(communityRoutes);
   await app.register(seoRoutes);
   await app.register(nightRoutes);

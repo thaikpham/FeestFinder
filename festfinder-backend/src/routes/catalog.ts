@@ -26,6 +26,7 @@ import { badgesOf } from '../services/badges.ts';
 import { momentsOf } from './moments.ts';
 import { organizerCounts } from '../services/follows.ts';
 import { FESTIVAL_BRANDS } from '../lib/festivals.ts';
+import { BRANCHES, branchByKey, isBranch } from '../lib/branches.ts';
 
 const PRICE_BANDS = ['free', 'under', 'over'] as const;
 const BBOX = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/;
@@ -56,6 +57,8 @@ const ExploreQuery = z.object({
   city: launchedCity.optional(),
   country: countryCode.optional(),
   style: csv(z.string().refine(isStyle, 'unknown style')).optional(),
+  /** A branch of the EDM tree (lib/branches.ts): any of its styles. */
+  branch: z.string().refine(isBranch, 'unknown branch').optional(),
   type: csv(z.enum(EVENT_TYPES)).optional(),
   venue: uuid.optional(),
   confidenceMin: z.coerce.number().int().min(0).max(100).optional(),
@@ -100,6 +103,11 @@ function feedFilters(sql: SqlParams, f: z.infer<typeof ExploreQuery>, today: str
   if (f.flagship) where.push(`e.festival = any(${sql.p(FESTIVAL_BRANDS.filter((b) => b.tier === 'world').map((b) => b.key))}::text[])`);
   if (f.country) where.push(`e.city in (select slug from cities where country_code = ${sql.p(f.country)})`);
   if (opts.style !== false && f.style?.length) where.push(`e.styles && ${sql.p(f.style)}::text[]`);
+  if (f.branch) {
+    // Downtempo has no style of its own: its branch lists nothing.
+    const styles = branchByKey(f.branch)?.styles ?? [];
+    where.push(styles.length ? `e.styles && ${sql.p(styles)}::text[]` : 'false');
+  }
   if (f.type?.length) where.push(`e.event_type = any(${sql.p(f.type)}::text[])`);
   if (f.venue) where.push(`e.venue_id = ${sql.p(f.venue)}`);
   if (f.confidenceMin !== undefined) where.push(`coalesce(e.confidence_score, 0) >= ${sql.p(f.confidenceMin)}`);
@@ -160,6 +168,23 @@ export async function findEvent(ctx: Ctx, idOrSlug: string) {
     `select e.*, ${ORG_COLUMNS}
        from events e join organizers o on o.id = e.organizer_id
       where ${isUuid(idOrSlug) ? 'e.id = $1' : 'e.slug = $1'}`, [idOrSlug]);
+}
+
+/**
+ * Every coming night discovery shows (the home list's own filters, all dates, not over), with
+ * its styles and whether it is on tonight: what GET /styles counts the EDM tree from.
+ */
+export async function comingNightStyles(db: Ctx['db'], now: Date): Promise<{ today: string; rows: { styles: string[]; tonight: boolean }[] }> {
+  const f = ExploreQuery.parse({ time: 'all' });
+  const today = todayFor(f, now);
+  const sql = new SqlParams();
+  const where = feedFilters(sql, f, today, null, { time: true });
+  where.push(`(e.ends_at is null or e.ends_at >= ${sql.p(now)})`);
+  const w = timeWindow('tonight', today);
+  const rows = await many<{ styles: string[]; tonight: boolean }>(db,
+    `select e.styles, (e.starts_on <= ${sql.p(w.to)} and e.ends_on >= ${sql.p(w.from)}) as tonight
+       from events e join organizers o on o.id = e.organizer_id where ${where.join(' and ')}`, sql.values);
+  return { today, rows };
 }
 
 /** A shelf shows with at least this many live upcoming events. */
@@ -430,6 +455,8 @@ export default async function catalogRoutes(app: FastifyInstance) {
       ...placesForClient(),
       genres: GENRES,
       styles: STYLES.map((x) => ({ key: x.key, label: x.label, genre: x.genre })),
+      // The EDM tree's branches (lib/branches.ts), for the chip that names a list narrowed by ?branch=.
+      branches: BRANCHES.map((x) => ({ key: x.key, label: x.label })),
       eventTypes: EVENT_TYPES.map((key) => ({ key, label: EVENT_TYPE_LABEL[key] })),
     };
   });

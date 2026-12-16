@@ -454,6 +454,25 @@ export interface Rows {
     created_at: Date;
     updated_at: Date;
   };
+  chat_messages: {
+    id: string;
+    seq: number;
+    room: string;
+    user_id: string;
+    body: string;
+    status: string;
+    report_count: number;
+    moderated_by: string | null;
+    moderated_at: Date | null;
+    created_at: Date;
+  };
+  chat_reports: {
+    message_id: string;
+    user_id: string;
+    code: string;
+    created_at: Date;
+    resolved_at: Date | null;
+  };
   cities: {
     slug: string;
     country_code: string;

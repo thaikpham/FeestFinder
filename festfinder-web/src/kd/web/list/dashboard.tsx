@@ -1,12 +1,14 @@
 'use client';
 /**
- * The home page's body (owner, 2026-11-06): the map of every night, the highlight, the calendar.
- * Nothing filters it but an address that arrives with `?q=` (the search) or `?style=` (a style's
- * link): then the API's answer for it fills the map and the calendar, the highlight steps aside and
- * one chip above the map names it; its × goes back to every night. Beside it, the chips "Tối nay · n",
- * "Cuối tuần · n" and "Miễn phí · n" choose what the one list under the calendar shows: the next seven
- * days by default, and a chosen chip again goes back to them. A search also names up to three artists,
- * a row of links under those chips.
+ * The home page's body (owner, 2026-12-11: the map is the home page): the map of every night with the
+ * page's title over it, the week strip on its foot, the highlight, the banner, the timeline of every
+ * coming night, then the month's calendar. Nothing filters it but an address that arrives with `?q=`
+ * (the search), `?style=` (a style's link) or `?branch=` (a branch of the EDM tree, /edm): then the
+ * API's answer for it fills the map, the timeline and the calendar, the highlight steps aside and one
+ * chip under the title names it; its × goes back to every night. Beside it, the chips "Tối nay · n",
+ * "Cuối tuần · n" and "Miễn phí · n" choose what the timeline shows (every coming night by default; a
+ * chosen chip again goes back to them). A search also names up to three artists, a row of links under
+ * those chips. A night's pin button in the timeline flies the map to it.
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -17,9 +19,10 @@ import { fill, pick, tx, type Lang, type Pair } from '../../copy';
 import { Button, Chip, LinkButton } from '../../ui/actions';
 import { KdLink, inLang } from '../../link';
 import { useKd } from '../../runtime';
-import { Calendar, dayName, freeNights, nextNights, weekNights, weekendNights, type HomeEvent, type Listed } from './calendar';
+import { Calendar, comingNights, dayName, freeNights, nextNights, weekendNights, type HomeEvent, type Listed } from './calendar';
 import { LIST } from './copy';
 import { MapBoard } from './map-board';
+import { dayAnchor, Timeline, WeekStrip } from './timeline';
 
 const HomeMap = dynamic(() => import('./home-map').then((m) => m.HomeMap), { ssr: false });
 
@@ -27,12 +30,16 @@ const never = () => () => {};
 /** The API's clock to the minute (FF.now), so a night under way starts and stops bouncing on time. */
 const everyMinute = (tick: () => void) => { const t = setInterval(tick, 60_000); return () => clearInterval(t); };
 const minute = () => Math.floor(FF.now().getTime() / 60_000) * 60_000;
-/** The chip chosen above the map; none chosen is the next seven days. */
+/** A smooth scroll, unless the person asked for less motion. */
+const smooth = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+/** The chip chosen over the map; none chosen is every coming night. */
 type Choice = 'tonight' | 'weekend' | 'free';
+/** Nights the timeline draws at first, and adds on each "Xem thêm". */
+const PAGE = 24;
 
-export function Dashboard({ lang, heading, events, today, city, styles, places, highlight, siteUrl }: {
+export function Dashboard({ lang, heading, events, today, city, styles, branches = [], places, highlight, banner, siteUrl }: {
   lang: Lang; heading: string; events: HomeEvent[]; today: string; city?: string; places: { name: string; at: [number, number] }[];
-  styles: { key: string; label: Pair }[]; highlight: ReactNode; siteUrl: string;
+  styles: { key: string; label: Pair }[]; branches?: { key: string; label: Pair }[]; highlight: ReactNode; banner?: ReactNode; siteUrl: string;
 }) {
   const T = pick(LIST, lang);
   // The cached page is every visitor's; the address is read in the browser only.
@@ -44,12 +51,17 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
   const now = useSyncExternalStore(everyMinute, () => (clockReady ? minute() : 0), () => 0);
   const [cleared, setCleared] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
+  const [show, setShow] = useState(PAGE);
+  // The night the timeline asked the map to show.
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const [found, setFound] = useState<HomeEvent[] | 'error' | null>(null);
   const [tries, setTries] = useState(0);
   const [artists, setArtists] = useState<{ q: string; items: { slug: string; name: string }[] } | null>(null);
   const p = new URLSearchParams(cleared ? '' : search);
-  const q = p.get('q')?.trim() ?? '', style = p.get('style') ?? '';
-  const asked = !!(q || style);
+  const q = p.get('q')?.trim() ?? '', style = p.get('style') ?? '', branch = p.get('branch') ?? '';
+  const asked = !!(q || style || branch);
+  // The mark the root layout's script set from the address follows it (a cleared search, a page reached by a link).
+  useEffect(() => { document.documentElement.toggleAttribute('data-narrowed', asked); }, [asked]);
 
   useEffect(() => {
     if (!asked) return;
@@ -57,10 +69,11 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
     if (city) query.set('city', city);
     if (q) query.set('q', q);
     if (style) query.set('style', style);
+    if (branch) query.set('branch', branch);
     let live = true;
     FF.get('/events/map?' + query, { lang }).then((r: { items: HomeEvent[] }) => { if (live) setFound(r.items); }, () => { if (live) setFound('error'); });
     return () => { live = false; };
-  }, [asked, q, style, city, lang, tries]);
+  }, [asked, q, style, branch, city, lang, tries]);
 
   // A search's artists: the profiles an artist runs or the team verified, three at most (followers never rank them).
   useEffect(() => {
@@ -76,6 +89,7 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
     const keep = new URLSearchParams(location.search);
     keep.delete('q');
     keep.delete('style');
+    keep.delete('branch');
     history.replaceState(history.state, '', location.pathname + (keep.size ? '?' + keep : ''));
     setCleared(true);
     setFound(null);
@@ -98,9 +112,9 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
 
   const shown = asked && Array.isArray(found) ? found : events;
   // Recomputed only when the nights or the minute change, not on every render (the clock and the map's wake re-render).
-  const { next, week, weekend, free } = useMemo(() => ({
+  const { next, coming, weekend, free } = useMemo(() => ({
     next: nextNights(shown, today, now),
-    week: weekNights(shown, today, now),
+    coming: comingNights(shown, today, now),
     weekend: weekendNights(shown, today, now),
     free: freeNights(shown, today, now),
   }), [shown, today, now]);
@@ -111,28 +125,42 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
     : !asked && !events.length ? { title: T.noUpcoming, action: <LinkButton size="sm" href={inLang('/studio/new', lang)}>{T.postEvent}</LinkButton> }
     : null;
   const quick = !note && !!(next || weekend.length || free.length);
-  // The one list under the calendar: the chip chosen above the map (its chip is shown only without a note and with nights), else the next seven days, eight rows at most.
-  const lists: Record<Choice, { title: string; rows: Listed[]; dated: boolean }> = {
-    tonight: { title: next ? dayName(next.day, today, lang) : '', rows: next ? next.list.map((e) => ({ day: next.day, e })) : [], dated: false },
-    weekend: { title: T.weekend, rows: weekend, dated: true },
-    free: { title: T.free, rows: free, dated: true },
+  // The timeline: the chip chosen over the map (its chip is shown only without a note and with nights), else every coming night.
+  const lists: Record<Choice, { title: string; rows: Listed[] }> = {
+    tonight: { title: next ? dayName(next.day, today, lang) : '', rows: next ? next.list.map((e) => ({ day: next.day, e })) : [] },
+    weekend: { title: T.weekend, rows: weekend },
+    free: { title: T.free, rows: free },
   };
-  const nights = choice && !note && lists[choice].rows.length ? lists[choice] : { title: T.nextWeek, rows: week.slice(0, 8), dated: true };
-  /** A chip picks its list, or goes back to the next seven days when chosen again; the list is brought into view with the choice applied. */
+  const nights = choice && !note && lists[choice].rows.length ? lists[choice] : { title: T.comingUp, rows: coming };
+  /** A chip picks the timeline's nights, or goes back to every coming night when chosen again; the timeline is brought into view with the choice applied. */
   const choose = (c: Choice) => {
-    flushSync(() => setChoice(choice === c ? null : c));
+    flushSync(() => { setChoice(choice === c ? null : c); setShow(PAGE); });
     document.getElementById('nights')?.scrollIntoView({ block: 'start' });
+  };
+  /** The week strip's day: every coming night, drawn as far as that day, and the day brought into view. */
+  const goDay = (day: string) => {
+    const last = coming.findLastIndex((r) => r.day === day);
+    flushSync(() => { setChoice(null); setShow((n) => Math.max(n, last + 1)); });
+    document.getElementById(dayAnchor(day))?.scrollIntoView({ block: 'start', behavior: smooth() });
+  };
+  /** A night's pin button: the map wakes, comes into view and flies to it. */
+  const toMap = (e: HomeEvent) => {
+    // MapLibre starting up cuts a smooth scroll short: a map not drawn yet is reached at once.
+    document.getElementById('map')?.scrollIntoView({ block: 'start', behavior: live ? smooth() : 'auto' });
+    setLive(true);
+    setFocus((f) => ({ id: e.id, n: (f?.n ?? 0) + 1 }));
   };
   return (
     <main id="main" className="flex flex-1 flex-col">
-      <h1 className="sr-only">{heading}</h1>
       <section
+        id="map"
         aria-label={T.mapLabel}
-        className="relative h-[60dvh] min-h-80 overflow-hidden bg-map tab:h-[70dvh]"
+        className="relative h-[72dvh] min-h-96 scroll-mt-14 overflow-hidden bg-map desk:h-[80dvh] desk:scroll-mt-16"
         onPointerEnter={wake} onPointerDown={wake} onTouchStart={wake} onWheel={wake} onFocus={wake}
       >
-        {live ? <HomeMap lang={lang} events={shown} now={now} places={places} onReady={ready} /> : null}
+        {live ? <HomeMap lang={lang} events={shown} now={now} places={places} onReady={ready} focus={focus} /> : null}
         {drawn ? null : <MapBoard lang={lang} events={shown} now={now} places={places} />}
+        <div className="kd-map-fade" aria-hidden="true" />
         {note ? (
           <div className="pointer-events-none absolute inset-0 z-[2] grid place-items-center p-4">
             <div className="kd-glass pointer-events-auto flex flex-col items-center gap-3 rounded-card p-5">
@@ -141,13 +169,14 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
             </div>
           </div>
         ) : null}
-        {asked || quick || arts.length ? (
-          <div className="absolute left-4 top-4 z-[3] flex max-w-[calc(100%-2rem)] flex-col items-start gap-2">
+        <div className="pointer-events-none absolute left-4 top-4 z-[3] flex max-w-[calc(100%-2rem)] flex-col items-start gap-3 tab:left-8 tab:top-8 wide:left-16">
+            {/* The page's title, over the map (owner, 2026-12-11: the map is the home page). */}
+            <h1 className="kd-glass kd-d3 max-w-xl rounded-sheet px-4 py-3 tab:px-6 tab:py-5 tab:text-d1">{heading}</h1>
             {asked || quick ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="pointer-events-auto flex flex-wrap gap-2">
                 {asked ? (
                   <Chip on className="kd-glass" onClick={clear}>
-                    <span className="kd-ell">{q ? `“${q}”` : tx(styles.find((s) => s.key === style)?.label, lang) ?? style}</span>
+                    <span className="kd-ell">{q ? `“${q}”` : branch ? tx(branches.find((b) => b.key === branch)?.label, lang) ?? branch : tx(styles.find((s) => s.key === style)?.label, lang) ?? style}</span>
                     <XIcon size={14} aria-hidden="true" />
                     <span className="sr-only">{T.clear}</span>
                   </Chip>
@@ -159,16 +188,18 @@ export function Dashboard({ lang, heading, events, today, city, styles, places, 
               </div>
             ) : null}
             {arts.length ? (
-              <nav aria-label={T.artists} className="kd-glass flex max-w-full flex-wrap items-center gap-2 rounded-card p-2">
+              <nav aria-label={T.artists} className="kd-glass pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-card p-2">
                 <span className="kd-s px-1 text-fg-2">{T.artists}</span>
                 {arts.map((a) => <KdLink key={a.slug} href={inLang('/a/' + a.slug, lang)} className="kd-chip kd-ell max-w-full">{a.name}</KdLink>)}
               </nav>
             ) : null}
-          </div>
-        ) : null}
+        </div>
       </section>
+      {note ? null : <WeekStrip lang={lang} events={shown} today={today} now={now} onPick={goDay} />}
       {asked ? null : highlight}
-      <Calendar lang={lang} events={shown} today={today} now={now} city={city} siteUrl={siteUrl} nights={nights} />
+      {banner}
+      {nights.rows.length ? <Timeline lang={lang} title={nights.title} rows={nights.rows} today={today} now={now} show={show} onMore={() => setShow((n) => n + PAGE)} onFocus={toMap} /> : null}
+      <Calendar lang={lang} events={shown} today={today} now={now} city={city} siteUrl={siteUrl} />
     </main>
   );
 }

@@ -10,6 +10,14 @@
       "port": 3000
     },
     {
+      "name": "festfinder-preview-win",
+      "runtimeExecutable": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "runtimeArgs": [
+        "scripts/preview.sh"
+      ],
+      "port": 3000
+    },
+    {
       "name": "festfinder-api",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

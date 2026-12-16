@@ -6,7 +6,7 @@
 import { redirect } from 'next/navigation';
 import { apiOr, type Lang } from '@/lib/api';
 import type { Meta } from './page';
-import { ListPage } from './page';
+import { HomePage } from './page';
 
 /** The listed cities, built ahead (the rewrite takes the same slugs); one listed since renders on its first visit. */
 export async function cityParams(): Promise<{ city: string }[]> {
@@ -24,7 +24,7 @@ export function cityPage(lang: Lang) {
     const listed = await cityParams();
     // An API that does not answer lists nothing: the page is then drawn as every city's, as before.
     if (listed.length && !listed.some((c) => c.city === city)) redirect(lang === 'vi' ? '/' : `/?lang=${lang}`);
-    return <ListPage lang={lang} city={city} />;
+    return <HomePage lang={lang} city={city} />;
   };
 }
 

@@ -38,6 +38,8 @@ export const STYLES: Style[] = [
   S('nu-disco', 'Nu disco', 'Nu disco', ['nu disco', 'disco house', 'italo disco'], ['nu disco', 'disco house', 'italo disco']),
   S('indie-dance', 'Indie dance', 'Indie dance', ['indie dance', 'dark disco'], ['indie dance', 'dark disco']),
   S('amapiano', 'Amapiano', 'Amapiano', ['amapiano'], ['amapiano']),
+  // Vietnam's own club sound (owner, 2026-12-11: a style of its own, in the EDM tree's global bass).
+  S('vinahouse', 'Vinahouse', 'Vinahouse', ['vinahouse', 'vina house', 'viet mix', 'vietmix'], ['vinahouse', 'vina house', 'nhac vinahouse', 'viet mix', 'vietmix']),
   S('trance', 'Trance', 'Trance', ['trance', 'uplifting trance', 'vocal trance', 'tech trance', 'progressive trance'], ['trance']),
   S('psytrance', 'Psytrance', 'Psytrance', ['psytrance', 'psy trance', 'goa'], ['psytrance', 'psy trance', 'goa trance', 'psychedelic trance']),
   S('hard-dance', 'Hard dance', 'Hard dance', ['hard dance', 'hard house', 'hard trance', 'neo rave'], ['hard dance', 'hard house', 'hard trance', 'neo rave']),

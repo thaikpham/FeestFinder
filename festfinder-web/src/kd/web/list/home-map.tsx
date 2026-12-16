@@ -25,8 +25,10 @@ import { isLive, stampOf } from './stamp';
 /** The card over the map: a night's, or a place's nights. */
 const CARD = 'kd-glass absolute bottom-4 left-4 z-[3] w-[min(380px,calc(100%-32px))] rounded-org p-3';
 
-export function HomeMap({ lang, events, now, places, onReady }: {
+export function HomeMap({ lang, events, now, places, onReady, focus }: {
   lang: Lang; events: HomeEvent[]; now: number; places: { name: string; at: [number, number] }[]; onReady: () => void;
+  /** A night the timeline asked to see (`n` counts the asks, so the same night twice flies again): the map flies to its pin and opens its card. */
+  focus?: { id: string; n: number } | null;
 }) {
   const T = pick(LIST, lang);
   const el = useRef<HTMLDivElement>(null);
@@ -72,6 +74,17 @@ export function HomeMap({ lang, events, now, places, onReady }: {
   }, [map, events, lang, now, onReady]);
 
   useEffect(() => { map?.select(sel); }, [map, sel]);
+
+  // The timeline's "Xem trên bản đồ": fly to the pin, then its card.
+  useEffect(() => {
+    if (!map || !focus) return;
+    const e = events.find((x) => x.id === focus.id);
+    if (!e) return;
+    map.flyTo({ lat: e.lat, lng: e.lng }, 14);
+    setMany(null);
+    setSel(e.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new ask flies; the nights changing does not
+  }, [map, focus]);
 
   const chosen = events.find((e) => e.id === sel) ?? null;
   const list = many ? events.filter((e) => many.includes(e.id)) : [];

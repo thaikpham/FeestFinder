@@ -212,7 +212,7 @@ describe('deployment', () => {
       for (const j of due) runs.set(j, (runs.get(j) ?? 0) + 1);
       assert.ok(due.filter((j) => heavy.has(j)).length <= 1, `minute ${m % 60}: ${due.join(', ')}`);
     }
-    assert.equal(SCHEDULE.length, 18);
+    assert.equal(SCHEDULE.length, 19);
     for (const s of SCHEDULE) assert.equal(runs.get(s.job), 240 / Math.max(1, Math.round(s.every / 60_000)), s.job);
     // The charts are tried every ten minutes, not once an hour at minute 0.
     assert.deepEqual([...Array(60).keys()].filter((m) => dueJobs(start + m).includes('refreshCharts')), [8, 18, 28, 38, 48, 58]);

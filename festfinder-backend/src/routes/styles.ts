@@ -4,6 +4,9 @@ import { many, one } from '../db/index.ts';
 import { conflict, notFound } from '../lib/errors.ts';
 import { L } from '../lib/i18n.ts';
 import { isStyle, styleByKey } from '../lib/styles.ts';
+import { BRANCHES } from '../lib/branches.ts';
+import { ANTHEMS } from '../lib/anthems.ts';
+import { comingNightStyles } from './catalog.ts';
 import { parse, uuid } from '../lib/validate.ts';
 import { requireAdmin } from '../http/guards.ts';
 import { appendAudit } from '../services/audit.ts';
@@ -15,7 +18,7 @@ import { CHART_PROVIDERS, chartKeysFromEnv, chartsEnabled, chartsOf, type ChartS
  * the site has about a style, so a style chip anywhere leads to its nights, its artists, its
  * guide, its playlists, its news and its charts.
  *
- *   anyone   GET /styles/:key, GET /charts?style=
+ *   anyone   GET /styles (the EDM tree), GET /styles/:key, GET /charts?style=
  *   team     GET /admin/charts, POST /admin/charts/sources, PATCH /admin/charts/sources/:id, POST /admin/charts/sources/:id/run
  */
 
@@ -33,6 +36,40 @@ const SOURCES = `select s.*, (select count(*)::int from chart_entries e where e.
 
 export default async function styleRoutes(app: FastifyInstance) {
   const ctx = app.ctx;
+
+  /*
+   * The EDM tree (owner, 2026-12-11, lib/branches.ts): every branch with its tempo, its styles,
+   * its sub-genres and how many coming nights it has (a night of two styles in one branch counts
+   * once), tonight's among them, and its guide. The site's /edm and /edm/<branch> read it.
+   */
+  app.get('/styles', async () => {
+    const now = ctx.clock.now();
+    const [{ today, rows }, guides] = await Promise.all([
+      comingNightStyles(ctx.db, now),
+      many<{ slug: string; title: unknown; styles: string[] }>(ctx.db,
+        `select slug, title, styles from blog_posts where status = 'published' and category = 'styles' and cardinality(styles) > 0 order by published_at`),
+    ]);
+    const perStyle = new Map<string, number>();
+    for (const r of rows) for (const s of new Set(r.styles)) perStyle.set(s, (perStyle.get(s) ?? 0) + 1);
+    return {
+      today,
+      total: rows.length,
+      branches: BRANCHES.map((b) => {
+        const mine = rows.filter((r) => r.styles.some((s) => b.styles.includes(s)));
+        // The guide of the branch's lead style first, else one whose first style is in the branch.
+        const guide = guides.find((g) => g.styles[0] === b.styles[0]) ?? guides.find((g) => b.styles.includes(g.styles[0])) ?? null;
+        return {
+          key: b.key, label: b.label, bpm: b.bpm, desc: b.desc,
+          nights: mine.length, tonight: mine.filter((r) => r.tonight).length,
+          styles: b.styles.map((k) => ({ ...styleItem(k), nights: perStyle.get(k) ?? 0 })),
+          subs: b.subs,
+          guide: guide ? { slug: guide.slug, title: guide.title } : null,
+          // Its classic, a newcomer's first listen (lib/anthems.ts).
+          anthem: ANTHEMS[b.key] ?? null,
+        };
+      }),
+    };
+  });
 
   app.get<{ Params: { key: string } }>('/styles/:key', async (req) => {
     const key = req.params.key;

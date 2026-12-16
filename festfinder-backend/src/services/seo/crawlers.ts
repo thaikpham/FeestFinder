@@ -2,6 +2,7 @@ import type { Ctx } from '../../context.ts';
 import { many, type Queryable } from '../../db/index.ts';
 import { directoryPages } from './directory.ts';
 import { baseOf, esc, PUBLIC_EVENT } from './shared.ts';
+import { BRANCHES } from '../../lib/branches.ts';
 
 /* What crawlers read about the site: robots.txt, the sitemap, IndexNow. Part of services/seo.ts. */
 
@@ -73,8 +74,9 @@ export async function sitemapPages(ctx: Ctx): Promise<SitemapPage[]> {
     rows.map((r) => ({ path: `${prefix}${r.slug}`, lastmod: day(r.updated_at), priority, langs: 'every' }));
   return [
     { path: '/', lastmod: day(now), priority: 1, langs: 'every' },
-    // The map of every coming night (the home page's dashboard moved here, 2026-11-30).
-    { path: '/map', lastmod: day(now), priority: 0.9, langs: 'every' },
+    // The EDM tree and its fourteen branches (owner, 2026-12-11; lib/branches.ts).
+    { path: '/edm', lastmod: day(now), priority: 0.7, langs: 'every' },
+    ...BRANCHES.map((b): SitemapPage => ({ path: `/edm/${b.key}`, lastmod: day(now), priority: 0.6, langs: 'every' })),
     ...every('/e/', events, 0.9),
     ...every('/o/', orgs, 0.6),
     ...every('/a/', artists, 0.6),

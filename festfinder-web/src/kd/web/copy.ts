@@ -10,6 +10,7 @@ export const WEB = {
   events: { en: 'Events', vi: 'Sự kiện' },
   blog: { en: 'Blog', vi: 'Blog' },
   artists: { en: 'Artists', vi: 'Nghệ sĩ' },
+  edmTree: { en: 'EDM tree', vi: 'Cây EDM' },
   genres: { en: 'Styles', vi: 'Dòng nhạc' },
   search: { en: 'Search', vi: 'Tìm kiếm' },
   searchPh: { en: 'Events, artists, venues…', vi: 'Sự kiện, nghệ sĩ, địa điểm…' },

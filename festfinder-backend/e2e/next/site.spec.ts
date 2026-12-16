@@ -99,7 +99,7 @@ test.describe('pages for search engines', () => {
 });
 
 test('the old back-office and map addresses lead to their pages', async ({ request }) => {
-  const moved: [string, string][] = [['/organizer', '/studio'], ['/admin', '/console'], ['/?view=map', '/map?view=map'], ['/list', '/']];
+  const moved: [string, string][] = [['/organizer', '/studio'], ['/admin', '/console'], ['/map', '/'], ['/map?lang=en', '/?lang=en'], ['/list', '/']];
   for (const [from, to] of moved) {
     const res = await request.get(from, { maxRedirects: 0 });
     expect([307, 308], from).toContain(res.status());
@@ -241,7 +241,7 @@ test.describe('full width on desktop', () => {
     await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
     // The site's own nav on top, so leaving the list for an app screen never loses the way around.
     const site = page.getByRole('navigation', { name: 'Chính' });
-    await expect(site.getByRole('link', { name: 'Sự kiện' })).toBeVisible();
+    await expect(site.getByRole('link', { name: 'Bản đồ' })).toBeVisible();
     expect((await page.getByRole('banner').first().boundingBox())!.height).toBe(65);
     await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toHaveCount(0);
     const app = (await page.locator('.kd-app').boundingBox())!;
@@ -259,7 +259,7 @@ test('a cover that does not load leaves the art, not a broken image', async ({ p
     body.items = body.items.map((e: object) => ({ ...e, coverUrl: 'https://covers.example/gone.jpg' }));
     await route.fulfill({ json: body });
   });
-  await page.goto('/map?q=ravolution');
+  await page.goto('/?q=ravolution');
   await page.locator('.maplibregl-marker button').first().click();
   const cover = page.getByRole('region', { name: 'Bản đồ sự kiện' }).locator('img.kd-cover').first();
   await expect(cover).toHaveAttribute('data-broken', '');

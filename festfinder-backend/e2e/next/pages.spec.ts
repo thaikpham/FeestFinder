@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { watch } from '../checks.ts';
 
 /*
- * The map page (/map, owner 2026-11-30) shows a map and calendar; the home page lists the nights by day.
+ * The home page (owner, 2026-12-11) shows the map, the timeline and the calendar.
  * The event page keeps "Mua vé" within reach;
  * the organiser's answers and everyone's comments are one "Bình luận". Questions live on /about
  * with their FAQPage JSON-LD.
@@ -16,12 +16,14 @@ async function open(page: Page, path: string) {
 }
 
 for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 900 }]) {
-  test(`${size.name}: the map page shows a map and calendar`, async ({ page }) => {
+  test(`${size.name}: the home page shows a map, a timeline and a calendar`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
-    const problems = await open(page, '/map');
+    const problems = await open(page, '/');
     const main = page.getByRole('main');
     // Map section
     await expect(main.locator('section[aria-label*="Bản đồ"]')).toBeVisible();
+    // The timeline
+    await expect(main.locator('section#nights')).toBeVisible();
     // Calendar section (which is a table)
     await expect(main.locator('section[aria-labelledby="cal-h"] table')).toBeVisible();
     expect(problems).toEqual([]);
@@ -38,7 +40,7 @@ test('the questions are on /about with their FAQPage JSON-LD, no longer on the h
   expect(faq?.mainEntity?.length).toBe(4);
 });
 
-test('a phone: the facts, the tickets right after the hero, and "Mua vé" always within reach', async ({ page }) => {
+test('a phone: the facts, the about and the fact sheet open, then the tickets, and "Mua vé" always within reach', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const problems = await open(page, '/e/ravo');
   const facts = page.locator('[data-facts]');
@@ -46,10 +48,14 @@ test('a phone: the facts, the tickets right after the hero, and "Mua vé" always
   // The dock above the tab bar, on the first screen.
   const dock = page.locator('.kd-buy-dock');
   await expect(dock.getByRole('link', { name: 'Mua vé' })).toBeInViewport();
-  // The ticket panel comes before the page's sections; while it is on screen the dock steps aside.
+  // "Giới thiệu" and "Thông tin chính" are open with the hero (owner, 2026-12-11), then the ticket panel;
+  // while the panel is on screen the dock steps aside.
   const panel = page.locator('#tickets');
-  const about = page.getByRole('heading', { name: 'Giới thiệu' });
-  expect((await panel.boundingBox())!.y).toBeLessThan((await about.boundingBox())!.y);
+  const about = page.getByRole('heading', { level: 2, name: 'Giới thiệu' });
+  const sheet = page.getByRole('heading', { level: 2, name: 'Thông tin chính' });
+  expect((await about.boundingBox())!.y).toBeLessThan((await panel.boundingBox())!.y);
+  expect((await sheet.boundingBox())!.y).toBeLessThan((await panel.boundingBox())!.y);
+  await expect(page.locator('#about details').filter({ hasText: 'Thông tin chính' })).toHaveCount(0);
   await panel.scrollIntoViewIfNeeded();
   await expect(dock).toHaveAttribute('data-away', 'true');
   // Further down it is back.

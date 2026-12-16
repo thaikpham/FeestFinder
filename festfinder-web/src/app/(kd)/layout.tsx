@@ -26,8 +26,10 @@ export const metadata: Metadata = siteMetadata;
  * The page's language on <html> before React arrives (feedback FF-007, 2026-11-04): the server HTML is one ISR
  * copy per path and says "vi"; the address names the language (?lang=, kept by the rewrite), so this script sets
  * it at once for screen readers; PageLang (kd/ui/page-lang.tsx) sets it again once React has drawn.
+ * An address that narrows the home page (a search, a style, a branch) also marks <html data-narrowed>, so the
+ * cached page's highlight (kd.css [data-surface]) is never drawn before the browser narrows the list.
  */
-const PAGE_LANG = "(function(){var l=new URLSearchParams(location.search).get('lang');if(l&&/^(en|th|ja|id)$/.test(l))document.documentElement.lang=l})()";
+const PAGE_LANG = "(function(){var p=new URLSearchParams(location.search),l=p.get('lang'),d=document.documentElement;if(l&&/^(en|th|ja|id)$/.test(l))d.lang=l;if(p.get('q')||p.get('style')||p.get('branch'))d.setAttribute('data-narrowed','')})()";
 
 export const viewport: Viewport = {
   width: 'device-width',

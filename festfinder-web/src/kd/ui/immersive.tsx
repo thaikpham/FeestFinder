@@ -1,10 +1,11 @@
 'use client';
 /**
- * The phone's room for the page (owner, 2026-10-20):
- * - Scrolling down hides the frame (the nav on top, the tab bar and the install strip below; the
- *   event page's "Mua vé" bar drops to the bottom edge, still within reach); scrolling up, the top
- *   of the page or a focus inside the frame brings it back. `<html data-chrome-away>`, read by
- *   kd.css below 900px; transforms only, so nothing on the page moves.
+ * The page's room (owner, 2026-10-20 on a phone; 2026-12-11 on every width and every page):
+ * - Scrolling down slides the nav on top away (on a phone the tab bar, the bell and the install pill
+ *   below too, and the event page's "Mua vé" bar drops to the bottom edge, still within reach; in a
+ *   back office, its menu bar under 900px); scrolling up, the top of the page or a focus inside the
+ *   frame brings it back. `<html data-chrome-away>`, read by kd.css; transforms only, so nothing on
+ *   the page moves.
  * - The first tap on a page asks the browser for full screen (Android's Chrome and the like; an
  *   iPhone has no full screen for a page, where Safari folds its own bars as the page scrolls).
  *   Browsers grant it only on a tap, never on load. Leaving it on purpose stops it for the visit
@@ -23,7 +24,8 @@ const TOP = 64;
 
 const automated = () => typeof navigator !== 'undefined' && navigator.webdriver === true;
 
-export function Immersive() {
+/** `fullscreen`: also ask a phone's browser for full screen at the first tap (the public pages; not a back office). */
+export function Immersive({ fullscreen = true }: { fullscreen?: boolean }) {
   useEffect(() => {
     if (automated()) return;
     const root = document.documentElement;
@@ -40,7 +42,7 @@ export function Immersive() {
       const dy = y - last;
       if (y < TOP) set(false);
       else if (Math.abs(dy) < STEP) return;
-      else set(dy > 0 && matchMedia(PHONE).matches);
+      else set(dy > 0);
       last = y;
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
@@ -53,7 +55,7 @@ export function Immersive() {
   }, []);
 
   useEffect(() => {
-    if (automated() || window.self !== window.top) return;
+    if (!fullscreen || automated() || window.self !== window.top) return;
     if (!matchMedia(PHONE).matches || matchMedia(INSTALLED).matches) return;
     const root = document.documentElement;
     if (!root.requestFullscreen || document.fullscreenEnabled === false) return;
@@ -78,7 +80,7 @@ export function Immersive() {
       document.removeEventListener('click', onTap, true);
       document.removeEventListener('fullscreenchange', onChange);
     };
-  }, []);
+  }, [fullscreen]);
 
   return null;
 }

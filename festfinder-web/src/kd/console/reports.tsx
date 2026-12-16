@@ -9,6 +9,7 @@
  * - posts: discussion posts people reported on event pages: keep, hide or delete.
  * - moments: reported photos on profiles: remove or keep.
  * - mixes: reported comments under artists' mixes: remove or keep.
+ * - chat: reported messages in the event pages' chat rooms: keep or delete.
  * Appeals are answered in the queue (/console?filter=appeals); the head links there.
  */
 import { useMemo } from 'react';
@@ -32,13 +33,17 @@ interface MixComment {
   id: string; body: string; hidden: boolean; reports: number; createdAt: string; author: string | null;
   reasons: { key: string; label: Pair }[]; mix: { id: string; title: string; href: string; artist: string };
 }
+interface ChatMessage {
+  id: string; room: string; body: string; status: 'visible' | 'hidden'; reports: number; codes: string[]; createdAt: string;
+  event: { title: string; slug: string } | null; style: Pair | null; author: { id: string; name: string | null };
+}
 interface Post {
   id: string; body: string; kind: string; kindLabel: Pair; status: 'visible' | 'hidden'; reports: number; codes: string[]; createdAt: string;
   event: { id: string; title: string; slug: string }; author: { id: string; name: string | null };
 }
 
-type Tab = 'reports' | 'posts' | 'comments' | 'moments' | 'mixes';
-const TABS: Tab[] = ['reports', 'posts', 'comments', 'moments', 'mixes'];
+type Tab = 'reports' | 'posts' | 'comments' | 'moments' | 'mixes' | 'chat';
+const TABS: Tab[] = ['reports', 'posts', 'comments', 'moments', 'mixes', 'chat'];
 
 const ago = (min: number, lang: Lang) => (min < 60 ? `${min} ${lang === 'vi' ? 'phút' : 'min'}` : min < 1440 ? `${Math.floor(min / 60)} ${lang === 'vi' ? 'giờ' : 'h'}` : `${Math.floor(min / 1440)} ${lang === 'vi' ? 'ngày' : 'd'}`);
 /** Refund claims and safety are the serious kinds. */
@@ -66,9 +71,10 @@ export function Reports() {
             { key: 'comments', label: M.tabComments },
             { key: 'moments', label: M.tabMoments },
             { key: 'mixes', label: M.tabMixComments },
+            { key: 'chat', label: M.tabChat },
           ]}
         />
-        {tab === 'posts' ? <PostsTab lang={lang} /> : tab === 'comments' ? <PostsTab lang={lang} all /> : tab === 'moments' ? <MomentsTab lang={lang} /> : tab === 'mixes' ? <MixCommentsTab lang={lang} /> : <ReportsTab lang={lang} params={params} setParams={setParams} />}
+        {tab === 'posts' ? <PostsTab lang={lang} /> : tab === 'comments' ? <PostsTab lang={lang} all /> : tab === 'moments' ? <MomentsTab lang={lang} /> : tab === 'mixes' ? <MixCommentsTab lang={lang} /> : tab === 'chat' ? <ChatTab lang={lang} /> : <ReportsTab lang={lang} params={params} setParams={setParams} />}
       </Body>
     </>
   );
@@ -277,6 +283,47 @@ function MixCommentsTab({ lang }: { lang: Lang }) {
               <span role="cell" className="flex flex-wrap justify-end gap-2">
                 <Button size="sm" onClick={() => decide(c.id, 'keep')}>{M.keepComment}</Button>
                 <Button size="sm" tone="ghost" className="text-bad" onClick={() => decide(c.id, 'remove')}>{M.remove}</Button>
+              </span>
+            </Row>
+          ))}
+        </Table>
+      )}
+    </Loaded>
+  );
+}
+
+const CHAT_COLS = 'minmax(260px,2.2fr) minmax(160px,1fr) 70px 100px minmax(160px,auto)';
+
+/** Messages people reported in the event pages' chat rooms. Three reports hide one until someone decides. */
+function ChatTab({ lang }: { lang: Lang }) {
+  const M = pick(MOD, lang);
+  const kd = useKd();
+  const load = useLoad<{ items: ChatMessage[] }>('/admin/chat/reported');
+  const decide = async (id: string, verdict: 'keep' | 'delete') => {
+    if (await act(kd, lang, () => FF.post(`/admin/chat/messages/${id}/${verdict}`))) load.reload();
+  };
+  return (
+    <Loaded load={load}>
+      {(data) => !data.items.length ? <Empty title={M.noChat} /> : (
+        <Table cols={CHAT_COLS} label={M.tabChat} head={[M.colMessage, M.colRoom, M.colReports, M.colStatus, '']}>
+          {data.items.map((c) => (
+            <Row key={c.id} cols={CHAT_COLS} className="py-3">
+              <span role="cell" className="flex min-w-0 flex-col gap-1">
+                <span className="text-sm text-fg-1">“{c.body}”</span>
+                <span className="kd-s">{c.author.name || M.member} · {stamp(c.createdAt, lang)}</span>
+              </span>
+              <span role="cell" className="min-w-0">
+                {c.event ? (
+                  <a className="kd-s inline-flex items-center gap-1 hover:underline" href={`/e/${c.event.slug}#chat`} target="_blank" rel="noopener">
+                    <span className="kd-ell">{c.event.title}</span><ArrowSquareOutIcon size={12} aria-hidden="true" />
+                  </a>
+                ) : <span className="kd-s">{c.style ? tx(c.style, lang) : c.room}</span>}
+              </span>
+              <span role="cell" className="kd-num text-fg-1">{c.reports}</span>
+              <span role="cell">{c.status === 'hidden' ? <Status tone="bad">{M.hidden}</Status> : <Status tone="ok">{M.visible}</Status>}</span>
+              <span role="cell" className="flex flex-wrap justify-end gap-2">
+                <Button size="sm" onClick={() => decide(c.id, 'keep')}>{M.keepComment}</Button>
+                <Button size="sm" tone="ghost" className="text-bad" onClick={() => decide(c.id, 'delete')}>{M.remove}</Button>
               </span>
             </Row>
           ))}
