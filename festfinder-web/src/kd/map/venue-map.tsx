@@ -28,7 +28,7 @@ export function boxOf(pins: { lat: number | null; lng: number | null }[]): Box |
   return [Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad];
 }
 
-export function MiniMap({ pins, selected, className }: { pins: Pin[]; selected?: string | null; className?: string }) {
+export function MiniMap({ pins, selected, className, zoom = 14.5 }: { pins: Pin[]; selected?: string | null; className?: string; zoom?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const near = useNear(ref);
   const key = pins.map((p) => p.id).join(',');
@@ -38,7 +38,7 @@ export function MiniMap({ pins, selected, className }: { pins: Pin[]; selected?:
     let dead = false;
     const box = boxOf(pins);
     const one = pins.length === 1 && pins[0].lat != null && pins[0].lng != null;
-    createKdMap(ref.current, one ? { center: [pins[0].lng!, pins[0].lat!], zoom: 14.5, interactive: false } : { bounds: box ?? undefined, interactive: false }).then(async (mm) => {
+    createKdMap(ref.current, one ? { center: [pins[0].lng!, pins[0].lat!], zoom, interactive: false } : { bounds: box ?? undefined, interactive: false }).then(async (mm) => {
       if (dead) { mm.destroy(); return; }
       map = mm;
       await mm.ready;
@@ -56,6 +56,7 @@ export function MiniMap({ pins, selected, className }: { pins: Pin[]; selected?:
   );
 }
 
-export function VenueMap({ lat, lng, family, label, className }: { lat: number; lng: number; family: Family; label: string; className?: string }) {
-  return <MiniMap pins={[{ id: 'here', lat, lng, family, label }]} selected="here" className={className} />;
+/** `zoom`: the streets around the place, unless the page knows none are drawn there (./closest.ts). */
+export function VenueMap({ lat, lng, family, label, className, zoom }: { lat: number; lng: number; family: Family; label: string; className?: string; zoom?: number }) {
+  return <MiniMap pins={[{ id: 'here', lat, lng, family, label }]} selected="here" className={className} zoom={zoom} />;
 }
