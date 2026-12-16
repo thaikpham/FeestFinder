@@ -1,6 +1,6 @@
 'use client';
 /**
- * Feedback from any page (the root layout): "Góp ý" in the footer, the account menu, the "Tôi" hub
+ * Feedback from any page (the root layout): "Góp ý" in the search, the account menu, the "Tôi" hub
  * and every rail sends `ff:feedback`, which opens the sheet (sheet.tsx). The sheet and its parts are
  * loaded the first time someone opens it, so a page that nobody reports on does not carry them
  * (design v2 phase 7). The error log the report attaches, and the reports of uncaught errors to

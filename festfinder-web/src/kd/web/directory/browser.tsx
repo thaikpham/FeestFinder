@@ -23,7 +23,7 @@ import { Tabs } from '../../ui/shell';
 import { Input } from '../../ui/forms';
 import { Menu, MenuItem } from '../../ui/menu';
 import { Card as Panel, Marker } from '../../ui/parts';
-import { styleHref, WebFooter } from '../chrome';
+import { styleHref } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { ArtistCard } from './card';
@@ -209,10 +209,6 @@ export function DirectoryBrowser({ lang, scope, h1, first, start, meta }: {
     own === '/a' ? { name: T.crumb } : { name: T.crumb, href: inLang('/a', lang) },
     ...(own === '/a' ? [] : [{ name: title }]),
   ];
-  const otherLang = useMemo(
-    () => ({ href: addressOf(f, lang === 'vi' ? 'en' : 'vi'), label: lang === 'vi' ? W.english : W.vietnamese }),
-    [f, lang, W.english, W.vietnamese],
-  );
 
   const style = meta.styles.find((s) => s.key === f.style);
   const pageStyle = meta.styles.find((s) => s.key === scope.style);
@@ -225,7 +221,7 @@ export function DirectoryBrowser({ lang, scope, h1, first, start, meta }: {
   return (
     <>
       <Crumbs label={W.crumbs} items={crumbs} />
-      <main id="main" className="kd-wrap flex flex-col gap-5 pb-8 pt-2" aria-labelledby="dir-title">
+      <main id="main" className="kd-wrap flex flex-col gap-5 pt-2 pb-16 tab:pb-24" aria-labelledby="dir-title">
         <div className="kd-sec">
           <div className="flex min-w-0 flex-col gap-1.5">
             <h1 id="dir-title" className="kd-d2">{title}</h1>
@@ -322,7 +318,6 @@ export function DirectoryBrowser({ lang, scope, h1, first, start, meta }: {
           <Button className="self-center" disabled={busy} onClick={() => load(f, list.nextOffset!, list)}>{T.more}</Button>
         ) : null}
       </main>
-      <div className="mt-auto"><WebFooter lang={lang} otherLang={otherLang} /></div>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { watch } from '../checks.ts';
+import { chooseLang, watch } from '../checks.ts';
 
 /*
  * The artist directory in Kính đêm (festfinder-web/src/kd/web/directory): /a, /a/style/<style>
@@ -188,8 +188,9 @@ test.describe('the artist directory', () => {
     await page.getByRole('menuitemradio', { name: city.name.en, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/a/city/${city.slug}\\?lang=en$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Artists in ${city.name.en}`);
-    // The footer offers the same list in Vietnamese.
-    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', `/a/city/${city.slug}`);
+    // The bar's menu opens the same list in Vietnamese.
+    await chooseLang(page, 'Tiếng Việt');
+    await expect(page).toHaveURL(new RegExp(`/a/city/${city.slug}$`));
     expect(problems).toEqual([]);
   });
 });

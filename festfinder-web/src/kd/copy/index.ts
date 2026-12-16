@@ -2,31 +2,37 @@
  * Screen text. Every string is an {en, vi} pair; the English comes from the legacy screen's
  * logic.js when it had the same line. `pick(DICT, lang)` gives the strings of one language.
  *
- * The public pages speak five languages (design v2 phase 10): Vietnamese first, English, and Thai,
- * Japanese and Indonesian for Bangkok, Tokyo and Bali. Their lines live in `copy/asia/`, keyed by
+ * The public pages speak twelve languages (kd/langs.ts): Vietnamese first, English, and since design
+ * v2 phase 10 others, whose lines live in `copy/lines/`, keyed by
  * the English line, and reach the browser only with a page in that language (`learn`, from
- * kd/ui/in-lang.tsx); a pair may also carry `th`, `ja` or `id` itself. Where neither has the line
+ * kd/ui/in-lang.tsx); a pair may also carry one of them itself. Where neither has the line
  * the page reads English, as it does for whatever the API writes (`dataLang`: the API and the back
  * offices write Vietnamese and English only).
  */
-export const LANGS = ['vi', 'en', 'th', 'ja', 'id'] as const;
-export type Lang = (typeof LANGS)[number];
+import { isLang, LANGS, type Lang, type LineLang } from '../langs.ts';
+export { LANGS, type Lang };
 /** The languages the API writes in: Vietnamese, or English for every other page. */
 export type DataLang = 'vi' | 'en';
-export type Pair = { vi: string; en: string } & Partial<Record<'th' | 'ja' | 'id', string>>;
+export type Pair = { vi: string; en: string } & Partial<Record<LineLang, string>>;
 export type Dict = Record<string, Pair>;
 export type Strings<D extends Dict> = { [K in keyof D]: string };
 
 /** What the API is asked for: Vietnamese, else English. */
 export const dataLang = (l: Lang): DataLang => (l === 'vi' ? 'vi' : 'en');
-/** A page's language from its `?lang=`: one of the five, Vietnamese when it names none of them. */
-export const langOf = (v: unknown): Lang => ((LANGS as readonly string[]).includes(v as string) ? (v as Lang) : 'vi');
+/** A page's language from its `?lang=`: one of the site's, Vietnamese when it names none of them. */
+export const langOf = (v: unknown): Lang => (isLang(v) ? v : 'vi');
 /** Each language's name in itself, for the language links. */
-export const LANG_NAME: Record<Lang, string> = { vi: 'Tiếng Việt', en: 'English', th: 'ไทย', ja: '日本語', id: 'Bahasa Indonesia' };
+export const LANG_NAME: Record<Lang, string> = {
+  vi: 'Tiếng Việt', en: 'English', zh: '中文', ko: '한국어', ja: '日本語', th: 'ไทย', id: 'Bahasa Indonesia',
+  fr: 'Français', de: 'Deutsch', es: 'Español', nl: 'Nederlands', ru: 'Русский',
+};
 /** The locale `Intl` formats numbers and dates in. */
-export const INTL: Record<Lang, string> = { vi: 'vi-VN', en: 'en-US', th: 'th-TH', ja: 'ja-JP', id: 'id-ID' };
+export const INTL: Record<Lang, string> = {
+  vi: 'vi-VN', en: 'en-US', zh: 'zh-CN', ko: 'ko-KR', ja: 'ja-JP', th: 'th-TH', id: 'id-ID',
+  fr: 'fr-FR', de: 'de-DE', es: 'es-ES', nl: 'nl-NL', ru: 'ru-RU',
+};
 
-/** The Thai, Japanese and Indonesian lines this page brought, by their English line. */
+/** The lines this page brought in its own language, by their English line. */
 const LEARNT: Partial<Record<Lang, Record<string, string>>> = {};
 /** Keeps a language's lines for tx(); the same lines every time, so a second call changes nothing. */
 export function learn(lang: Lang, lines: Record<string, string>) {
@@ -50,7 +56,7 @@ export function tx<T>(p: ({ en: T } & Partial<Record<Lang, T>>) | null | undefin
  */
 export const pageLang = (): Lang => {
   const asked = new URLSearchParams(location.search).get('lang');
-  if ((LANGS as readonly string[]).includes(asked ?? '')) return asked as Lang;
+  if (isLang(asked)) return asked;
   return langOf(document.querySelector('body [lang]:not(a)')?.getAttribute('lang'));
 };
 

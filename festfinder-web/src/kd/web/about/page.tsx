@@ -2,7 +2,7 @@
  * /about (and ?lang=en) in Kính đêm. Not drawn on a board: built from the organiser page's parts
  * (the stat row, section heads, fact list, chips). What the site is, its numbers and cities
  * (read from the API, hidden when it does not answer), who to write to, where to follow it,
- * the office and support hours. Server-rendered; the nav and footer add the personal layer.
+ * the office and support hours. Server-rendered; the nav adds the personal layer.
  */
 import type { ComponentType } from 'react';
 import {
@@ -17,7 +17,7 @@ import { KdProvider } from '../../runtime';
 import { buttonClass, LinkButton } from '../../ui/actions';
 import { Accordion, Fact, Stat } from '../../ui/parts';
 import { jsonLdHtml } from '@/lib/api';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { WEB } from '../copy';
 import { ABOUT } from './copy';
 import { loadReach } from './data';
@@ -44,7 +44,6 @@ export async function AboutPage({ lang }: { lang: Lang }) {
   const T = pick(ABOUT, lang);
   const W = pick(WEB, lang);
   const reach = await loadReach();
-  const otherLang = lang === 'vi' ? { href: '/about?lang=en', label: W.english } : { href: '/about', label: W.vietnamese };
   const faq = (['1', '2', '3', '4'] as const).map((n) => ({ q: T[`q${n}`], a: T[`a${n}`] }));
 
   return (
@@ -52,7 +51,7 @@ export async function AboutPage({ lang }: { lang: Lang }) {
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} />
-          <main id="main" className="kd-wrap flex flex-col pt-[clamp(32px,5vw,64px)]">
+          <main id="main" className="kd-wrap flex flex-col pt-[clamp(32px,5vw,64px)] pb-16 tab:pb-24">
             <header className="flex max-w-read flex-col gap-4">
               <h1 className="kd-d1">{T.headline}</h1>
               <p className="kd-t max-w-[620px]">{T.lede}</p>
@@ -166,7 +165,6 @@ export async function AboutPage({ lang }: { lang: Lang }) {
               <p className="kd-s max-w-[620px]">{T.note}</p>
             </section>
           </main>
-          <div className="mt-auto"><WebFooter lang={lang} otherLang={otherLang} /></div>
         </div>
       </KdProvider>
     </InLang>

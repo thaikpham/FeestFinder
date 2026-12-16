@@ -14,7 +14,7 @@ import { buttonClass } from '../ui/actions';
 import { Input } from '../ui/forms';
 import { Sheet } from '../ui/sheet';
 import { WEB } from './copy';
-import { styleHref, track } from './chrome';
+import { elsewhere, openFeedback, styleHref, track } from './chrome';
 
 /** "Tìm": the search, then the places the tab bar has no room for, then the styles (filters of the list). */
 export default function SearchSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
@@ -55,7 +55,11 @@ export default function SearchSheet({ lang, onClose }: { lang: Lang; onClose: ()
         <button type="submit" className={buttonClass({ tone: 'acc', block: true })}>{T.searchGo}</button>
       </form>
       <nav aria-label={T.goTo} className="mt-5 flex flex-col">
-        {([['edm', inLang('/edm', lang), T.edmTree], ['artists', inLang('/a', lang), T.artists], ['organisers', '/studio', T.organisers]] as const).map(go)}
+        {elsewhere(lang, T).map(go)}
+        <button type="button" onClick={() => { onClose(); openFeedback(); }} className="kd-lrow min-h-13 w-full text-left">
+          <span className="kd-h min-w-0 flex-1">{T.feedback}</span>
+          <CaretRightIcon size={16} className="text-fg-3" aria-hidden="true" />
+        </button>
       </nav>
       <h3 className="kd-m mb-2.5 mt-5">{T.genres}</h3>
       <div className="flex flex-wrap gap-2">

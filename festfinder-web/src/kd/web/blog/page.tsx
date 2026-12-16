@@ -12,7 +12,7 @@ import { KdProvider } from '../../runtime';
 import { InLang } from '../../ui/in-lang';
 import { LinkButton } from '../../ui/actions';
 import { Accordion, Art, Avatar } from '../../ui/parts';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { inline, keepSign, PostBody } from './body';
@@ -42,7 +42,7 @@ export async function BlogPage({ lang }: { lang: Lang }) {
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} current="blog" />
-          <main id="main" className="kd-wrap flex flex-col gap-5 py-8">
+          <main id="main" className="kd-wrap flex flex-col gap-5 pt-8 pb-16 tab:pb-24">
             <div className="kd-sec items-end">
               <h1 className="kd-d2">{T.title}</h1>
               <div className="flex flex-wrap gap-2">
@@ -52,7 +52,6 @@ export async function BlogPage({ lang }: { lang: Lang }) {
             </div>
             <BlogBrowser lang={lang} first={first} />
           </main>
-          <div className="mt-auto"><WebFooter lang={lang} otherLang={lang === 'vi' ? { href: '/blog?lang=en', label: W.english } : { href: '/blog', label: W.vietnamese }} /></div>
         </div>
       </KdProvider>
     </InLang>
@@ -76,7 +75,6 @@ export function BlogPostPage({ post, seo, lang }: { post: Post; seo: BlogSeo; la
   const title = say(post.title, l), excerpt = say(post.excerpt, l), body = say(post.body, l);
   const category = text(post.category.label, lang);
   const trusted = post.author.editorial;
-  const otherLang = { href: seo.page.otherLang.path, label: lang === 'vi' ? W.english : W.vietnamese };
   return (
     <InLang lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(seo.jsonLd) }} />
@@ -85,7 +83,7 @@ export function BlogPostPage({ post, seo, lang }: { post: Post; seo: BlogSeo; la
           <WebNav lang={lang} current="blog" />
           <Crumbs width="read" label={W.crumbs} items={seo.page.crumbs.map((c, i, a) => (i === a.length - 1 ? { name: c.name } : { name: c.name, href: c.path }))} />
           {/* The article in the middle of the page on every width (owner, 2026-10-20). */}
-          <main id="main" className="kd-wrap flex flex-col pb-4">
+          <main id="main" className="kd-wrap flex flex-col pb-16 tab:pb-24">
             <article className="mx-auto flex w-full max-w-read flex-col" lang={l}>
               <header className={`flex flex-col gap-3 pt-4 ${g('edm')}`}>
                 <a href={inLang(`/blog?category=${post.category.key}`, lang)} className="kd-m kd-hit flex items-center gap-1.5 self-start text-info" lang={lang}>
@@ -178,7 +176,6 @@ export function BlogPostPage({ post, seo, lang }: { post: Post; seo: BlogSeo; la
               </div>
             </article>
           </main>
-          <div className="mt-auto"><WebFooter lang={lang} otherLang={otherLang} /></div>
         </div>
       </KdProvider>
     </InLang>

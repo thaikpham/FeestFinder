@@ -1,11 +1,11 @@
 /**
  * The routes of the EDM tree (app/(kd)/edm): /edm and /edm/<branch>, each with a page of its own
- * per language (?lang=en|th|ja|id, rewritten in next.config.ts), and their heads.
+ * per language (?lang=, rewritten in next.config.ts), and their heads.
  */
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { apiOr, whenApiUp, type Lang } from '@/lib/api';
-import { everyLang } from '@/components/seo-meta';
+import { everyLang, OG_LOCALE } from '@/components/seo-meta';
 import { fill, pick, tx } from '../../copy';
 import type { Card } from '../../types';
 import type { DirPage } from '../directory/model';
@@ -17,7 +17,6 @@ import { TreePage } from './tree';
 type BranchProps = { params: Promise<{ branch: string }> };
 
 const at = (path: string, lang: Lang) => (lang === 'vi' ? path : path + '?lang=' + lang);
-const OG_LOCALE: Record<Lang, string> = { vi: 'vi_VN', en: 'en_US', th: 'th_TH', ja: 'ja_JP', id: 'id_ID' };
 
 function head(path: string, title: string, description: string, lang: Lang): Metadata {
   const url = at(path, lang);

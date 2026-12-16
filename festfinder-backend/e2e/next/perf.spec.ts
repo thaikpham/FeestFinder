@@ -79,7 +79,7 @@ const SCREENS: [Who, string, number, number, number, Place?][] = [
   ['visitor', '/', 187, 150, 6, { timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN', country: 'VN' }],
   // The home page in English.
   ['visitor', '/?lang=en', 187, 200, 6],
-  // A city page drawn on the server: the footer must not rise.
+  // A city page drawn on the server: nothing under it may rise.
   ['visitor', '/?city=ha-noi', 187, 150, 6],
   // One city with events.
   ['visitor', '/?city=ho-chi-minh&lang=en', 187, 200, 6],

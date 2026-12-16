@@ -2,30 +2,23 @@
  * Dates, times and prices the way Kính đêm writes them: "T7 19.09", "Thứ Bảy 19.09",
  * "16:00 – 02:00", "1.200.000₫". An event's days and times are already in its city's
  * timezone (startsOn, startTime…), so dates are read as calendar days, never as instants.
- * Thai, Japanese and Indonesian (design v2 phase 10) write them their own way: "19 ก.ย.", "9月19日", "19 Sep".
+ * Every other language (design v2 phase 10) writes them its own way: "19 ก.ย.", "9月19日", "19 Sep", its names and
+ * orders lines like any other (copy/lines), so a page carries its own language's only.
  */
-import { INTL, type Lang, tx } from './copy';
+import { fill, INTL, type Lang, tx } from './copy';
 
-const DOW_SHORT: Record<Lang, string[]> = {
-  vi: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-  th: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], ja: ['日', '月', '火', '水', '木', '金', '土'], id: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+const DATES = {
+  /** Sunday first. */
+  dowShort: { en: 'Sun|Mon|Tue|Wed|Thu|Fri|Sat', vi: 'CN|T2|T3|T4|T5|T6|T7' },
+  dowLong: { en: 'Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday', vi: 'Chủ nhật|Thứ Hai|Thứ Ba|Thứ Tư|Thứ Năm|Thứ Sáu|Thứ Bảy' },
+  mon: { en: 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec', vi: 'Th1|Th2|Th3|Th4|Th5|Th6|Th7|Th8|Th9|Th10|Th11|Th12' },
+  /** One day and a range within a month: d, a, b the days (dd, aa, bb two digits), m the month's number (mm two digits), mon its name. */
+  day: { en: '{d} {mon}', vi: '{dd}.{mm}' },
+  days: { en: '{a}–{b} {mon}', vi: '{aa}–{bb}.{mm}' },
 };
-const DOW_LONG: Record<Lang, string[]> = {
-  vi: ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'],
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-  th: ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'],
-  ja: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
-  id: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
-};
-const MON: Record<Lang, string[]> = {
-  vi: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'],
-  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  th: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
-  ja: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
-  id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-};
+const name = (names: { en: string; vi: string }, i: number, lang: Lang) => tx(names, lang).split('|')[i];
 /** The languages that write a decimal comma. */
-const COMMA = new Set<Lang>(['vi', 'id']);
+const COMMA = new Set<Lang>(['vi', 'id', 'fr', 'de', 'es', 'nl', 'ru']);
 
 /** 'YYYY-MM-DD' as its parts and its weekday (0 = Sunday), without any timezone. */
 export function day(iso: string) {
@@ -36,17 +29,15 @@ export function day(iso: string) {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** "19.09" (vi) / "19 Sep" (en, id) / "19 ก.ย." (th) / "9月19日" (ja). */
+/** "19.09" (vi) / "19 Sep" (en, id) / "19 ก.ย." (th) / "9月19日" (ja, zh) / "19. Sep" (de). */
 export function dayMonth(iso: string, lang: Lang) {
   const x = day(iso);
-  if (lang === 'vi') return `${pad(x.d)}.${pad(x.m)}`;
-  if (lang === 'ja') return `${x.m}月${x.d}日`;
-  return `${x.d} ${MON[lang][x.m - 1]}`;
+  return fill(tx(DATES.day, lang), { d: x.d, dd: pad(x.d), m: x.m, mm: pad(x.m), mon: monthShort(iso, lang) });
 }
 
-export const weekdayShort = (iso: string, lang: Lang) => tx(DOW_SHORT, lang)[day(iso).dow];
-export const weekdayLong = (iso: string, lang: Lang) => tx(DOW_LONG, lang)[day(iso).dow];
-export const monthShort = (iso: string, lang: Lang) => tx(MON, lang)[day(iso).m - 1];
+export const weekdayShort = (iso: string, lang: Lang) => name(DATES.dowShort, day(iso).dow, lang);
+export const weekdayLong = (iso: string, lang: Lang) => name(DATES.dowLong, day(iso).dow, lang);
+export const monthShort = (iso: string, lang: Lang) => name(DATES.mon, day(iso).m - 1, lang);
 
 interface Dated { startsOn: string | null; endsOn?: string | null; startTime?: string | null; endTime?: string | null }
 
@@ -57,9 +48,7 @@ export function whenShort(e: Dated, lang: Lang): string {
   if (!end) return `${weekdayShort(e.startsOn, lang)} ${dayMonth(e.startsOn, lang)}`;
   const a = day(e.startsOn), b = day(end);
   if (a.m === b.m && a.y === b.y) {
-    if (lang === 'vi') return `${pad(a.d)}–${pad(b.d)}.${pad(b.m)}`;
-    if (lang === 'ja') return `${b.m}月${a.d}日–${b.d}日`;
-    return `${a.d}–${b.d} ${MON[lang][b.m - 1]}`;
+    return fill(tx(DATES.days, lang), { a: a.d, b: b.d, aa: pad(a.d), bb: pad(b.d), m: b.m, mm: pad(b.m), mon: monthShort(end, lang) });
   }
   return `${dayMonth(e.startsOn, lang)} – ${dayMonth(end, lang)}`;
 }

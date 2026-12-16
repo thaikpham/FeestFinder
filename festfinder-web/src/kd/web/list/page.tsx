@@ -14,7 +14,7 @@ import { KdProvider } from '../../runtime';
 import type { Card } from '../../types';
 import { EventCard } from '../card';
 import { DAY } from '../card-fit';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { AdBanner, AdvertiseRow, type Ad } from './ad';
 import type { HomeEvent } from './calendar';
 import { Dashboard } from './dashboard';
@@ -88,7 +88,6 @@ export async function HomePage({ lang, city }: { lang: Lang; city?: string }) {
             banner={banner}
             siteUrl={SITE_URL}
           />
-          <div className="mt-auto pt-12"><WebFooter lang={lang} otherLang={lang === 'vi' ? { href: self + (city ? '&' : '?') + 'lang=en', label: 'English' } : { href: self, label: 'Tiếng Việt' }} /></div>
         </div>
       </KdProvider>
     </InLang>

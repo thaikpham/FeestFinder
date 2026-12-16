@@ -21,7 +21,7 @@ import type { Box } from '../../map/kd-map';
 import { VenueMap } from '../../map/venue-map';
 import type { Card, EventDetail } from '../../types';
 import { EventCard } from '../card';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { CHAT } from './copy';
@@ -75,7 +75,6 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
   const hasTickets = !free && !ev.past && !!ev.links.go;
   const address = [ev.venue.address, ev.venue.area, tx(ev.cityLabel, lang)].filter(Boolean).join(', ');
   const mapsHref = directionsUrl(ev.venue, address);
-  const otherLang = { href: seo.page.otherLang.path, label: lang === 'vi' ? T.english : T.vietnamese };
   const description = tx(ev.description, lang) || ev.description?.vi || ev.description?.en || '';
   // A machine wrote this language of it (phase 15): say so, and keep the organiser's or the source's own words below.
   const textLang = lang === 'vi' ? 'vi' : 'en';
@@ -306,8 +305,7 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
 
             {hasTickets ? <BuyDock lang={lang} price={cheapest > 0 && !ev.priceUnknown ? money(cheapest, ev.currency, lang) : null} /> : null}
             <div className="mt-auto">
-              <WebFooter lang={lang} otherLang={otherLang} />
-              <div className="kd-wrap -mt-4 flex flex-wrap gap-1 pb-6">
+              <div className="kd-wrap mt-14 flex flex-wrap gap-1 border-t border-line-1 py-3 tab:mt-24">
                 {ev.links.brand ? <a className="kd-nl" href={ev.links.brand} rel="noopener nofollow">{ev.links.brand.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a> : null}
                 <ReportLink lang={lang} />
               </div>

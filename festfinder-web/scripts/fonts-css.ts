@@ -7,6 +7,8 @@
  *   of the vietnamese one (ă đ ĩ ũ ơ ư ₫…), and a browser picks the face declared last, so every
  *   Vietnamese page fetched the 164 KB latin-ext file for them. Here latin-ext loses those code
  *   points and the 14 KB vietnamese file serves them.
+ * - Cyrillic and cyrillic-ext for Russian. Chinese and Korean have no file: their pages read in the
+ *   device's own face (theme.css :lang(zh), :lang(ko)), where Noto Sans JP would draw Japanese shapes.
  * - Noto Sans Thai only for Thai characters (one face, in fonts.css).
  * - Noto Sans JP only for CJK characters, and not in fonts.css at all: its 114 slices list every
  *   glyph in their ranges, about 100 KB of CSS no Vietnamese page should parse. They go to
@@ -65,6 +67,8 @@ const sans = faces('noto-sans');
 const vi = sans.find((f) => f.comment.endsWith('-vietnamese-wght-normal'))!;
 const latin = sans.find((f) => f.comment.endsWith('-latin-wght-normal'))!;
 const latinExt = sans.find((f) => f.comment.endsWith('-latin-ext-wght-normal'))!;
+/* Russian pages (2026-12-16): fetched only where Cyrillic shows. */
+const cyrillic = ['-cyrillic-ext-wght-normal', '-cyrillic-wght-normal'].map((n) => sans.find((f) => f.comment.endsWith(n))!);
 const viSet = toSet(vi.ranges);
 const extSet = new Set([...toSet(latinExt.ranges)].filter((c) => !viSet.has(c)));
 
@@ -77,6 +81,7 @@ const HEAD = '/* Written by scripts/fonts-css.ts from @fontsource-variable (SIL 
 const blocks: string[] = [
   HEAD,
   // Order matters only where ranges overlap; latin-ext no longer overlaps vietnamese.
+  ...cyrillic.map((f) => face('Noto Sans Variable', 'noto-sans', f.file, toRanges(toSet(f.ranges)))),
   face('Noto Sans Variable', 'noto-sans', latinExt.file, toRanges(extSet)),
   face('Noto Sans Variable', 'noto-sans', vi.file, toRanges(viSet)),
   face('Noto Sans Variable', 'noto-sans', latin.file, toRanges(toSet(latin.ranges))),

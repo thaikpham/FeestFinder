@@ -4,8 +4,8 @@ import { watch } from '../checks.ts';
 
 /*
  * The home page (festfinder-web/src/kd/web/list HomePage, owner 2026-12-11: the map is the home page;
- * /list and /map redirect here): the map of every coming night with the page's title over it, the
- * week strip on its foot, the timeline of the same nights (#nights) and the month's calendar.
+ * /list and /map redirect here): the map of every coming night, as tall as the first screen, the
+ * week strip on its bottom edge, the timeline of the same nights (#nights) and the month's calendar.
  * ?q= and ?style= narrow what they show (read on the client). The demo clock is 2026-09-14 10:00.
  */
 
@@ -40,7 +40,7 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     expect(problems).toEqual([]);
   });
 
-  test('the title is over the map, and the nav names the map for the home page, no "Sự kiện" left', async ({ page }) => {
+  test('the title is read, not shown, and the nav names the map for the home page, no "Sự kiện" left', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const problems = await open(page, '/a');
     const nav = page.getByRole('navigation', { name: 'Chính' });
@@ -48,7 +48,9 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     await nav.getByRole('link', { name: 'Bản đồ' }).click();
     await expect(page).toHaveURL(/:\d+\/$/);
     const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
-    await expect(map.getByRole('heading', { level: 1, name: 'Mọi đêm EDM, trên một bản đồ' })).toBeVisible();
+    // The room is the map's (owner, 2026-12-16); a city's page shows its own name.
+    const title = map.getByRole('heading', { level: 1, name: 'Mọi đêm EDM, trên một bản đồ' });
+    expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
     await expect(nav.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('aria-current', 'page');
     expect(problems).toEqual([]);
   });
@@ -127,7 +129,7 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
       [/^Miễn phí · \d+ sự kiện$/, 'Miễn phí'],
     ] as const) {
       const button = chip(page, name);
-      const count = Number(/(\d+) sự kiện/.exec(await button.innerText())![1]);
+      const count = Number(/(\d+) sự kiện/.exec(await button.textContent() ?? '')![1]);
       await button.click();
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(list(page)).toBeInViewport();
@@ -159,6 +161,22 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(list(page)).toBeVisible();
     expect(problems).toEqual([]);
+  });
+
+  test('the map fills the first screen, the week strip on its bottom edge, on a phone and a computer', async ({ page }) => {
+    for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size);
+      const problems = await open(page, '/');
+      const map = (await page.getByRole('region', { name: 'Bản đồ sự kiện' }).boundingBox())!;
+      const strip = (await page.getByRole('navigation', { name: '7 ngày tới' }).boundingBox())!;
+      // What shows the first screen's end: the tab bar on a phone, the window on a computer.
+      const tabs = size.width < 900 ? (await page.locator('.kd-tabbar-edge').boundingBox())!.y : size.height;
+      expect(Math.abs(map.y + map.height - tabs), `${size.width}px: the map's foot`).toBeLessThanOrEqual(1);
+      expect(Math.abs(strip.y + strip.height - tabs), `${size.width}px: the strip's foot`).toBeLessThanOrEqual(1);
+      expect(strip.width).toBe(size.width);
+      expect(strip.height).toBeLessThan(80);
+      expect(problems).toEqual([]);
+    }
   });
 
   test('the week strip shows the next seven days; a day with nights leads to its place in the timeline', async ({ page }) => {

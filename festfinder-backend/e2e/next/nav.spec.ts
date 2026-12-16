@@ -25,10 +25,14 @@ test('a computer: the tab bar\'s places on top (owner, 2026-10-21), the search, 
   await expect(nav.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('banner').getByRole('button', { name: 'Dòng nhạc' })).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng sự kiện' })).toHaveAttribute('href', '/studio/new');
-  // The language switch is two flags, the page's own ringed (owner, 2026-10-20).
-  const flags = page.getByRole('banner').getByRole('group', { name: 'Ngôn ngữ' });
-  await expect(flags.getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('aria-current', 'true');
-  await expect(flags.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/?setlang=en');
+  // The language switch is one button, the page's language; it opens the five (owner, 2026-12-16). Escape closes it and gives the focus back.
+  const language = page.getByRole('banner').getByRole('button', { name: 'Ngôn ngữ: Tiếng Việt' });
+  await language.press('ArrowDown');
+  await expect(page.getByRole('menu', { name: 'Ngôn ngữ' }).getByRole('menuitemradio')).toHaveCount(5);
+  await expect(page.getByRole('menuitemradio', { name: 'Tiếng Việt' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Ngôn ngữ' })).toHaveCount(0);
+  await expect(language).toBeFocused();
   // No tab bar on a computer (its "Tôi" tab is the account menu here).
   await expect(page.getByRole('navigation', { name: 'Chính' }).getByRole('link', { name: 'Tôi' })).toBeHidden();
   // Between 900 and 1200px the field is an icon that opens the search sheet; ⌘K / Ctrl+K opens it too.
@@ -55,7 +59,7 @@ test('a phone: the four places in the tab bar on every public screen; the bar on
     // Search left the tab bar for the top (design v2 phase 12, owner 2026-10-18).
     if (await tabs.getByText('Tìm', { exact: true }).count()) missing.push(`${path}: Tìm in the tab bar`);
     if (!(await page.getByRole('banner').getByRole('button', { name: 'Tìm kiếm' }).isVisible())) missing.push(`${path}: search on top`);
-    // The top is the newcomer's on a phone (owner, 2026-10-18): "Đăng sự kiện" lives in "Tôi" and the footer.
+    // The top is the newcomer's on a phone (owner, 2026-10-18): "Đăng sự kiện" lives in "Tôi".
     if (await page.getByRole('banner').getByRole('link', { name: 'Đăng sự kiện' }).isVisible()) missing.push(`${path}: Đăng sự kiện on top`);
   }
   expect(missing, missing.join('\n')).toEqual([]);
@@ -128,7 +132,9 @@ test('a computer too: scrolling down slides the nav away, scrolling up brings it
   const page = await ctx.newPage();
   const problems = await open(page, '/');
   const banner = page.getByRole('banner');
-  await page.mouse.wheel(0, 1600);
+  // Into the first day's nights, past the map that fills the first screen.
+  const first = (await page.locator('.kd-tl-date').first().boundingBox())!;
+  await page.mouse.wheel(0, first.y + 40);
   await expect(page.locator('html[data-chrome-away]')).toHaveCount(1);
   await expect.poll(async () => (await banner.boundingBox())?.y ?? 0).toBeLessThan(-40);
   // The sticky date of the day in view sits near the top, where the nav was.

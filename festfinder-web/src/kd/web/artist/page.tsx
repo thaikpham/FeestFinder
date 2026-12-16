@@ -12,7 +12,7 @@ import { CaretRightIcon, PlayIcon, SealCheckIcon } from '@phosphor-icons/react/s
 import { api, jsonLdHtml, type ArtistSeo, type Lang } from '@/lib/api';
 import { fill, pick, type Pair, tx } from '../../copy';
 import { cx } from '../../cx';
-import { count, money, weekdayShort } from '../../format';
+import { count, money, monthShort, weekdayShort } from '../../format';
 import { CHART_ORDER, familyOf, g, type Family } from '../../genre';
 import { KdLink as Link, inLang } from '../../link';
 import { KdProvider } from '../../runtime';
@@ -22,7 +22,7 @@ import type { Moment } from '../../ui/moments';
 import { RadarTag } from '../../ui/origin';
 import { Accordion, Art, Avatar, DateBlock, Marker, Stat, Status, type StatusTone } from '../../ui/parts';
 import type { Card } from '../../types';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { PROFILE } from '../profile/copy';
@@ -122,12 +122,8 @@ export function ArtistPage({ data, seo, lang }: { data: ArtistData; seo: ArtistS
   const languages = a.languages.map((code) => {
     try { return new Intl.DisplayNames([lang], { type: 'language' }).of(code) ?? code; } catch { return code; }
   });
-  const otherLang = { href: seo.page.otherLang.path, label: lang === 'vi' ? W.english : W.vietnamese };
   const past = data.past.map((e) => ({ slug: e.slug, title: e.title, startsOn: e.startsOn, venue: e.venue, cityLabel: e.cityLabel }));
-  const month = (iso: string) => {
-    const m = Number(iso.slice(5, 7));
-    return lang === 'vi' ? 'Th' + m : new Date(Date.UTC(2000, m - 1, 15)).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
-  };
+  const month = (iso: string) => monthShort(iso.slice(0, 10), lang);
 
   const M = pick(MIXES, lang);
   const mixes = data.mixes ?? [];
@@ -211,7 +207,7 @@ export function ArtistPage({ data, seo, lang }: { data: ArtistData; seo: ArtistS
             </div>
           </header>
 
-          <main id="main" className="kd-wrap flex flex-col">
+          <main id="main" className="kd-wrap flex flex-col pb-16 tab:pb-24">
             <div className="mx-auto flex w-full max-w-page flex-col">
               {/* ---- what to do: play, follow (or claim), share, invite ---- */}
               <div className="flex flex-wrap items-center gap-3 pt-7">
@@ -380,10 +376,6 @@ export function ArtistPage({ data, seo, lang }: { data: ArtistData; seo: ArtistS
               <ProfileMoments lang={lang} source={source} items={data.moments ?? []} className="pt-14" />
             </div>
           </main>
-
-          <div className="mt-auto">
-            <WebFooter lang={lang} otherLang={otherLang} />
-          </div>
         </div>
       </KdProvider>
     </InLang>

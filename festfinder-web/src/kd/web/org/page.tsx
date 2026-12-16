@@ -17,7 +17,7 @@ import type { Moment } from '../../ui/moments';
 import { Clamp } from '../../ui/clamp';
 import { Accordion, Art, Avatar, Stat, Status, Tag } from '../../ui/parts';
 import type { Card } from '../../types';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { PROFILE } from '../profile/copy';
@@ -84,7 +84,6 @@ export function OrgPage({ org, seo, lang }: { org: Org; seo: OrganizerSeo; lang:
   ].filter(Boolean).join(' · ');
   const bio = text(org.bio, lang);
   const links: ProfileLink[] = [...org.links, ...(org.website ? [{ kind: 'website', label: { vi: host(org.website), en: host(org.website) }, url: org.website }] : [])];
-  const otherLang = { href: seo.page.otherLang.path, label: lang === 'vi' ? W.english : W.vietnamese };
   const past = org.past.filter((e) => e.startsOn).map((e) => ({ slug: e.slug, title: e.title, startsOn: e.startsOn!, venue: e.venue.name, cityLabel: e.cityLabel ?? null, genre: e.genre, saveCount: e.saveCount }));
 
   return (
@@ -96,7 +95,7 @@ export function OrgPage({ org, seo, lang }: { org: Org; seo: OrganizerSeo; lang:
           <Crumbs label={W.crumbs} items={seo.page.crumbs.map((c, i, a) => (i === a.length - 1 ? { name: c.name } : { name: c.name, href: c.path }))} />
 
           {/* The page's own content: where the skip link (ui/skip-link.tsx) leads. */}
-          <main id="main" className="flex flex-col">
+          <main id="main" className="flex flex-col pb-16 tab:pb-24">
 
           {/* ---- cover: only a real one; a tile would print the name above the name (design v2 phase 8) ---- */}
           {org.coverUrl ? (
@@ -239,13 +238,10 @@ export function OrgPage({ org, seo, lang }: { org: Org; seo: OrganizerSeo; lang:
           </section>
           </main>
 
-          <div className="mt-auto">
-            <WebFooter lang={lang} otherLang={otherLang} />
-            <div className="kd-wrap -mt-4 flex flex-wrap gap-1 pb-6">
-              {/* A verified organiser already has its people. */}
-              {!org.verified ? <ClaimLink lang={lang} kind="organizer" name={org.name} source={source} /> : null}
-            </div>
-          </div>
+          {/* A verified organiser already has its people. */}
+          {!org.verified ? (
+            <div className="kd-wrap mt-auto flex flex-wrap gap-1 pb-6"><ClaimLink lang={lang} kind="organizer" name={org.name} source={source} /></div>
+          ) : null}
         </div>
       </KdProvider>
     </InLang>

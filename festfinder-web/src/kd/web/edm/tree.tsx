@@ -13,7 +13,7 @@ import { KdLink as Link, inLang } from '../../link';
 import { KdProvider } from '../../runtime';
 import { Status } from '../../ui/parts';
 import { InLang } from '@/kd/ui/in-lang';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { WEB } from '../copy';
 import { EDM } from './copy';
 import { bpmSpan, bpmText, type Branch, type Tree } from './data';
@@ -39,7 +39,6 @@ export function BpmBar({ b, className }: { b: Branch; className?: string }) {
 export function TreePage({ tree, lang }: { tree: Tree; lang: Lang }) {
   const T = pick(EDM, lang);
   const W = pick(WEB, lang);
-  const otherLang = lang === 'vi' ? { href: '/edm?lang=en', label: W.english } : { href: '/edm', label: W.vietnamese };
   const url = (l: Lang) => SITE_URL + inLang('/edm', l);
 
   return (
@@ -47,7 +46,7 @@ export function TreePage({ tree, lang }: { tree: Tree; lang: Lang }) {
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} />
-          <main id="main" className="kd-wrap flex flex-1 flex-col pt-10">
+          <main id="main" className="kd-wrap flex flex-1 flex-col pt-10 pb-16 tab:pb-24">
             <h1 className="kd-d1">{T.title}</h1>
             <ol aria-label={T.branches} className="mt-8 flex flex-col border-t border-line-1">
               {tree.branches.map((b) => {
@@ -94,7 +93,6 @@ export function TreePage({ tree, lang }: { tree: Tree; lang: Lang }) {
               })),
             },
           }) }} />
-          <div className="mt-auto pt-12"><WebFooter lang={lang} otherLang={otherLang} /></div>
         </div>
       </KdProvider>
     </InLang>

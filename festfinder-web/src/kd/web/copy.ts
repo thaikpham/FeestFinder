@@ -37,17 +37,12 @@ export const WEB = {
   signIn: { en: 'Log in', vi: 'Đăng nhập' },
   signOut: { en: 'Sign out', vi: 'Đăng xuất' },
   close: { en: 'Close', vi: 'Đóng' },
-  footerNav: { en: 'Footer', vi: 'Chân trang' },
-  forOrganisers: { en: 'For organisers', vi: 'Cho nhà tổ chức' },
   about: { en: 'About', vi: 'Về FeestFinder' },
   privacy: { en: 'Privacy', vi: 'Quyền riêng tư' },
   advertise: { en: 'Advertise', vi: 'Quảng cáo' },
   promoteEvent: { en: 'Promote this event', vi: 'Quảng bá sự kiện này' },
   feedback: { en: 'Feedback', vi: 'Góp ý' },
-  company: { en: '© {y} FestFinder Co., Ltd', vi: '© {y} Công ty TNHH FestFinder' },
   crumbs: { en: 'Breadcrumb', vi: 'Đường dẫn' },
-  english: { en: 'English', vi: 'English' },
-  vietnamese: { en: 'Tiếng Việt', vi: 'Tiếng Việt' },
 
   // cards
   saveEvent: { en: 'Save {t}', vi: 'Lưu {t}' },

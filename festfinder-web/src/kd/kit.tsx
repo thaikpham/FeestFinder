@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react/ssr';
 import { familyOf, FAMILY_LABEL, type Family } from './genre';
 import { Microcopy } from './kit-microcopy';
+import { LANGS, type LineLang } from './langs';
 import { useKd } from './runtime';
 import { Button, Chip, IconButton } from './ui/actions';
 import { BarRow, LineChart, StackedBars } from './ui/charts';
@@ -50,7 +51,7 @@ function Swatch({ color, name, note, ring }: { color: string; name: string; note
   );
 }
 
-export function Kit() {
+export function Kit({ lines }: { lines: Record<LineLang, Record<string, string>> }) {
   const kd = useKd();
   const [chip, setChip] = useState<string>('all');
   const [seg, setSeg] = useState<'tonight' | 'weekend' | 'month'>('tonight');
@@ -492,8 +493,8 @@ export function Kit() {
         ) : null}
       </Section>
 
-      <Section n="10" title="Microcopy" aside="443 dòng · 5 ngôn ngữ">
-        <Microcopy />
+      <Section n="10" title="Microcopy" aside={`${LANGS.length} ngôn ngữ`}>
+        <Microcopy all={lines} />
       </Section>
     </main>
   );

@@ -7,10 +7,10 @@
  * month gets its own heading on the rail. It shows the first nights and more on "Xem thêm", and a
  * feed ad after about every eighth night (fetched in the browser, never in the server's HTML).
  *
- * Above it, the week strip: the next seven days as seven columns, each with its nights' stamps and a
- * bar as tall as its share of the busiest day; a day with nights leads to its place in the timeline.
+ * Above it, on the map's bottom edge, the week strip: the next seven days, each with its nights'
+ * stamps; a day with nights leads to its place in the timeline.
  */
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { MapPinAreaIcon } from '@phosphor-icons/react/ssr';
 import { FF } from '@/runtime/ff';
 import { fill, INTL, pick, tx, type Lang } from '../../copy';
@@ -151,7 +151,7 @@ function Night({ e, day, lang, now, onFocus }: { e: HomeEvent; day: string; lang
   );
 }
 
-/** The next seven days, each a column: its stamps, a bar for its share of the busiest day, and a way to its place in the timeline. */
+/** The next seven days on the map's bottom edge (owner, 2026-12-16): each its weekday, its date and, when it has nights, their stamps and a way to its place in the timeline. */
 export function WeekStrip({ lang, events, today, now, onPick }: {
   lang: Lang; events: HomeEvent[]; today: string; now: number; onPick: (day: string) => void;
 }) {
@@ -159,22 +159,27 @@ export function WeekStrip({ lang, events, today, now, onPick }: {
   const byDay = useMemo(() => byDayOf(events), [events]);
   const days = Array.from({ length: 7 }, (_, i) => isoOf(at(today) + i * DAY));
   const lists = days.map((d) => (byDay.get(d) ?? []).filter((e) => d > today || !now || !e.endsAt || Date.parse(e.endsAt) > now));
-  const most = Math.max(1, ...lists.map((l) => l.length));
   return (
-    <nav aria-label={T.nextWeek} className="kd-wrap relative z-[2] -mt-14 tab:-mt-20">
-      <ol className="kd-week kd-glass">
+    <nav aria-label={T.nextWeek} className="kd-week kd-glass">
+      <ol>
         {days.map((d, i) => {
           const list = lists[i];
           const body = (
             <>
-              <span className={cx('kd-m', d === today && 'text-info')}>{d === today ? T.today : weekdayShort(d, lang)}</span>
-              <span className={cx('kd-week-num kd-num', d === today && 'kd-week-on')}>{+d.slice(8)}</span>
-              <span className="kd-week-stamps" aria-hidden="true">
-                {list.slice(0, 3).map((e) => <span key={e.id} className="kd-week-stamp"><EventStamp e={e} live={isLive(e, now)} /></span>)}
+              <span className="flex flex-col items-center gap-0.5">
+                {/* "Aujourd'hui" is wider than a day on a phone: today is then its weekday in colour, and the word is read. */}
+                <span className={cx('kd-m', d === today && 'text-info')}>{d !== today ? weekdayShort(d, lang) : T.today.length <= 7 ? T.today : <><span className="sr-only">{T.today}, </span>{weekdayShort(d, lang)}</>}</span>
+                <span className={cx('kd-week-num kd-num', d === today && 'text-info')}>{+d.slice(8)}</span>
               </span>
-              <span className="kd-week-bar" style={{ '--h': list.length / most } as CSSProperties} aria-hidden="true" />
-              {/* The count's word is read, not shown: the link's name is its visible words (WCAG 2.5.3). */}
-              <span className="kd-s kd-num">{list.length ? <>{list.length}<span className="sr-only"> {fill(T.nNights, { n: list.length }).replace(String(list.length), '').trim()}</span></> : '–'}</span>
+              {list.length ? (
+                <>
+                  <span className="kd-week-stamps" aria-hidden="true">
+                    {list.slice(0, 3).map((e) => <span key={e.id} className="kd-week-stamp"><EventStamp e={e} live={isLive(e, now)} /></span>)}
+                  </span>
+                  {/* How many is read, not shown: the stamps show it. */}
+                  <span className="sr-only"> {fill(T.nNights, { n: list.length })}</span>
+                </>
+              ) : null}
             </>
           );
           return (

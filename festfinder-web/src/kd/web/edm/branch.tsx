@@ -15,7 +15,7 @@ import { buttonClass } from '../../ui/actions';
 import { InLang } from '@/kd/ui/in-lang';
 import { EventCard } from '../card';
 import { CARD } from '../card-fit';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { WEB } from '../copy';
 import { Crumbs } from '../crumbs';
 import { ArtistCard } from '../directory/card';
@@ -32,7 +32,6 @@ export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { 
   const W = pick(WEB, lang);
   const name = tx(b.label, lang);
   const here = '/edm/' + b.key;
-  const otherLang = lang === 'vi' ? { href: here + '?lang=en', label: W.english } : { href: here, label: W.vietnamese };
   const lead = b.styles[0] ?? null;
   // The page's largest picture is its first night's cover: it loads first (one per page).
   const eager = nights.items.find((e) => e.coverUrl)?.id;
@@ -43,7 +42,7 @@ export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { 
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} />
           <Crumbs label={W.crumbs} items={[{ name: T.title, href: inLang('/edm', lang) }, { name }]} />
-          <main id="main" className="kd-wrap flex flex-1 flex-col gap-12 pt-4">
+          <main id="main" className="kd-wrap flex flex-1 flex-col gap-12 pt-4 pb-16 tab:pb-24">
             <header className="flex max-w-read flex-col gap-4">
               <h1 className="kd-d1">{name}</h1>
               <BpmBar b={b} />
@@ -142,7 +141,6 @@ export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { 
               itemListElement: nights.items.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + inLang('/e/' + e.slug, lang) })),
             }] : []),
           ]) }} />
-          <div className="mt-auto pt-12"><WebFooter lang={lang} otherLang={otherLang} /></div>
         </div>
       </KdProvider>
     </InLang>

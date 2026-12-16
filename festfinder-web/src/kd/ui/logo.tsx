@@ -1,6 +1,6 @@
 /**
  * The FeestFinder logo (logo pack v2): the compact wordmark wherever it is at most 32px high (the
- * nav, the footer, the rails), the flag pole (`mark`) where there is room for a square only. Every
+ * nav, the rails), the flag pole (`mark`) where there is room for a square only. Every
  * placement is a link to the home page, named "FeestFinder, trang chủ" (the pack's rule);
  * `FlagLoader`, the waving pole, is the back offices' waiting screen. Server-safe.
  */

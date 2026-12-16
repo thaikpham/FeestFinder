@@ -10,7 +10,7 @@ import { fill, pick, type Lang } from '../../copy';
 import { count, money } from '../../format';
 import { KdProvider } from '../../runtime';
 import { buttonClass } from '../../ui/actions';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { WEB } from '../copy';
 import { loadReach } from '../about/data';
 import { ADVERTISE } from './copy';
@@ -24,14 +24,13 @@ export async function AdvertisePage({ lang }: { lang: Lang }) {
   const T = pick(ADVERTISE, lang);
   const W = pick(WEB, lang);
   const [card, reach] = await Promise.all([loadRates(), loadReach()]);
-  const otherLang = lang === 'vi' ? { href: '/advertise?lang=en', label: W.english } : { href: '/advertise', label: W.vietnamese };
 
   return (
     <KdProvider lang={lang}>
       <div className="flex min-h-dvh flex-col" lang={lang}>
         <WebNav lang={lang} />
         {/* One column in the middle (owner, 2026-10-20: no side column on any page): the rates, the form, the partners. */}
-        <main id="main" className="kd-wrap flex flex-col pt-[clamp(32px,5vw,64px)]">
+        <main id="main" className="kd-wrap flex flex-col pt-[clamp(32px,5vw,64px)] pb-16 tab:pb-24">
           <div className="mx-auto flex w-full max-w-read flex-col gap-10">
             <header className="flex flex-col gap-4">
               <h1 className="kd-d1">{T.title}</h1>
@@ -66,7 +65,6 @@ export async function AdvertisePage({ lang }: { lang: Lang }) {
             </section>
           </div>
         </main>
-        <div className="mt-auto"><WebFooter lang={lang} otherLang={otherLang} /></div>
       </div>
     </KdProvider>
   );

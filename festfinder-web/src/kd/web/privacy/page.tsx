@@ -2,12 +2,12 @@
  * /privacy (and ?lang=…) in Kính đêm: the privacy policy, one column of the copy in copy.ts. Built
  * from the about page's parts (the heads, the body at the reading width). The section ids name
  * the policy's parts, and the Google sign-in section is the one Google's consent screen links to.
- * Server-rendered; the nav and footer add the personal layer.
+ * Server-rendered; the nav adds the personal layer.
  */
 import { fill, INTL, pick, type Lang } from '../../copy';
 import { KdProvider } from '../../runtime';
 import { InLang } from '@/kd/ui/in-lang';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { WEB } from '../copy';
 import { PRIVACY } from './copy';
 
@@ -35,7 +35,6 @@ const SECTIONS: readonly { id: string; title: Line; items: readonly Line[]; list
 export function PrivacyPage({ lang }: { lang: Lang }) {
   const T = pick(PRIVACY, lang);
   const W = pick(WEB, lang);
-  const otherLang = lang === 'vi' ? { href: '/privacy?lang=en', label: W.english } : { href: '/privacy', label: W.vietnamese };
   const date = new Intl.DateTimeFormat(INTL[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(UPDATED);
 
   return (
@@ -43,7 +42,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} />
-          <main id="main" className="kd-wrap flex flex-col pt-10">
+          <main id="main" className="kd-wrap flex flex-col pt-10 pb-16 tab:pb-24">
             <header className="flex max-w-read flex-col gap-4">
               <h1 className="kd-d1">{T.headline}</h1>
               <p className="kd-t">{T.lede}</p>
@@ -61,7 +60,6 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
               </section>
             ))}
           </main>
-          <div className="mt-auto"><WebFooter lang={lang} otherLang={otherLang} /></div>
         </div>
       </KdProvider>
     </InLang>

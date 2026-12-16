@@ -3,7 +3,7 @@
  * The home page's map before MapLibre (owner, 2026-11-06: the map loads at a touch, a pointer, or once
  * the page is idle, so its script never weighs on the first seconds): the same pins, prices and
  * clusters, and the cities' names, placed where the map will put them. The frame is MapLibre's own
- * fit of the pins' bounds (Web Mercator, 40px padding, as close as `closest` says), so the map takes over in place.
+ * fit of the pins' bounds (Web Mercator, `PAD` around them, as close as `closest` says), so the map takes over in place.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick, type Lang } from '../../copy';
@@ -39,13 +39,17 @@ export function pinText(x: HomeEvent, lang: Lang): string {
 const mx = (lng: number) => (lng + 180) / 360;
 const my = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
 
-/** MapLibre's fitBounds: the scale (px per world) and the centre that fit `box` in w × h. */
-export function frame(box: Box, w: number, h: number, maxZoom: number, pad = 40) {
+/** The room the pins leave at the map's edges: the filters on top, the week strip at the foot. */
+export const PAD = { top: 80, right: 40, bottom: 112, left: 40 };
+
+/** MapLibre's fitBounds: the scale (px per world) and the centre that fit `box` in w × h less its padding. */
+export function frame(box: Box, w: number, h: number, maxZoom: number, pad = PAD) {
   const [x0, x1, y0, y1] = [mx(box[0]), mx(box[2]), my(box[3]), my(box[1])];
-  const fit = Math.min((w - 2 * pad) / Math.max(x1 - x0, 1e-9), (h - 2 * pad) / Math.max(y1 - y0, 1e-9));
+  const fit = Math.min((w - pad.left - pad.right) / Math.max(x1 - x0, 1e-9), (h - pad.top - pad.bottom) / Math.max(y1 - y0, 1e-9));
   const scale = Math.max(512, Math.min(fit, 512 * 2 ** maxZoom));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return (lng: number, lat: number) => [w / 2 + (mx(lng) - cx) * scale, h / 2 + (my(lat) - cy) * scale] as const;
+  const midX = (w + pad.left - pad.right) / 2, midY = (h + pad.top - pad.bottom) / 2;
+  return (lng: number, lat: number) => [midX + (mx(lng) - cx) * scale, midY + (my(lat) - cy) * scale] as const;
 }
 
 /** A pin or a cluster; `live` is the night under way it stands for (its first night). */

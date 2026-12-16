@@ -1,11 +1,11 @@
 'use client';
 /**
  * The home page's body (owner, 2026-12-11: the map is the home page): the map of every night with the
- * page's title over it, the week strip on its foot, the highlight, the banner, the timeline of every
- * coming night, then the month's calendar. Nothing filters it but an address that arrives with `?q=`
+ * filters over it in plain words, as tall as the first screen, the week strip on its bottom edge, the
+ * highlight, the banner, the timeline of every coming night, then the month's calendar. Nothing filters it but an address that arrives with `?q=`
  * (the search), `?style=` (a style's link) or `?branch=` (a branch of the EDM tree, /edm): then the
  * API's answer for it fills the map, the timeline and the calendar, the highlight steps aside and one
- * chip under the title names it; its × goes back to every night. Beside it, the chips "Tối nay · n",
+ * chip over the map names it; its × goes back to every night. Beside it, the filters "Tối nay · n",
  * "Cuối tuần · n" and "Miễn phí · n" choose what the timeline shows (every coming night by default; a
  * chosen chip again goes back to them). A search also names up to three artists, a row of links under
  * those chips. A night's pin button in the timeline flies the map to it.
@@ -32,8 +32,13 @@ const everyMinute = (tick: () => void) => { const t = setInterval(tick, 60_000);
 const minute = () => Math.floor(FF.now().getTime() / 60_000) * 60_000;
 /** A smooth scroll, unless the person asked for less motion. */
 const smooth = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-/** The chip chosen over the map; none chosen is every coming night. */
+/** The filter chosen over the map; none chosen is every coming night. */
 type Choice = 'tonight' | 'weekend' | 'free';
+/** A way to narrow the timeline, in words over the map: no frame (owner, 2026-12-16), its count a number whose word is read. */
+function MapFilter({ label, n, on, lang, onClick }: { label: string; n: number; on: boolean; lang: Lang; onClick: () => void }) {
+  const word = fill(pick(LIST, lang).nNights, { n }).replace(String(n), '').trim();
+  return <button type="button" aria-pressed={on} className="kd-map-filter" onClick={onClick}>{label} · {n}<span className="sr-only"> {word}</span></button>;
+}
 /** Nights the timeline draws at first, and adds on each "Xem thêm". */
 const PAGE = 24;
 
@@ -151,51 +156,52 @@ export function Dashboard({ lang, heading, events, today, city, styles, branches
     setFocus((f) => ({ id: e.id, n: (f?.n ?? 0) + 1 }));
   };
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <section
-        id="map"
-        aria-label={T.mapLabel}
-        className="relative h-[72dvh] min-h-96 scroll-mt-14 overflow-hidden bg-map desk:h-[80dvh] desk:scroll-mt-16"
-        onPointerEnter={wake} onPointerDown={wake} onTouchStart={wake} onWheel={wake} onFocus={wake}
-      >
-        {live ? <HomeMap lang={lang} events={shown} now={now} places={places} onReady={ready} focus={focus} /> : null}
-        {drawn ? null : <MapBoard lang={lang} events={shown} now={now} places={places} />}
-        <div className="kd-map-fade" aria-hidden="true" />
-        {note ? (
-          <div className="pointer-events-none absolute inset-0 z-[2] grid place-items-center p-4">
-            <div className="kd-glass pointer-events-auto flex flex-col items-center gap-3 rounded-card p-5">
-              <p className="kd-hs">{note.title}</p>
-              {note.action}
-            </div>
-          </div>
-        ) : null}
-        <div className="pointer-events-none absolute left-4 top-4 z-[3] flex max-w-[calc(100%-2rem)] flex-col items-start gap-3 tab:left-8 tab:top-8 wide:left-16">
-            {/* The page's title, over the map (owner, 2026-12-11: the map is the home page). */}
-            <h1 className="kd-glass kd-d3 max-w-xl rounded-sheet px-4 py-3 tab:px-6 tab:py-5 tab:text-d1">{heading}</h1>
-            {asked || quick ? (
-              <div className="pointer-events-auto flex flex-wrap gap-2">
-                {asked ? (
-                  <Chip on className="kd-glass" onClick={clear}>
-                    <span className="kd-ell">{q ? `“${q}”` : branch ? tx(branches.find((b) => b.key === branch)?.label, lang) ?? branch : tx(styles.find((s) => s.key === style)?.label, lang) ?? style}</span>
-                    <XIcon size={14} aria-hidden="true" />
-                    <span className="sr-only">{T.clear}</span>
-                  </Chip>
-                ) : null}
-                {/* What's on tonight, in one tap from the first screen (persona review, 2026-11-07): each chip picks the list under the calendar. */}
-                {next && !note ? <Chip className="kd-glass" on={choice === 'tonight'} onClick={() => choose('tonight')}>{dayName(next.day, today, lang)} · {fill(T.nNights, { n: next.list.length })}</Chip> : null}
-                {weekend.length && !note ? <Chip className="kd-glass" on={choice === 'weekend'} onClick={() => choose('weekend')}>{T.weekend} · {fill(T.nNights, { n: weekend.length })}</Chip> : null}
-                {free.length && !note ? <Chip className="kd-glass" on={choice === 'free'} onClick={() => choose('free')}>{T.free} · {fill(T.nNights, { n: free.length })}</Chip> : null}
+    <main id="main" className="flex flex-1 flex-col pb-16 tab:pb-24">
+      <div className="relative">
+        <section
+          id="map"
+          aria-label={T.mapLabel}
+          className="kd-home-map relative scroll-mt-14 overflow-hidden bg-map desk:scroll-mt-16"
+          onPointerEnter={wake} onPointerDown={wake} onTouchStart={wake} onWheel={wake} onFocus={wake}
+        >
+          {live ? <HomeMap lang={lang} events={shown} now={now} places={places} onReady={ready} focus={focus} /> : null}
+          {drawn ? null : <MapBoard lang={lang} events={shown} now={now} places={places} />}
+          {note ? (
+            <div className="pointer-events-none absolute inset-0 z-[2] grid place-items-center p-4">
+              <div className="kd-glass pointer-events-auto flex flex-col items-center gap-3 rounded-card p-5">
+                <p className="kd-hs">{note.title}</p>
+                {note.action}
               </div>
-            ) : null}
-            {arts.length ? (
-              <nav aria-label={T.artists} className="kd-glass pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-card p-2">
-                <span className="kd-s px-1 text-fg-2">{T.artists}</span>
-                {arts.map((a) => <KdLink key={a.slug} href={inLang('/a/' + a.slug, lang)} className="kd-chip kd-ell max-w-full">{a.name}</KdLink>)}
-              </nav>
-            ) : null}
-        </div>
-      </section>
-      {note ? null : <WeekStrip lang={lang} events={shown} today={today} now={now} onPick={goDay} />}
+            </div>
+          ) : null}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[3] flex flex-col items-start px-(--kd-gutter) pt-2">
+            {/* The home page's title is read, not shown (owner, 2026-12-16: the room is the map's); a city's page names its city. */}
+            <h1 className={city ? 'kd-map-title pt-2' : 'sr-only'}>{heading}</h1>
+              {asked || quick ? (
+                <div className="pointer-events-auto flex flex-wrap items-center gap-x-5">
+                  {asked ? (
+                    <Chip on className="kd-glass" onClick={clear}>
+                      <span className="kd-ell">{q ? `“${q}”` : branch ? tx(branches.find((b) => b.key === branch)?.label, lang) ?? branch : tx(styles.find((s) => s.key === style)?.label, lang) ?? style}</span>
+                      <XIcon size={14} aria-hidden="true" />
+                      <span className="sr-only">{T.clear}</span>
+                    </Chip>
+                  ) : null}
+                  {/* What's on tonight, in one tap from the first screen (persona review, 2026-11-07): each chip picks the list under the calendar. */}
+                  {next && !note ? <MapFilter lang={lang} label={dayName(next.day, today, lang)} n={next.list.length} on={choice === 'tonight'} onClick={() => choose('tonight')} /> : null}
+                  {weekend.length && !note ? <MapFilter lang={lang} label={T.weekend} n={weekend.length} on={choice === 'weekend'} onClick={() => choose('weekend')} /> : null}
+                  {free.length && !note ? <MapFilter lang={lang} label={T.free} n={free.length} on={choice === 'free'} onClick={() => choose('free')} /> : null}
+                </div>
+              ) : null}
+              {arts.length ? (
+                <nav aria-label={T.artists} className="kd-glass pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-card p-2">
+                  <span className="kd-s px-1 text-fg-2">{T.artists}</span>
+                  {arts.map((a) => <KdLink key={a.slug} href={inLang('/a/' + a.slug, lang)} className="kd-chip kd-ell max-w-full">{a.name}</KdLink>)}
+                </nav>
+              ) : null}
+          </div>
+        </section>
+        {note ? null : <WeekStrip lang={lang} events={shown} today={today} now={now} onPick={goDay} />}
+      </div>
       {asked ? null : highlight}
       {banner}
       {nights.rows.length ? <Timeline lang={lang} title={nights.title} rows={nights.rows} today={today} now={now} show={show} onMore={() => setShow((n) => n + PAGE)} onFocus={toMap} /> : null}

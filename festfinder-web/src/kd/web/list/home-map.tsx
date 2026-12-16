@@ -19,11 +19,11 @@ import { square } from '../../img';
 import { priceLine } from '../price';
 import type { HomeEvent } from './calendar';
 import { LIST } from './copy';
-import { boxOf, zoomOver, pinText, type Place } from './map-board';
+import { boxOf, PAD, zoomOver, pinText, type Place } from './map-board';
 import { isLive, stampOf } from './stamp';
 
-/** The card over the map: a night's, or a place's nights. */
-const CARD = 'kd-glass absolute bottom-4 left-4 z-[3] w-[min(380px,calc(100%-32px))] rounded-org p-3';
+/** The card over the map, above the week strip: a night's, or a place's nights. On a phone it lies over the bell and the install pill. */
+const CARD = 'kd-map-card kd-glass absolute left-4 w-[min(380px,calc(100%-32px))] rounded-org p-3';
 
 export function HomeMap({ lang, events, now, places, onReady, focus }: {
   lang: Lang; events: HomeEvent[]; now: number; places: Place[]; onReady: () => void;
@@ -46,6 +46,7 @@ export function HomeMap({ lang, events, now, places, onReady, focus }: {
     createKdMap(el.current!, {
       bounds: boxOf(first.current.events),
       fitMaxZoom: zoomOver(boxOf(first.current.events), first.current.places),
+      fitPadding: PAD,
       cooperative: { windows: T.gestureWin, mac: T.gestureMac, mobile: T.gestureTouch },
       zoomLabels: { in: T.zoomIn, out: T.zoomOut },
       // The name starts with what the pin shows (its price), then says whose it is.
@@ -117,7 +118,7 @@ export function HomeMap({ lang, events, now, places, onReady, focus }: {
         </div>
       ) : null}
       {list.length ? (
-        <div role="dialog" aria-label={[list[0].venue, fill(T.nNights, { n: list.length })].filter(Boolean).join(' · ')} className={cx(CARD, 'flex max-h-[70%] flex-col gap-1')}>
+        <div role="dialog" aria-label={[list[0].venue, fill(T.nNights, { n: list.length })].filter(Boolean).join(' · ')} className={cx(CARD, 'flex max-h-[60%] flex-col gap-1')}>
           <span className="flex items-start gap-2">
             <span className="kd-hs kd-ell flex-1">{list[0].venue ?? fill(T.nNights, { n: list.length })}</span>
             <IconButton label={T.close} size="sm" className="-mr-1 -mt-1" onClick={() => setMany(null)}><XIcon size={16} aria-hidden="true" /></IconButton>

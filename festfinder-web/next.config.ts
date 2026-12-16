@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { buildId } from './scripts/build-id.ts';
 import { LIST_KEYS } from './src/kd/home-place.ts';
+import { ASKED_CODES, LINE_CODES } from './src/kd/langs.ts';
 
 /** Where the FeestFinder API runs. The browser never talks to it directly. */
 const API = process.env.FF_API_ORIGIN ?? 'http://localhost:4000';
@@ -91,33 +92,35 @@ const config: NextConfig = {
         // in each language, drawn with that city's nights (first: the rules below would take its `/`).
         { source: '/', has: [CITY], missing: [...ONLY_CITY, { type: 'query', key: 'lang' }], destination: '/in/:city' },
         { source: '/', has: [CITY, { type: 'query', key: 'lang', value: 'vi' }], missing: ONLY_CITY, destination: '/in/:city' },
-        { source: '/', has: [CITY, { type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], missing: ONLY_CITY, destination: '/in/:city/:lang' },
-        // The home page in English is /?lang=en: a cached page of its own; in Thai, Japanese and
-        // Indonesian /?lang=th|ja|id (design v2 phase 10), each its own too.
+        { source: '/', has: [CITY, { type: 'query', key: 'lang', value: `(?<lang>${ASKED_CODES})` }], missing: ONLY_CITY, destination: '/in/:city/:lang' },
+        // The home page in English is /?lang=en: a cached page of its own; in every other language (kd/langs.ts)
+        // /?lang=<it>, each its own too, drawn by one [lang] folder. Where the page's own path has no room for that
+        // folder (it would take any path, or an artist's or a branch's), it is held apart: /home, /a-all, /edm-tree.
         { source: '/', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/en' },
-        { source: '/', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/:lang' },
+        { source: '/', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/home/:lang' },
         // The EDM tree (owner, 2026-12-11): /edm?lang=… and /edm/<branch>?lang=… are pages of their own too.
         // A branch's rule comes first: after it, /edm's own would be read again as a branch named "en".
-        { source: '/edm/:branch', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/edm/:branch/:lang' },
-        { source: '/edm', has: [{ type: 'query', key: 'lang', value: '(?<lang>en|th|ja|id)' }], destination: '/edm/:lang' },
+        { source: '/edm/:branch', has: [{ type: 'query', key: 'lang', value: `(?<lang>${ASKED_CODES})` }], destination: '/edm/:branch/:lang' },
+        { source: '/edm', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/edm/en' },
+        { source: '/edm', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/edm-tree/:lang' },
         // An event or organiser page in English is /e/<slug>?lang=en: a cached page of its own.
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/e/:slug/en' },
-        { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/e/:slug/:lang' },
+        { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/e/:slug/:lang' },
         { source: '/o/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/o/:slug/en' },
-        { source: '/o/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/o/:slug/:lang' },
+        { source: '/o/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/o/:slug/:lang' },
         { source: '/c/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/c/:slug/en' },
-        { source: '/c/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/c/:slug/:lang' },
+        { source: '/c/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/c/:slug/:lang' },
         { source: '/a/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/:slug/en' },
-        { source: '/a/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:slug/:lang' },
+        { source: '/a/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/a/:slug/:lang' },
         // The filtered directory is /a-search (rendered on request); the signed-out /a stays one cached page per language.
         ...DIRECTORY_FILTERS.map((has) => ({ source: '/a', has: [has], destination: '/a-search' })),
         { source: '/a', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/en' },
-        { source: '/a', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:lang' },
-        // The blog's frame speaks Vietnamese and English; Thai, Japanese and Indonesian read the English one. A post keeps the language it was written in.
-        { source: '/blog/:slug', has: [{ type: 'query', key: 'lang', value: '(en|th|ja|id)' }], destination: '/blog/:slug/en' },
-        { source: '/blog', has: [{ type: 'query', key: 'lang', value: '(en|th|ja|id)' }], destination: '/blog/en' },
+        { source: '/a', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/a-all/:lang' },
+        // The blog's frame speaks Vietnamese and English; every other language reads the English one. A post keeps the language it was written in.
+        { source: '/blog/:slug', has: [{ type: 'query', key: 'lang', value: `(${ASKED_CODES})` }], destination: '/blog/:slug/en' },
+        { source: '/blog', has: [{ type: 'query', key: 'lang', value: `(${ASKED_CODES})` }], destination: '/blog/en' },
         { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/:by/:slug/en' },
-        { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: '(?<lang>th|ja|id)' }], destination: '/a/:by/:slug/:lang' },
+        { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/a/:by/:slug/:lang' },
       ],
       afterFiles: [],
       // Anything that is not one of this app's pages is the API: same origin for the
@@ -162,8 +165,8 @@ const config: NextConfig = {
       // Projects went (owner, 2026-11-30): their addresses lead home, in the reader's language (the query passes through).
       { source: '/p/en', destination: '/?lang=en', permanent: true },
       { source: '/p/:slug/en', destination: '/?lang=en', permanent: true },
-      { source: '/p/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
-      { source: '/p/:slug/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
+      { source: `/p/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
+      { source: `/p/:slug/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
       { source: '/p', destination: '/', permanent: true },
       { source: '/p/:path*', destination: '/', permanent: true },
       { source: '/blog/en', destination: '/blog?lang=en', permanent: true },
@@ -172,25 +175,25 @@ const config: NextConfig = {
       { source: '/a/:by(style|city)/:slug/en', destination: '/a/:by/:slug?lang=en', permanent: true },
       // One city's home page has the home page's address.
       { source: '/in/:city', destination: '/?city=:city', permanent: true },
-      { source: '/in/:city/:lang(en|th|ja|id)', destination: '/?city=:city&lang=:lang', permanent: true },
+      { source: `/in/:city/:lang(${ASKED_CODES})`, destination: '/?city=:city&lang=:lang', permanent: true },
       // One country's home page (src/proxy.ts rewrites the home page there for a visitor from it) is the home page.
       { source: '/from/:country', destination: '/', permanent: true },
-      { source: '/from/:country/:lang(en|th|ja|id)', destination: '/?lang=:lang', permanent: true },
-      // The same for Thai, Japanese and Indonesian (design v2 phase 10).
-      { source: '/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
-      { source: '/list/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
-      { source: '/e/:slug/:lang(th|ja|id)', destination: '/e/:slug?lang=:lang', permanent: true },
-      { source: '/o/:slug/:lang(th|ja|id)', destination: '/o/:slug?lang=:lang', permanent: true },
-      { source: '/c/:slug/:lang(th|ja|id)', destination: '/c/:slug?lang=:lang', permanent: true },
-      { source: '/a/:lang(th|ja|id)', destination: '/a?lang=:lang', permanent: true },
-      { source: '/a/:slug/:lang(th|ja|id)', destination: '/a/:slug?lang=:lang', permanent: true },
-      { source: '/a/:by(style|city)/:slug/:lang(th|ja|id)', destination: '/a/:by/:slug?lang=:lang', permanent: true },
+      { source: `/from/:country/:lang(${ASKED_CODES})`, destination: '/?lang=:lang', permanent: true },
+      // The same for every other language (design v2 phase 10).
+      { source: `/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
+      { source: `/list/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
+      { source: `/e/:slug/:lang(${LINE_CODES})`, destination: '/e/:slug?lang=:lang', permanent: true },
+      { source: `/o/:slug/:lang(${LINE_CODES})`, destination: '/o/:slug?lang=:lang', permanent: true },
+      { source: `/c/:slug/:lang(${LINE_CODES})`, destination: '/c/:slug?lang=:lang', permanent: true },
+      { source: `/a/:lang(${LINE_CODES})`, destination: '/a?lang=:lang', permanent: true },
+      { source: `/a/:slug/:lang(${LINE_CODES})`, destination: '/a/:slug?lang=:lang', permanent: true },
+      { source: `/a/:by(style|city)/:slug/:lang(${LINE_CODES})`, destination: '/a/:by/:slug?lang=:lang', permanent: true },
       // The map is the home page (owner, 2026-12-11): its own address leads there with its query (?lang= and the rest).
       { source: '/map', destination: '/', permanent: true },
       { source: '/map/en', destination: '/?lang=en', permanent: true },
-      { source: '/map/:lang(th|ja|id)', destination: '/?lang=:lang', permanent: true },
-      { source: '/edm/:lang(en|th|ja|id)', destination: '/edm?lang=:lang', permanent: true },
-      { source: '/edm/:branch/:lang(en|th|ja|id)', destination: '/edm/:branch?lang=:lang', permanent: true },
+      { source: `/map/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
+      { source: `/edm/:lang(${ASKED_CODES})`, destination: '/edm?lang=:lang', permanent: true },
+      { source: `/edm/:branch/:lang(${ASKED_CODES})`, destination: '/edm/:branch?lang=:lang', permanent: true },
       // FeestFinder sells no tickets and runs no door (owner, 2026-10-20): the old screens lead to their nearest place.
       { source: '/app/tickets', destination: '/profile', permanent: true },
       { source: '/app/checkout/:slug', destination: '/e/:slug', permanent: true },

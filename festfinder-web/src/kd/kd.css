@@ -308,12 +308,18 @@
   @media (prefers-reduced-motion: reduce) {
     .kd-nav, .kd-side-nav, .kd-tabbar-edge, .kd-buy-dock, .kd-install-fab, .kd-bell { transition: none; }
   }
-  /* The language switch (web/chrome.tsx): two flags, each a 44px link; the chosen one full and ringed in the information colour. */
-  .kd-flags { display: inline-flex; align-items: center; }
-  .kd-flag { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-btn); opacity: 0.5; transition: opacity var(--dur-1) var(--ease-ff); }
-  .kd-flag:hover, .kd-flag[aria-current] { opacity: 1; }
-  .kd-flag-svg { display: block; width: 24px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px var(--color-line-2); }
-  .kd-flag[aria-current] .kd-flag-svg { box-shadow: 0 0 0 1.5px var(--color-surface-1), 0 0 0 3px var(--color-info); }
+  /* The language switch (web/lang-switch.tsx): the page's flag, and the languages in an iPhone's menu: the tick leads, the
+     flag ends the row, a hairline between rows. */
+  .kd-flag-svg { display: block; flex-shrink: 0; width: 24px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px var(--color-line-2); }
+  .kd-lang-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 56px; height: 44px; border-radius: var(--radius-btn); transition: background-color var(--dur-1) var(--ease-ff); }
+  .kd-lang-btn:hover, .kd-lang-btn[aria-expanded='true'] { background: rgba(255, 255, 255, 0.07); }
+  .kd-lang .kd-menu { width: 240px; background: var(--color-surface-2); padding: 0; gap: 0; max-height: calc(100svh - 130px); overflow: hidden auto; overscroll-behavior: contain; border-radius: var(--radius-sheet); transform-origin: top right; animation: kd-lang-in var(--dur-2) var(--ease-ff); }
+  .kd-lang .kd-mi { min-height: 46px; padding: 0 16px 0 42px; border-radius: 0; font-size: 16px; color: var(--color-fg-1); }
+  .kd-lang .kd-mi + .kd-mi { border-top: 1px solid var(--color-line-1); }
+  .kd-lang .kd-mi .kd-flag-svg { order: 1; margin-left: auto; }
+  .kd-lang .kd-mi .kd-tick { position: absolute; left: 15px; margin: 0; }
+  @keyframes kd-lang-in { from { opacity: 0; transform: scale(0.9); } }
+  @media (prefers-reduced-motion: reduce) { .kd-lang .kd-menu { animation: none; } }
   /* A table in a post's words (web/blog/body.tsx): grid rows that turn into cards in a narrow column; nothing scrolls sideways. */
   .kd-mdt { container-type: inline-size; display: flex; flex-direction: column; border-top: 1px solid var(--color-line-1); font-size: 14px; line-height: 1.5; }
   .kd-mdt-head, .kd-mdt-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-line-1); overflow-wrap: anywhere; }
@@ -352,7 +358,7 @@
   .kd-nl { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-btn); background: transparent; font-size: 14px; color: var(--color-fg-2); white-space: nowrap; transition: color var(--dur-1) var(--ease-ff), background-color var(--dur-1) var(--ease-ff); }
   .kd-nl:hover { color: var(--color-fg-1); background: rgba(255, 255, 255, 0.05); }
   .kd-nl[aria-current='page'] { color: var(--color-fg-1); }
-  /* A language named in its own script (the footer's ไทย, 日本語): the system's face draws it, so a page in
+  /* A language named in its own script (the language menu's ไทย, 日本語): the system's face draws it, so a page in
      another language fetches no Thai or Japanese font for one word, and ScriptFonts never sees it. */
   .kd-own-script { min-width: 44px; justify-content: center; }
   .kd-own-script::before { content: attr(data-name); font-family: system-ui, sans-serif; }
@@ -588,33 +594,56 @@
   .kd-tl-link:focus-visible::after { outline: 2px solid var(--color-lime); outline-offset: -2px; }
   .kd-tl-night:hover .kd-tl-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
-  /* The week strip: seven days in glass over the foot of the map, each a column with its stamps and a bar. */
-  .kd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: var(--radius-sheet); }
-  @media (min-width: 760px) { .kd-week { gap: 6px; padding: 10px; } }
-  .kd-week-day { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 8px 2px; border-radius: var(--radius-card); color: inherit; transition: background-color var(--dur-1) var(--ease-ff); }
+  /* The week strip: seven days on the map's bottom edge, each its weekday, date and stamps (beside the date from 760px). */
+  .kd-week { position: absolute; z-index: 2; inset: auto 0 0; height: var(--kd-week-h); padding-inline: 4px; box-shadow: inset 0 1px 0 var(--color-line-1); }
+  .kd-week > ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 100%; }
+  .kd-week-day { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; min-width: 0; padding-top: 8px; color: inherit; transition: background-color var(--dur-1) var(--ease-ff); }
   a.kd-week-day:hover { background: rgba(255, 255, 255, 0.07); }
-  .kd-week-none { opacity: 0.4; }
-  .kd-week-num { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; font-size: 17px; line-height: 1; letter-spacing: -0.03em; font-weight: 700; color: var(--color-fg-1); }
-  @media (min-width: 760px) { .kd-week-num { font-size: 26px; } }
-  .kd-week-on { background: var(--color-info); color: var(--color-on-accent); box-shadow: 0 0 22px color-mix(in srgb, var(--color-info) 55%, transparent); }
-  .kd-week-stamps { display: flex; justify-content: center; height: 22px; }
-  @media (min-width: 760px) { .kd-week-stamps { height: 32px; } }
-  .kd-week-stamp { display: block; width: 22px; }
-  @media (min-width: 760px) { .kd-week-stamp { width: 32px; } }
+  .kd-week-none .kd-week-num { color: var(--color-fg-3); font-weight: 400; }
+  .kd-week .kd-m { white-space: nowrap; }
+  @media (max-width: 759px) { .kd-week .kd-m { letter-spacing: 0; } }
+  .kd-week-num { font-size: 17px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 700; color: var(--color-fg-1); }
+  .kd-week-stamps { display: flex; }
+  .kd-week-stamp { display: block; width: 24px; }
   .kd-week-stamp + .kd-week-stamp { margin-left: -10px; }
-  @media (max-width: 759px) { .kd-week-stamp:nth-child(n + 2) { display: none; } }
-  .kd-week-bar { position: relative; width: 6px; height: 28px; border-radius: 3px; background: var(--color-line-1); overflow: hidden; }
-  @media (min-width: 760px) { .kd-week-bar { width: 8px; height: 40px; } }
-  .kd-week-bar::after { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--h, 0) * 100%); border-radius: inherit; background: var(--color-info); }
+  @media (max-width: 759px) { .kd-week-stamp:nth-child(n + 3) { display: none; } }
+  @media (min-width: 760px) {
+    .kd-week-day { flex-direction: row; justify-content: center; gap: 12px; padding-top: 0; }
+    .kd-week-num { font-size: 22px; }
+    .kd-week-stamp { width: 36px; }
+  }
+  /* Seven days in a small laptop's or a tablet's width: two smaller stamps a day. */
+  @media (min-width: 760px) and (max-width: 1199px) {
+    .kd-week-day { gap: 8px; }
+    .kd-week-stamp { width: 28px; }
+    .kd-week-stamp:nth-child(n + 3) { display: none; }
+  }
+  /* The bell sits in the bottom corner: the days keep clear of it, on both sides so they stay centred. */
+  @media (min-width: 900px) { .kd-week { padding-inline: calc(var(--kd-gutter) + 56px); } body:has(.kd-week) .kd-bell { bottom: calc((var(--kd-week-h) - 46px) / 2); } }
 
   /* An address that narrows the home page hides its highlight from the first paint (app/(kd)/layout.tsx PAGE_LANG). */
   html[data-narrowed] [data-surface] { display: none !important; }
-  /* The home page's map: its foot melts into the page, under the week strip. */
-  .kd-map-fade { position: absolute; z-index: 1; inset: auto 0 0; height: 140px; pointer-events: none; background: linear-gradient(to top, var(--color-surface-0), transparent); }
-  /* OpenStreetMap's credit stays in sight: above the week strip, which covers the map's foot (56px, 80px
-     from 760px); padding, since MapLibre's own unlayered `bottom: 0` wins over this file. */
-  #map .maplibregl-ctrl-bottom-right { padding-bottom: 56px; }
-  @media (min-width: 760px) { #map .maplibregl-ctrl-bottom-right { padding-bottom: 80px; } }
+  /* The home page's map fills the first screen (owner, 2026-12-16): what the nav leaves, and on a phone the tab bar. `svh`, so a
+     browser's bar sliding away never resizes it. The week strip is its bottom edge; OpenStreetMap's credit and the cards stay
+     above it (padding for the credit, since MapLibre's own unlayered `bottom: 0` wins over this file). */
+  :root { --kd-week-h: 76px; }
+  @media (min-width: 760px) { :root { --kd-week-h: 64px; } }
+  .kd-home-map { height: calc(100svh - 57px - 56px - env(safe-area-inset-bottom)); min-height: 384px; }
+  @media (min-width: 900px) { .kd-home-map { height: calc(100svh - 65px); } }
+  #map .maplibregl-ctrl-bottom-right { padding-bottom: var(--kd-week-h); }
+  .kd-map-card { z-index: 3; bottom: calc(var(--kd-week-h) + 16px); }
+  /* On a phone the bell and the install pill clear the strip and the credit; a card covers them while it is open. */
+  @media (max-width: 899px) {
+    .kd-map-card { z-index: 21; }
+    body:has(.kd-week) :is(.kd-bell, .kd-install-fab) { bottom: calc(56px + var(--kd-week-h) + 44px + env(safe-area-inset-bottom)); }
+    html[data-chrome-away] body:has(.kd-week) :is(.kd-bell, .kd-install-fab):not(:focus-within) { transform: translateY(calc(88px + var(--kd-week-h))); }
+  }
+  /* A city's title and the filters: words on the map, no box. */
+  .kd-map-title { font-size: 20px; line-height: 1.2; letter-spacing: -0.025em; font-weight: 700; color: var(--color-fg-1); }
+  @media (min-width: 760px) { .kd-map-title { font-size: 24px; } }
+  .kd-map-filter { min-height: 44px; font-size: 14px; font-weight: 500; color: var(--color-fg-1); font-variant-numeric: tabular-nums; cursor: pointer; transition: color var(--dur-1) var(--ease-ff); }
+  .kd-map-filter:hover, .kd-map-filter[aria-pressed='true'] { color: var(--color-info); }
+  .kd-map-title, .kd-map-filter { text-shadow: 0 0 10px var(--color-map), 0 1px 3px var(--color-map); }
   .kd-bdg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 14px 8px 12px; border: 0; border-radius: var(--radius-card); text-align: center; cursor: pointer; color: inherit; background: var(--color-surface-1); box-shadow: inset 0 0 0 1px var(--color-line-1); transition: box-shadow var(--dur-1) var(--ease-ff), background-color var(--dur-1) var(--ease-ff); }
   .kd-bdg:hover { box-shadow: inset 0 0 0 1px var(--color-line-2); }
   .kd-bdg[aria-pressed='true'] { background: var(--color-surface-2); box-shadow: inset 0 0 0 1.5px var(--color-fg-1); }
@@ -624,6 +653,9 @@
   .kd-menu { position: absolute; z-index: 40; min-width: 220px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-sans); font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: normal; text-transform: none; text-wrap: nowrap; }
   .kd-mi { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--radius-seg); background: transparent; color: var(--color-fg-2); font-size: 14px; text-align: left; cursor: pointer; white-space: nowrap; transition: background-color var(--dur-1) var(--ease-ff), color var(--dur-1) var(--ease-ff); }
   @media (pointer: coarse) { .kd-mi { min-height: 44px; } }
+  /* The places under the bar's search (web/chrome.tsx `elsewhere`): shown while the field or one of them has the focus. */
+  .kd-go { position: absolute; z-index: 40; top: calc(100% + 8px); left: 24px; right: 24px; max-width: 448px; margin-inline: auto; padding: 6px; display: none; grid-template-columns: 1fr 1fr; gap: 2px; border: 1px solid var(--color-line-2); border-radius: var(--radius-card); background: var(--color-surface-2); }
+  .group:focus-within > .kd-go { display: grid; }
   .kd-mi:hover, .kd-mi:focus-visible { background: rgba(255, 255, 255, 0.07); color: var(--color-fg-1); }
   .kd-mi:hover { outline: none; }
   /* The option the arrows are on in a combobox's list (the focus stays in the field). */

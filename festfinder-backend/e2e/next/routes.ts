@@ -1,3 +1,5 @@
+import { LANGS } from '../../../festfinder-web/src/kd/langs.ts';
+
 /**
  * Every screen, by who can open it: the routes the layout and health checks walk
  * (layout.spec.ts, wcag.spec.ts, health.spec.ts). Add a screen here when you add it.
@@ -10,8 +12,8 @@ export const ACCOUNTS = {
 };
 
 export type Role = 'visitor' | keyof typeof ACCOUNTS;
-/** The site's other languages: the public pages are walked in each (design v2 phase 15; English runs 20–30 % longer than Vietnamese). */
-export const OTHER_LANGS = ['en', 'th', 'ja', 'id'] as const;
+/** The site's other languages: the public pages are walked in each (design v2 phase 15; English runs 20–30 % longer than Vietnamese, German and Russian more). */
+export const OTHER_LANGS = LANGS.slice(1);
 /** A route in another language (`?lang=`), whatever its query already says. */
 export const inLang = (path: string, lang: string) => path + (path.includes('?') ? '&' : '?') + 'lang=' + lang;
 export const ROUTES: Record<Role, string[]> = {

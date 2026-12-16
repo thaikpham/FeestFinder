@@ -1,9 +1,11 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { langRedirect } from '../../../festfinder-web/src/kd/lang-pref.ts';
+import { LANG_NAME } from '../../../festfinder-web/src/kd/copy/index.ts';
+import { LANGS } from '../../../festfinder-web/src/kd/langs.ts';
 import { watch } from '../checks.ts';
 
 /*
- * Thai, Japanese and Indonesian (design v2 phase 10): every public page at ?lang=th|ja|id, each its
+ * Every language but Vietnamese and English (design v2 phase 10; twelve in all since 2026-12-16): every public page at ?lang=<it>, each its
  * own address for search engines, the site's lines in that language (English where a line has
  * none, and for what organisers write), dates the local way; the lines reach the browser only with
  * a page in that language.
@@ -18,9 +20,9 @@ async function open(page: Page, path: string) {
   return problems;
 }
 
-test('a page names its five languages to search engines and arrives in its own', async ({ request }) => {
+test('a page names its twelve languages to search engines and arrives in its own', async ({ request }) => {
   const html = await (await request.get('/e/ravo?lang=th')).text();
-  for (const l of ['vi', 'en', 'th', 'ja', 'id']) {
+  for (const l of LANGS) {
     expect(html).toMatch(new RegExp(`<link rel="alternate" hrefLang="${l}" href="http://localhost:\\d+/e/ravo${l === 'vi' ? '' : `\\?lang=${l}`}"`));
   }
   expect(html).toMatch(/<link rel="canonical" href="http:\/\/localhost:\d+\/e\/ravo\?lang=th"/);
@@ -33,7 +35,7 @@ test('a page names its five languages to search engines and arrives in its own',
   for (const path of ['/e/ravo', '/e/ravo?lang=en']) expect(await (await request.get(path)).text()).not.toContain('ราคา');
   // The sitemap lists every page in every language.
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const l of ['th', 'ja', 'id']) expect(sitemap).toMatch(new RegExp(`<loc>[^<]+/e/ravo\\?lang=${l}</loc>`));
+  for (const l of LANGS.slice(1)) expect(sitemap).toMatch(new RegExp(`<loc>[^<]+/e/ravo\\?lang=${l}</loc>`));
   // The language as a folder of the address is the page with ?lang=.
   const moved = await request.get('/e/ravo/ja', { maxRedirects: 0 });
   expect(moved.status()).toBe(308);
@@ -50,7 +52,7 @@ test("one city's list has the home page's head in every language", async ({ requ
     const h = html.slice(0, html.indexOf('</head>'));
     return [...h.matchAll(/<title>[^<]*<\/title>|<meta\b[^>]*>|<link rel="(?:canonical|alternate)"[^>]*>/g)].map((m) => m[0]).sort();
   };
-  for (const l of ['vi', 'en', 'th', 'ja', 'id']) {
+  for (const l of LANGS) {
     const q = l === 'vi' ? '' : `lang=${l}`;
     const home = await (await request.get(`/${q ? '?' + q : ''}`)).text();
     const city = await (await request.get(`/?city=ho-chi-minh${q ? '&' + q : ''}`)).text();
@@ -60,15 +62,9 @@ test("one city's list has the home page's head in every language", async ({ requ
   }
 });
 
-test('a Thai page reads Thai from the list to an event, and offers every language', async ({ page }) => {
+test('a Thai page reads Thai from the list to an event', async ({ page }) => {
   const problems = await open(page, '/?lang=th');
   await expect(page.getByRole('heading', { level: 1, name: 'ทุกค่ำคืน EDM บนแผนที่เดียว' })).toBeVisible();
-  const footer = page.getByRole('contentinfo');
-  await expect(footer.getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', '/');
-  await expect(footer.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/?lang=en');
-  await expect(footer.getByRole('link', { name: '日本語' })).toHaveAttribute('href', '/?lang=ja');
-  await expect(footer.getByRole('link', { name: 'Bahasa Indonesia' })).toHaveAttribute('href', '/?lang=id');
-  await expect(footer.getByRole('link', { name: 'ไทย' })).toHaveCount(0);
   // A night in the list opens the event, in Thai.
   await page.locator('main a[href="/e/ravo?lang=th"]').first().click();
   await expect(page).toHaveURL(/\/e\/ravo\?lang=th$/);
@@ -84,6 +80,40 @@ test('a Japanese event page writes its dates the Japanese way and brings its fon
   await expect(page.getByText(/\d{1,2}月\d{1,2}日/).first()).toBeVisible();
   await expect(page.locator('link[href="/fonts/noto-sans-jp.css"]')).toHaveCount(1);
   expect(problems).toEqual([]);
+});
+
+// The languages of 2026-12-16: each reads its own lines, weekdays and dates on the home page, an event, the directory and the EDM tree.
+const OWN = {
+  zh: ['每一个 EDM 之夜，尽在一张地图', '星期六 9月19日', 'EDM 曲风树'],
+  ko: ['모든 EDM 나이트를 한 지도에서', '토요일 9월 19일', 'EDM 트리'],
+  fr: ['Toutes les nuits EDM, sur une seule carte', 'samedi 19 sept.', 'L’arbre de l’EDM'],
+  de: ['Jede EDM-Nacht auf einer Karte', 'Samstag 19. Sept.', 'Der EDM-Baum'],
+  es: ['Todas las noches EDM, en un solo mapa', 'sábado 19 sept', 'El árbol del EDM'],
+  nl: ['Elke EDM-nacht op één kaart', 'zaterdag 19 sep', 'De EDM-boom'],
+  ru: ['Все EDM-ночи на одной карте', 'суббота 19 сент.', 'Дерево EDM'],
+};
+for (const [lang, [home, day, tree]] of Object.entries(OWN)) {
+  test(`${lang}: the home page, an event and the EDM tree read in their language, with no Japanese font`, async ({ page }) => {
+    const problems = await open(page, `/?lang=${lang}`);
+    await expect(page.getByRole('heading', { level: 1, name: home })).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe(lang);
+    await page.goto(`/e/ravo?lang=${lang}`);
+    await expect(page.getByText(day).first()).toBeVisible();
+    await page.goto(`/edm?lang=${lang}`);
+    await expect(page.getByRole('heading', { level: 1, name: tree })).toBeVisible();
+    await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
+    await expect(page.locator('link[href="/fonts/noto-sans-jp.css"]')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+test('a language in a path leads to the address that names it; one the site does not speak is no page', async ({ request }) => {
+  for (const [path, to] of [['/zh', '/?lang=zh'], ['/a/ko', '/a?lang=ko'], ['/edm/de', '/edm?lang=de'], ['/edm/techno/ru', '/edm/techno?lang=ru'], ['/in/ha-noi/fr', '/?city=ha-noi&lang=fr']]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(308);
+    expect(res.headers().location, path).toBe(to);
+  }
+  for (const path of ['/e/ravo/xx', '/home/zh', '/a-all/ko']) expect((await request.get(path)).status(), path).toBe(404);
 });
 
 test('the Indonesian artist directory and about page', async ({ page }) => {
@@ -116,27 +146,38 @@ test('a first visit reads English; the language a person picks is kept, and a sh
   expect(langRedirect({ path: '/e/ravo', search: '?setlang=vi&lang=en', cookie: 'en', ua: CHROME })).toEqual({ to: '/e/ravo', set: 'vi' });
   expect(langRedirect({ path: '/', search: '?view=map&setlang=en', cookie: null, ua: null })).toEqual({ to: '/?view=map&lang=en', set: 'en' });
 
-  // In a browser: the flags keep the choice in the cookie the proxy reads.
+  // In a browser: the language menu keeps the choice in the cookie the proxy reads.
   const ctx = await browser.newContext({ userAgent: CHROME, viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   const problems = watch(page);
   const cookie = async () => (await ctx.cookies(baseURL)).find((c) => c.name === 'ff_lang')?.value;
   await page.goto('/e/ravo');
   await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  const flags = page.getByRole('banner').getByRole('group', { name: 'Ngôn ngữ' });
-  await flags.getByRole('link', { name: 'English' }).click();
+  const bar = page.getByRole('banner');
+  await bar.getByRole('button', { name: 'Ngôn ngữ: Tiếng Việt' }).click();
+  await bar.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/e\/ravo\?lang=en$/);
   expect(await cookie()).toBe('en');
   // Every Vietnamese address now opens in English.
   await page.goto('/o/ravoent');
   await expect(page).toHaveURL(/\/o\/ravoent\?lang=en$/);
   // Back to Vietnamese: kept, even when someone shares an English link.
-  await page.getByRole('banner').getByRole('group', { name: 'Language' }).getByRole('link', { name: 'Tiếng Việt' }).click();
+  await bar.getByRole('button', { name: 'Language: English' }).click();
+  await bar.getByRole('menuitemradio', { name: 'Tiếng Việt' }).click();
   await expect(page).toHaveURL(/\/o\/ravoent$/);
   expect(await cookie()).toBe('vi');
   await page.goto('/e/ravo?lang=en');
   await expect(page).toHaveURL(/\/e\/ravo$/);
-  await expect(page.getByRole('banner').getByRole('group', { name: 'Ngôn ngữ' }).getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('aria-current', 'true');
+  // Every language is in the menu; the filters of an address come along (Japanese here).
+  await page.goto('/?q=hozo');
+  await bar.getByRole('button', { name: 'Ngôn ngữ: Tiếng Việt' }).click();
+  for (const l of LANGS) await expect(bar.getByRole('menuitemradio', { name: LANG_NAME[l], exact: true })).toBeVisible();
+  await expect(bar.getByRole('menuitemradio')).toHaveCount(LANGS.length);
+  await expect(bar.getByRole('menuitemradio', { name: 'Tiếng Việt' })).toHaveAttribute('aria-checked', 'true');
+  await bar.getByRole('menuitemradio', { name: '日本語' }).click();
+  await expect(page).toHaveURL(/\/\?q=hozo&lang=ja$/);
+  expect(await cookie()).toBe('ja');
+  await expect(bar.getByRole('button', { name: '言語: 日本語' })).toBeVisible();
   expect(problems).toEqual([]);
   await ctx.close();
 });

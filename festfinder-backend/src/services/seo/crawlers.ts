@@ -32,7 +32,7 @@ type Stamped = { slug: string; updated_at: Date };
 
 /**
  * A page the sitemap lists, with which languages it is: every language the site speaks (the web
- * names Thai, Japanese and Indonesian too, design v2 phase 10), Vietnamese and English (a blog
+ * names every other language of the site too, design v2 phase 10), Vietnamese and English (a blog
  * post written in both, the blog itself), or the one it is written in.
  */
 export type SitemapPage = { path: string; lastmod?: string; priority: number; langs: 'every' | 'pair' | 'one' };
