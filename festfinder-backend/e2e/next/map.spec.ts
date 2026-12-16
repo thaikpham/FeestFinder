@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closest } from '../../../festfinder-web/src/kd/map/closest.ts';
 import { watch } from '../checks.ts';
 
 /*
@@ -270,6 +271,40 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     await expect(clusters).toHaveText('2', { timeout: 15_000 });
     await expect(pins).toHaveCount(0);
     expect(problems).toEqual([]);
+  });
+
+  test('OpenStreetMap’s credit stays in sight, over the week strip, on a phone and a computer', async ({ page }) => {
+    // The checks run without tiles, so a ground of one shape carries the credit.
+    const world = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-170, -80], [170, -80], [170, 80], [-170, 80], [-170, -80]]] } };
+    await page.route('**/map/style.json', (route) => route.fulfill({ json: {
+      version: 8, sources: { ground: { type: 'geojson', data: world, attribution: '© OpenStreetMap' } },
+      layers: [{ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-opacity': 0.1 } }],
+    } }));
+    for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size);
+      const problems = await open(page, '/');
+      const map = page.getByRole('region', { name: 'Bản đồ sự kiện' });
+      await map.hover();
+      const credit = map.locator('.maplibregl-ctrl-attrib');
+      await expect(credit.getByText('OpenStreetMap')).toBeVisible({ timeout: 15_000 });
+      // Nothing lies over it, from its first letter to its button.
+      const covered = await credit.evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return [[b.left + 8, b.top + 4], [b.left + b.width / 2, b.top + b.height / 2], [b.right - 8, b.bottom - 4]]
+          .map(([x, y]) => document.elementFromPoint(x, y)).filter((hit) => !el.contains(hit)).map((hit) => hit?.className ?? 'nothing');
+      });
+      expect(covered, `${size.width}px`).toEqual([]);
+      expect(problems).toEqual([]);
+    }
+  });
+
+  test('an event’s venue map asks the same rule: streets inside a listed city, the world’s map elsewhere', () => {
+    const cities: [number, number, number, number][] = [[106.33, 10.3, 107.6, 11.52], [100.3, 13.45, 100.95, 14.1]];
+    expect(closest([106.7, 10.78, 106.7, 10.78], cities, 14.5)).toBe(14.5);
+    expect(closest([98.34, 7.88, 98.34, 7.88], cities, 14.5)).toBe(6);
+    // Two nights in two cities are in neither; without the list of cities nothing is known, so nothing changes.
+    expect(closest([100.5, 10.78, 106.7, 13.75], cities, 12)).toBe(6);
+    expect(closest([98.34, 7.88, 98.34, 7.88], [], 14.5)).toBe(14.5);
   });
 
   test('a search from the address narrows the map and the calendar, and its chip clears it', async ({ page }) => {

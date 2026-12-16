@@ -7,7 +7,7 @@ import { KdLink as Link, inLang } from '../../link';
 import { BroadcastIcon, CalendarBlankIcon, IdentificationBadgeIcon, MapPinIcon, SealCheckIcon, ArrowUpRightIcon, TicketIcon } from '@phosphor-icons/react/ssr';
 import { ViewTransition, type ReactNode } from 'react';
 import { permanentRedirect } from 'next/navigation';
-import { api, jsonLdHtml, type EventSeo, type Lang } from '@/lib/api';
+import { api, apiOr, jsonLdHtml, type EventSeo, type Lang } from '@/lib/api';
 import { fill, pick, tx } from '../../copy';
 import { cx } from '../../cx';
 import { count, dayMonth, money, timeRange, weekdayLong, whenLong, whenShort } from '../../format';
@@ -16,6 +16,8 @@ import { KdProvider } from '../../runtime';
 import { buttonClass } from '../../ui/actions';
 import { RadarTag } from '../../ui/origin';
 import { Accordion, Art, Avatar, Tag } from '../../ui/parts';
+import { closest } from '../../map/closest';
+import type { Box } from '../../map/kd-map';
 import { VenueMap } from '../../map/venue-map';
 import type { Card, EventDetail } from '../../types';
 import { EventCard } from '../card';
@@ -88,7 +90,11 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
   const org = ev.organizer;
   // Nobody posted a Radar event: it is Feest Radar's find, not its placeholder organiser's.
   const radarHosts = [...new Set(ev.sources.map((s) => s.host || tx(s.label, lang)).filter(Boolean))].join(', ');
-  const orgData = org ? await api<{ upcoming: Card[] }>(`/organizers/${enc(org.slug)}`, { lang }).catch(() => null) : null;
+  const { lat, lng } = ev.venue;
+  const [orgData, places] = await Promise.all([
+    org ? api<{ upcoming: Card[] }>(`/organizers/${enc(org.slug)}`, { lang }).catch(() => null) : null,
+    apiOr<{ cities: { bbox: Box | null }[] }>('/meta/discovery', { cities: [] }, { revalidate: 300 }),
+  ]);
   const more = (orgData?.upcoming ?? []).filter((x) => x.id !== ev.id).slice(0, 3);
   const also = more.length ? more : ev.similar.slice(0, 3);
   const alsoIsOrg = more.length > 0;
@@ -263,9 +269,9 @@ export async function EventPage({ ev, seo, lang }: { ev: EventDetail; seo: Event
                     </div>
                   ) : null}
                 </div>
-                {ev.venue.lat != null && ev.venue.lng != null ? (
+                {lat != null && lng != null ? (
                   <a className="kd-card relative aspect-video max-h-120 min-h-80 overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-card after:shadow-[inset_0_0_0_1px_var(--color-line-1)] after:content-['']" href={inLang(`/?view=map&city=${enc(ev.city)}`, lang)} aria-label={T.onMap}>
-                    <VenueMap lat={ev.venue.lat} lng={ev.venue.lng} family={fam} label={(ev.venue.name ?? ev.title).split(' — ')[0]} className="absolute inset-0 bg-map" />
+                    <VenueMap lat={lat} lng={lng} zoom={closest([lng, lat, lng, lat], places.cities.map((c) => c.bbox), 14.5)} family={fam} label={(ev.venue.name ?? ev.title).split(' — ')[0]} className="absolute inset-0 bg-map" />
                   </a>
                 ) : null}
               </div>

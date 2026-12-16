@@ -10,6 +10,7 @@ import { pick, type Lang } from '../../copy';
 import { cx } from '../../cx';
 import { moneyShort } from '../../format';
 import { familyOf } from '../../genre';
+import { closest } from '../../map/closest';
 import type { Box } from '../../map/kd-map';
 import type { HomeEvent } from './calendar';
 import { LIST } from './copy';
@@ -25,13 +26,8 @@ export function boxOf(items: { lat: number; lng: number }[]): Box {
 /** A listed city: its name at its centre, and the box its streets are drawn in. */
 export interface Place { name: string; at: [number, number]; box: Box | null }
 
-/**
- * How close the map may go over `box`: to the streets inside one listed city, else only as far as the
- * world's own archive is drawn whole (zoom 6: sea, borders, main roads), since past it there is
- * nothing but a black ground (a festival in Phuket, 2026-12-16).
- */
-export const closest = (box: Box, places: Place[], near = 12) =>
-  places.some(({ box: c }) => c && box[0] >= c[0] && box[1] >= c[1] && box[2] <= c[2] && box[3] <= c[3]) ? near : 6;
+/** How close the home page's map goes over `box` (map/closest.ts). */
+export const zoomOver = (box: Box, places: Place[], near = 12) => closest(box, places.map((p) => p.box), near);
 
 /** What a pin says: free, "see price", or the price in short. */
 export function pinText(x: HomeEvent, lang: Lang): string {
@@ -73,7 +69,7 @@ export function MapBoard({ lang, events, now, places }: { lang: Lang; events: Ho
     let names: { name: string; x: number; y: number }[] = [];
     if (size) {
       const box = boxOf(events);
-      const at = frame(box, size.w, size.h, closest(box, places));
+      const at = frame(box, size.w, size.h, zoomOver(box, places));
       // MapLibre's clusters gather pins within 52px.
       for (const e of events) {
         const [x, y] = at(e.lng, e.lat);

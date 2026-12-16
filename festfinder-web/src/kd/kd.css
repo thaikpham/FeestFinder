@@ -611,6 +611,10 @@
   html[data-narrowed] [data-surface] { display: none !important; }
   /* The home page's map: its foot melts into the page, under the week strip. */
   .kd-map-fade { position: absolute; z-index: 1; inset: auto 0 0; height: 140px; pointer-events: none; background: linear-gradient(to top, var(--color-surface-0), transparent); }
+  /* OpenStreetMap's credit stays in sight: above the week strip, which covers the map's foot (56px, 80px
+     from 760px); padding, since MapLibre's own unlayered `bottom: 0` wins over this file. */
+  #map .maplibregl-ctrl-bottom-right { padding-bottom: 56px; }
+  @media (min-width: 760px) { #map .maplibregl-ctrl-bottom-right { padding-bottom: 80px; } }
   .kd-bdg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 14px 8px 12px; border: 0; border-radius: var(--radius-card); text-align: center; cursor: pointer; color: inherit; background: var(--color-surface-1); box-shadow: inset 0 0 0 1px var(--color-line-1); transition: box-shadow var(--dur-1) var(--ease-ff), background-color var(--dur-1) var(--ease-ff); }
   .kd-bdg:hover { box-shadow: inset 0 0 0 1px var(--color-line-2); }
   .kd-bdg[aria-pressed='true'] { background: var(--color-surface-2); box-shadow: inset 0 0 0 1.5px var(--color-fg-1); }
