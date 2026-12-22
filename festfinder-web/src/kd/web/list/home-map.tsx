@@ -5,7 +5,7 @@
  * and the wheel scroll the page past it. A pin opens the night's card over the map. It takes over from
  * the board (./map-board.tsx) once drawn (`onReady`).
  */
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { XIcon } from '@phosphor-icons/react/ssr';
 import { fill, pick, type Lang } from '../../copy';
 import { cx } from '../../cx';
@@ -58,7 +58,7 @@ export function HomeMap({ lang, events, now, places, onReady, focus }: {
       made = m;
       if (dead) return m.destroy();
       await m.ready;
-      if (!dead) setMap(m);
+      if (!dead) startTransition(() => setMap(m));
     }, () => setFailed(true));
     return () => { dead = true; made?.destroy(); };
   }, [lang, tries]);

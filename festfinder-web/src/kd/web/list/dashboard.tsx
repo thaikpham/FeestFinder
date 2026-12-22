@@ -10,7 +10,7 @@
  * chosen chip again goes back to them). A search also names up to three artists, a row of links under
  * those chips. A night's pin button in the timeline flies the map to it.
  */
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { XIcon } from '@phosphor-icons/react/ssr';
 import dynamic from 'next/dynamic';
@@ -100,19 +100,23 @@ export function Dashboard({ lang, heading, events, today, city, styles, branches
     setFound(null);
   };
 
-  // MapLibre at a touch, a pointer, a key or the wheel on the map, else once the page has been still
-  // five seconds: its script never weighs on the page's first seconds (Lighthouse's TBT).
+  // MapLibre as soon as the page has loaded and has a moment to spare (owner, 2026-12-22: the map is the
+  // home page, so it comes first; it waited five seconds before), or at a touch, a pointer, a key or the
+  // wheel on the map. Its files arrive in the background; only starting it takes the main thread.
   const [live, setLive] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const wake = () => setLive(true);
-  const ready = useCallback(() => setDrawn(true), []);
+  // A transition: the page draws again in small steps, and a finger never waits on it.
+  const ready = useCallback(() => startTransition(() => setDrawn(true)), []);
   useEffect(() => {
     if (live) return;
-    let t = 0;
-    const later = () => { t = window.setTimeout(() => setLive(true), 5000); };
+    let idle = 0, t = 0;
+    const start = () => startTransition(() => setLive(true));
+    // Safari has no idle callback.
+    const later = () => { if ('requestIdleCallback' in window) idle = requestIdleCallback(start, { timeout: 1000 }); else t = setTimeout(start, 200) as unknown as number; };
     if (document.readyState === 'complete') later();
     else addEventListener('load', later, { once: true });
-    return () => { removeEventListener('load', later); clearTimeout(t); };
+    return () => { removeEventListener('load', later); clearTimeout(t); if (idle) cancelIdleCallback(idle); };
   }, [live]);
 
   const shown = asked && Array.isArray(found) ? found : events;

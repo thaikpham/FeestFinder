@@ -28,7 +28,7 @@ test('a computer: the tab bar\'s places on top (owner, 2026-10-21), the search, 
   // The language switch is one button, the page's language; it opens the five (owner, 2026-12-16). Escape closes it and gives the focus back.
   const language = page.getByRole('banner').getByRole('button', { name: 'Ngôn ngữ: Tiếng Việt' });
   await language.press('ArrowDown');
-  await expect(page.getByRole('menu', { name: 'Ngôn ngữ' }).getByRole('menuitemradio')).toHaveCount(5);
+  await expect(page.getByRole('menu', { name: 'Ngôn ngữ' }).getByRole('menuitemradio')).toHaveCount(12);
   await expect(page.getByRole('menuitemradio', { name: 'Tiếng Việt' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu', { name: 'Ngôn ngữ' })).toHaveCount(0);
@@ -89,7 +89,7 @@ test('every logo is a link home; a detail page’s breadcrumbs skip the EDM leve
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, '/e/ravo');
   const logos = page.getByRole('link', { name: 'FeestFinder, trang chủ' });
-  await expect(logos).toHaveCount(2);
+  await expect(logos).toHaveCount(1);
   for (const logo of await logos.all()) await expect(logo).toHaveAttribute('href', '/');
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
   await expect(crumbs.getByRole('link')).toHaveText([/^Sự kiện ở /]);

@@ -105,7 +105,7 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const STYLE = '/map/style.json';
 
 async function maplibre(): Promise<any> {
-  const FFMap = await FF.loadMap();
+  const FFMap = await FF.loadMap(kdStyle());
   return FFMap.load(FF.asset);
 }
 

@@ -1,7 +1,7 @@
 'use client';
 /**
- * The home page's map before MapLibre (owner, 2026-11-06: the map loads at a touch, a pointer, or once
- * the page is idle, so its script never weighs on the first seconds): the same pins, prices and
+ * The home page's map before MapLibre (which starts once the page has loaded and is idle, or at a touch or
+ * a pointer): the same pins, prices and
  * clusters, and the cities' names, placed where the map will put them. The frame is MapLibre's own
  * fit of the pins' bounds (Web Mercator, `PAD` around them, as close as `closest` says), so the map takes over in place.
  */

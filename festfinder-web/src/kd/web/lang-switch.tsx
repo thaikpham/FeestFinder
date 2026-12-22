@@ -7,7 +7,7 @@ import { Flag } from '../ui/flags';
 import { Menu, MenuItem } from '../ui/menu';
 import { WEB } from './copy';
 import { chooseHref } from '../lang-default';
-import { OWN_SCRIPT, rememberLang, useHere } from './lang';
+import { OWN_SCRIPT, rememberLang } from './lang';
 
 /**
  * The language switch (owner, 2026-12-16): one button with the flag of the language this page is in;
@@ -18,12 +18,12 @@ import { OWN_SCRIPT, rememberLang, useHere } from './lang';
 export function LangSwitch({ lang }: { lang: Lang }) {
   const T = pick(WEB, lang);
   const kd = useKd();
-  const here = useHere(lang);
   const choose = (to: Lang) => {
     if (to === lang) return;
     FF.track('nav_click', { kind: 'lang', surface: 'nav' });
     rememberLang(to, !!kd.user);
-    location.assign(chooseHref(here, to));
+    // The address as it is now: a screen may have rewritten it since it was drawn (a collection of /saved).
+    location.assign(chooseHref(location.pathname + location.search, to));
   };
   return (
     <Menu

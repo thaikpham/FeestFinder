@@ -72,6 +72,11 @@ export async function HomePage({ lang, city }: { lang: Lang; city?: string }) {
   return (
     <InLang lang={lang}>
       <KdProvider lang={lang}>
+        {/* The map's files, on their way behind the page's own (runtime/ff.ts loadMap runs them once the page has loaded). */}
+        {['maplibre-gl-shared.mjs', 'maplibre-gl.mjs'].map((f) => <link key={f} rel="modulepreload" href={`/ui/vendor/maplibre/${f}`} fetchPriority="low" />)}
+        {['map/ff-map.js', 'vendor/maplibre/pmtiles.js'].map((f) => <link key={f} rel="preload" as="script" href={`/ui/${f}`} fetchPriority="low" />)}
+        <link rel="preload" as="style" href="/ui/vendor/maplibre/maplibre-gl.css" fetchPriority="low" />
+        <link rel="preload" as="fetch" href="/map/style.json" crossOrigin="anonymous" fetchPriority="low" />
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} current="map" />
           <Dashboard

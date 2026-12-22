@@ -302,7 +302,8 @@ test.describe('scrollbars', () => {
       const box = document.createElement('section');
       box.style.cssText = 'height:120px;overflow:auto';
       box.innerHTML = '<p style="height:600px">x</p>';
-      d.append(box);
+      // At the top: the sheet is longer than a phone since it lists the site's other places.
+      d.prepend(box);
       box.scrollTop = 100;
       const r = box.getBoundingClientRect();
       return { right: r.right, top: r.top };

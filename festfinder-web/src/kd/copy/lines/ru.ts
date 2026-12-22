@@ -530,7 +530,7 @@ export const RU: Record<string, string> = {
   'To delete your account or ask what we hold about you, write to hello@feestfinder.com with the email address or phone number your account uses. We delete the account and the personal data we hold about it, except records the law asks us to keep, and we tell you when it is done.': 'Чтобы удалить аккаунт или узнать, какие данные о вас мы храним, напишите на hello@feestfinder.com и укажите почту или телефон вашего аккаунта. Мы удалим аккаунт и связанные с ним личные данные, кроме записей, которые обязаны хранить по закону, и сообщим, когда всё будет готово.',
   'Changes to this policy': 'Изменения в этой политике',
   'We update the date at the top when we change this policy.': 'Когда мы меняем эту политику, мы обновляем дату вверху.',
-  'Privacy': 'Конфиденциальность',
+  'Privacy': 'Приватность',
   'Sun|Mon|Tue|Wed|Thu|Fri|Sat': 'вс|пн|вт|ср|чт|пт|сб',
   'Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday': 'воскресенье|понедельник|вторник|среда|четверг|пятница|суббота',
   'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec': 'янв.|февр.|марта|апр.|мая|июня|июля|авг.|сент.|окт.|нояб.|дек.',
