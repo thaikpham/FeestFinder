@@ -140,9 +140,9 @@ test('a featured shelf takes the highlight slot, and says when it is paid for', 
 
 // No footer (owner, 2026-12-16): what it led to is under the bar's search, in the "Tìm" sheet and in "Tôi".
 test('no page has a footer; its places are under the search on a computer and in the sheet on a phone', async ({ page }) => {
-  const places = [['Cây EDM', '/edm'], ['Nghệ sĩ', '/a'], ['Nhà tổ chức', '/studio'], ['Quảng cáo', '/advertise'], ['Về FeestFinder', '/about'], ['Quyền riêng tư', '/privacy']];
+  const places = [['Cây EDM', '/blog'], ['Nghệ sĩ', '/a'], ['Nhà tổ chức', '/studio'], ['Quảng cáo', '/advertise'], ['Về FeestFinder', '/about'], ['Quyền riêng tư', '/privacy']];
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of ['/', '/e/ravo', '/a', '/a/hoaprox', '/edm', '/blog', '/about', '/privacy', '/saved']) {
+  for (const path of ['/', '/e/ravo', '/a', '/a/hoaprox', '/edm/techno', '/blog', '/about', '/privacy', '/saved']) {
     const problems = await open(page, path);
     await expect(page.getByRole('contentinfo'), path).toHaveCount(0);
     expect(problems, path).toEqual([]);

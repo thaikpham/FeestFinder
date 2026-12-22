@@ -6,6 +6,7 @@ import { L } from '../lib/i18n.ts';
 import { isStyle, styleByKey } from '../lib/styles.ts';
 import { BRANCHES } from '../lib/branches.ts';
 import { ANTHEMS } from '../lib/anthems.ts';
+import { LINEAGE } from '../lib/lineage.ts';
 import { comingNightStyles } from './catalog.ts';
 import { parse, uuid } from '../lib/validate.ts';
 import { requireAdmin } from '../http/guards.ts';
@@ -40,7 +41,7 @@ export default async function styleRoutes(app: FastifyInstance) {
   /*
    * The EDM tree (owner, 2026-12-11, lib/branches.ts): every branch with its tempo, its styles,
    * its sub-genres and how many coming nights it has (a night of two styles in one branch counts
-   * once), tonight's among them, and its guide. The site's /edm and /edm/<branch> read it.
+   * once), tonight's among them, and its guide. The site's /blog and /edm/<branch> read it.
    */
   app.get('/styles', async () => {
     const now = ctx.clock.now();
@@ -60,6 +61,8 @@ export default async function styleRoutes(app: FastifyInstance) {
         const guide = guides.find((g) => g.styles[0] === b.styles[0]) ?? guides.find((g) => b.styles.includes(g.styles[0])) ?? null;
         return {
           key: b.key, label: b.label, bpm: b.bpm, desc: b.desc,
+          // Its place on the sound map and in the family tree (lib/lineage.ts).
+          short: LINEAGE[b.key].short, energy: LINEAGE[b.key].energy, origin: LINEAGE[b.key].origin,
           nights: mine.length, tonight: mine.filter((r) => r.tonight).length,
           styles: b.styles.map((k) => ({ ...styleItem(k), nights: perStyle.get(k) ?? 0 })),
           subs: b.subs,

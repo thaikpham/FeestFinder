@@ -83,8 +83,11 @@ const SCREENS: [Who, string, number, number, number, Place?][] = [
   ['visitor', '/?city=ha-noi', 187, 150, 6],
   // One city with events.
   ['visitor', '/?city=ho-chi-minh&lang=en', 187, 200, 6],
-  // 2026-12-11: the EDM tree and a branch (owner): server HTML, chips and cards; measured JS 171 KB, TBT 96 and 182 ms, pictures 5 KB.
-  ['visitor', '/edm', 172, 200, 6], ['visitor', '/edm/techno', 172, 200, 6],
+  // 2026-12-16: the blog opens with the EDM tree's drawings (owner; /edm leads there): server HTML, the play buttons and the posts' tabs;
+  // measured JS 182 KB. Its pictures are the first posts' covers (lazy, low), 10–60 KB each on the live site.
+  ['visitor', '/blog', 182, 200, 250],
+  // 2026-12-11: a branch of the EDM tree (owner): server HTML, chips and cards; measured JS 171 KB, TBT 182 ms, pictures 5 KB.
+  ['visitor', '/edm/techno', 172, 200, 6],
   // 2026-10-23 (later): the skip link is drawn by each frame without a store of its own (ui/skip-link.tsx): /saved a kilobyte lighter (measured +1).
   ['fan', '/profile', 200, 150, 6], ['fan', '/saved', 193, 150, 6],
   // 2026-10-28: the wizard reads its price line from web/price.ts, without the event card (and its save toggle and links): 4 KB less (measured +1).
@@ -196,13 +199,16 @@ async function load(page: Page, cdp: CDPSession, path: string): Promise<Load> {
   let imgBytes = 0;
   const redirects: string[] = [];
   const onResponse = (e: { requestId: string; type: string }) => { if (e.type === 'Image') images.add(e.requestId); };
-  const onFinished = (e: { requestId: string; encodedDataLength: number }) => { if (images.has(e.requestId)) imgBytes += e.encodedDataLength; };
+  // Pictures /img could not fetch here, drawn from their own link instead: their weight is that host's original, not the copy a visitor gets.
+  const originals = new Set<string>();
+  const onFinished = (e: { requestId: string; encodedDataLength: number }) => { if (images.has(e.requestId) && !originals.has(e.requestId)) imgBytes += e.encodedDataLength; };
   // CDP reports a redirect as the next request's redirectResponse (Playwright's own events would too, minus the service worker's).
   // /img's 302 to a picture's own link is its fallback for a link it cannot fetch (what earlier specs store on hosts that
   // do not answer here): the browser would have asked that link anyway, so it is not a redirect a screen makes.
-  const onRequest = (e: { redirectResponse?: { status: number; url: string } }) => {
+  const onRequest = (e: { requestId: string; redirectResponse?: { status: number; url: string } }) => {
     const from = e.redirectResponse ? new URL(e.redirectResponse.url) : null;
-    if (!from || (e.redirectResponse!.status === 302 && from.pathname.startsWith('/img/'))) return;
+    if (from && e.redirectResponse!.status === 302 && from.pathname.startsWith('/img/')) originals.add(e.requestId);
+    if (!from || originals.has(e.requestId)) return;
     redirects.push(`${e.redirectResponse!.status} ${from.pathname}${from.search}`);
   };
   cdp.on('Network.responseReceived', onResponse);

@@ -28,7 +28,7 @@ const here = () => location.pathname + location.search;
 /** A page in another language is rewritten to a folder of its own (/e/x/th, /home/th): its address is /e/x?lang=th. */
 const LANG_DIR = new RegExp(`/(${ASKED_CODES})$`);
 /** The folders that hold a page's languages where its own address has no room for one (next.config.ts). */
-const HELD: Record<string, string> = { '/home': '/', '/a-all': '/a', '/edm-tree': '/edm' };
+const HELD: Record<string, string> = { '/home': '/', '/a-all': '/a', '/blog-all': '/blog' };
 
 /**
  * This page's address with its query. While the server renders (and while the browser hydrates

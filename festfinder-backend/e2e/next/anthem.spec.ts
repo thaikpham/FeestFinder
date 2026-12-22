@@ -3,8 +3,8 @@ import { watch } from '../checks.ts';
 
 /*
  * Each branch of the EDM tree has its classic (owner, 2026-12-11; lib/anthems.ts, web/edm/anthem.tsx):
- * on the branch's page a tile with why it matters and three things to listen for, on the tree a line
- * that opens the player under it. Nothing from YouTube loads before play; then the privacy-enhanced
+ * on the branch's page a tile with why it matters and three things to listen for, on the sound map at
+ * the head of the blog a point that plays it. Nothing from YouTube loads before play; then the privacy-enhanced
  * player, which the CSP allows, and one classic plays at a time.
  */
 
@@ -37,26 +37,30 @@ test.describe('a branch’s classic', () => {
     expect(problems).toEqual([]);
   });
 
-  test('plays from the tree, one at a time', async ({ page }) => {
+  test('plays from the sound map and from a branch’s kin, one at a time', async ({ page }) => {
     const problems = watch(page);
-    await page.goto('/edm?lang=en');
+    await page.goto('/blog?lang=en');
     await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-    const branches = page.getByRole('list', { name: 'Branches, slowest first' });
-    await expect(branches.locator('iframe')).toHaveCount(0);
-
-    const house = branches.getByRole('button', { name: /Frankie Knuckles – Your Love/ });
+    const map = page.getByRole('region', { name: 'Sound map' });
+    const house = map.getByRole('button', { name: 'Listen to House: Your Love' });
     await house.click();
     await expect(house).toHaveAttribute('aria-pressed', 'true');
-    await expect(branches.locator('iframe[src*="/embed/ottFhv0zD_8"]')).toBeVisible();
-
-    await branches.getByRole('button', { name: /Jeff Mills – The Bells/ }).click();
-    await expect(branches.locator('iframe[src*="/embed/S-BlgAQ7uRQ"]')).toBeVisible();
-    await expect(branches.locator('iframe')).toHaveCount(1);
+    await expect(map.locator('iframe[src*="/embed/ottFhv0zD_8"]')).toBeVisible();
+    const techno = map.getByRole('button', { name: 'Listen to Techno: The Bells' });
+    await techno.click();
+    await expect(map.locator('iframe[src*="/embed/S-BlgAQ7uRQ"]')).toBeVisible();
+    await expect(map.locator('iframe')).toHaveCount(1);
     await expect(house).toHaveAttribute('aria-pressed', 'false');
-
     // A second press closes it.
-    await branches.getByRole('button', { name: /Jeff Mills – The Bells/ }).click();
-    await expect(branches.locator('iframe')).toHaveCount(0);
+    await techno.click();
+    await expect(map.locator('iframe')).toHaveCount(0);
+
+    // On a branch's page its kin's classics are lines that open the player under them.
+    await page.goto('/edm/trance?lang=en');
+    await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
+    const kin = page.getByRole('region', { name: 'If you like Trance, try' });
+    await kin.getByRole('button', { name: /Jeff Mills – The Bells/ }).click();
+    await expect(kin.locator('iframe')).toHaveCount(1);
     expect(problems).toEqual([]);
   });
 });

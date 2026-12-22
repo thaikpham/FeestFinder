@@ -244,7 +244,7 @@ function WebTabs({ lang, current }: { lang: Lang; current: WebSection }) {
  * (kd/feedback/widget.tsx), so it has no address.
  */
 export const elsewhere = (lang: Lang, T: Record<'edmTree' | 'artists' | 'organisers' | 'advertise' | 'about' | 'privacy', string>) => [
-  ['edm', inLang('/edm', lang), T.edmTree],
+  ['edm', inLang('/blog', lang), T.edmTree],
   ['artists', inLang('/a', lang), T.artists],
   ['organisers', '/studio', T.organisers],
   ['advertise', inLang('/advertise', lang), T.advertise],

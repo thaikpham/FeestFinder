@@ -580,6 +580,46 @@
   .kd-anthem-n { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 9999px; border: 1px solid var(--color-info); color: var(--color-info); font-size: 12px; font-weight: 700; }
   .kd-anthem-dot { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 16%, transparent); color: var(--color-info); transition: background-color var(--dur-1) var(--ease-ff); }
   button:hover > .kd-anthem-dot, button[aria-pressed="true"] > .kd-anthem-dot { background: var(--color-info); color: var(--color-on-accent); }
+  /* The sound map (web/edm/sound-map.tsx): a row of 44px per branch, the most explosive on top, its point at its tempo (`--x`). The
+     player sits in the empty corner, bottom right; under the map where that corner is too small. */
+  .kd-sound { container: sound / inline-size; }
+  .kd-sound-in { position: relative; padding-top: 20px; }
+  .kd-sound-in:has(.kd-sound-player) { padding-bottom: calc(56.25cqw + 12px); }
+  .kd-sound-points { height: calc(var(--rows) * 44px); }
+  .kd-sound-band { position: absolute; top: calc(var(--row) * 44px + 28px); height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 11%, transparent); }
+  .kd-sound-open { border-radius: 9999px 0 0 9999px; background: linear-gradient(90deg, color-mix(in srgb, var(--color-info) 11%, transparent), color-mix(in srgb, var(--color-info) 26%, transparent)); }
+  .kd-sound-dot { position: absolute; z-index: 1; top: calc(var(--row) * 44px + 20px); left: calc(var(--x) - 22px); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 9999px; cursor: pointer; }
+  .kd-sound-dot > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 9999px; background: var(--color-info); color: var(--color-on-accent); box-shadow: 0 0 22px 2px color-mix(in srgb, var(--color-info) 50%, transparent); transition: transform var(--dur-1) var(--ease-ff); }
+  .kd-sound-dot:hover > span:first-child { transform: scale(1.2); }
+  .kd-sound-dot[aria-pressed='true'] > span:first-child { background: var(--color-inverse); color: var(--color-on-inverse); transform: scale(1.2); }
+  .kd-sound-name { position: absolute; z-index: 1; top: calc(var(--row) * 44px + 20px); left: calc(var(--x) + 22px); display: inline-flex; align-items: center; height: 44px; min-width: 44px; font-size: 14px; font-weight: 600; color: var(--color-fg-1); white-space: nowrap; text-shadow: 0 0 6px var(--color-surface-0); }
+  .kd-sound-left { left: auto; right: calc(100% - var(--x) + 22px); justify-content: flex-end; }
+  .kd-sound-name:hover { color: var(--color-info); }
+  .kd-sound-end { font-size: 12px; line-height: 20px; color: var(--color-fg-3); position: absolute; left: 0; }
+  .kd-sound-calm { position: static; display: block; margin-bottom: 24px; }
+  .kd-sound-grid { position: absolute; inset: 0; height: calc(20px + 14 * 44px + 44px); }
+  .kd-sound-grid > span { position: absolute; top: 20px; bottom: 20px; width: 1px; background: var(--color-line-1); }
+  .kd-sound-grid i, .kd-sound-grid b { position: absolute; font-size: 12px; line-height: 20px; font-style: normal; font-weight: 400; color: var(--color-fg-3); }
+  .kd-sound-grid i { top: 100%; left: 0; transform: translateX(-50%); }
+  .kd-sound-grid > span:last-of-type i { transform: translateX(-100%); }
+  .kd-sound-grid b { bottom: 0; left: 0; }
+  .kd-sound-player { position: absolute; left: 0; bottom: 0; z-index: 2; width: 100%; aspect-ratio: 16 / 9; scroll-margin-bottom: 72px; border: 0; border-radius: var(--radius-card); background: var(--color-surface-1); }
+  @container sound (min-width: 640px) {
+    .kd-sound-in:has(.kd-sound-player) { padding-bottom: 0; }
+    .kd-sound-player { left: auto; right: 0; bottom: 24px; width: 264px; }
+  }
+  /* The family tree (web/edm/family.tsx): genres placed by decade, the lines into each one drawn in its own item, so reaching a genre
+     lights the way it came. */
+  .kd-fam { position: relative; }
+  .kd-fam-decade { position: absolute; left: 0; font-size: 12px; line-height: 20px; font-weight: 600; color: var(--color-fg-3); }
+  .kd-fam-one svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .kd-fam-one path { fill: none; stroke: color-mix(in srgb, var(--color-info) 42%, transparent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--dur-1) var(--ease-ff); }
+  .kd-fam:has(.kd-fam-box:hover, .kd-fam-box:focus-visible) path { stroke: color-mix(in srgb, var(--color-info) 16%, transparent); }
+  .kd-fam .kd-fam-one:has(.kd-fam-box:hover, .kd-fam-box:focus-visible) path { stroke: var(--color-info); stroke-width: 2.5px; }
+  .kd-fam-box { position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: center; width: 30%; transform: translateX(-50%); padding: 0 8px; border: 1px solid var(--color-line-2); border-radius: var(--radius-card); background: var(--color-surface-1); text-align: center; transition: border-color var(--dur-1) var(--ease-ff); }
+  .kd-fam-box:hover { border-color: var(--color-info); }
+  .kd-fam-name { font-size: 14px; line-height: 18px; font-weight: 600; color: var(--color-fg-1); }
+  .kd-fam-place { font-size: 12px; line-height: 16px; color: var(--color-fg-3); }
   .kd-tl-month { padding: 28px 0 8px calc(var(--tl-date) + var(--tl-gap)); }
   .kd-tl-night { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px; margin-inline: -10px; border-radius: var(--radius-card); transition: background-color var(--dur-1) var(--ease-ff); }
   @media (min-width: 760px) { .kd-tl-night { gap: 20px; padding: 12px 16px; margin-inline: -16px; } }

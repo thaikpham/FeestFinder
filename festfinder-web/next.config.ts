@@ -95,14 +95,11 @@ const config: NextConfig = {
         { source: '/', has: [CITY, { type: 'query', key: 'lang', value: `(?<lang>${ASKED_CODES})` }], missing: ONLY_CITY, destination: '/in/:city/:lang' },
         // The home page in English is /?lang=en: a cached page of its own; in every other language (kd/langs.ts)
         // /?lang=<it>, each its own too, drawn by one [lang] folder. Where the page's own path has no room for that
-        // folder (it would take any path, or an artist's or a branch's), it is held apart: /home, /a-all, /edm-tree.
+        // folder (it would take any path, or an artist's or a branch's), it is held apart: /home, /a-all, /blog-all.
         { source: '/', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/en' },
         { source: '/', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/home/:lang' },
-        // The EDM tree (owner, 2026-12-11): /edm?lang=… and /edm/<branch>?lang=… are pages of their own too.
-        // A branch's rule comes first: after it, /edm's own would be read again as a branch named "en".
+        // A branch of the EDM tree (owner, 2026-12-11): /edm/<branch>?lang=… is a page of its own too. The tree opens /blog.
         { source: '/edm/:branch', has: [{ type: 'query', key: 'lang', value: `(?<lang>${ASKED_CODES})` }], destination: '/edm/:branch/:lang' },
-        { source: '/edm', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/edm/en' },
-        { source: '/edm', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/edm-tree/:lang' },
         // An event or organiser page in English is /e/<slug>?lang=en: a cached page of its own.
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/e/:slug/en' },
         { source: '/e/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/e/:slug/:lang' },
@@ -116,9 +113,11 @@ const config: NextConfig = {
         ...DIRECTORY_FILTERS.map((has) => ({ source: '/a', has: [has], destination: '/a-search' })),
         { source: '/a', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/en' },
         { source: '/a', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/a-all/:lang' },
-        // The blog's frame speaks Vietnamese and English; every other language reads the English one. A post keeps the language it was written in.
+        // /blog speaks every language (the EDM tree is on it, owner 2026-12-16); a post's frame Vietnamese and English, which every
+        // other language reads. A post keeps the language it was written in.
         { source: '/blog/:slug', has: [{ type: 'query', key: 'lang', value: `(${ASKED_CODES})` }], destination: '/blog/:slug/en' },
-        { source: '/blog', has: [{ type: 'query', key: 'lang', value: `(${ASKED_CODES})` }], destination: '/blog/en' },
+        { source: '/blog', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/blog/en' },
+        { source: '/blog', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/blog-all/:lang' },
         { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/:by/:slug/en' },
         { source: '/a/:by(style|city)/:slug', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/a/:by/:slug/:lang' },
       ],
@@ -169,7 +168,7 @@ const config: NextConfig = {
       { source: `/p/:slug/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
       { source: '/p', destination: '/', permanent: true },
       { source: '/p/:path*', destination: '/', permanent: true },
-      { source: '/blog/en', destination: '/blog?lang=en', permanent: true },
+      { source: `/blog/:lang(${ASKED_CODES})`, destination: '/blog?lang=:lang', permanent: true },
       { source: '/blog/:slug/en', destination: '/blog/:slug?lang=en', permanent: true },
       { source: '/a/:slug/en', destination: '/a/:slug?lang=en', permanent: true },
       { source: '/a/:by(style|city)/:slug/en', destination: '/a/:by/:slug?lang=en', permanent: true },
@@ -192,7 +191,9 @@ const config: NextConfig = {
       { source: '/map', destination: '/', permanent: true },
       { source: '/map/en', destination: '/?lang=en', permanent: true },
       { source: `/map/:lang(${LINE_CODES})`, destination: '/?lang=:lang', permanent: true },
-      { source: `/edm/:lang(${ASKED_CODES})`, destination: '/edm?lang=:lang', permanent: true },
+      // The EDM tree opens the blog (owner, 2026-12-16); its branches keep their pages.
+      { source: '/edm', destination: '/blog', permanent: true },
+      { source: `/edm/:lang(${ASKED_CODES})`, destination: '/blog?lang=:lang', permanent: true },
       { source: `/edm/:branch/:lang(${ASKED_CODES})`, destination: '/edm/:branch?lang=:lang', permanent: true },
       // FeestFinder sells no tickets and runs no door (owner, 2026-10-20): the old screens lead to their nearest place.
       { source: '/app/tickets', destination: '/profile', permanent: true },
