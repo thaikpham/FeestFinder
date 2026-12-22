@@ -9,7 +9,7 @@ import { ExportIcon } from '@phosphor-icons/react/ssr';
 import { FF } from '@/runtime/ff';
 import { fill, pick, type Lang, tx } from '../../copy';
 import { cx } from '../../cx';
-import { count } from '../../format';
+import { count, monthShort } from '../../format';
 import { familyOf, g } from '../../genre';
 import { KdLink as Link, inLang } from '../../link';
 import { useKd } from '../../runtime';
@@ -212,10 +212,7 @@ export function PastList({ lang, items, first = 10 }: { lang: Lang; items: PastI
     if (years.at(-1)?.y !== y) years.push({ y, items: [] });
     years.at(-1)!.items.push(e);
   }
-  const month = (iso: string) => {
-    const m = Number(iso.slice(5, 7));
-    return lang === 'vi' ? 'Th' + m : new Date(Date.UTC(2000, m - 1, 15)).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
-  };
+  const month = (iso: string) => monthShort(iso.slice(0, 10), lang);
   return (
     <div className="flex flex-col">
       {years.map((yr) => (

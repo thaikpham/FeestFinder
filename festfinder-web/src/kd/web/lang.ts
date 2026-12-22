@@ -10,9 +10,13 @@ import { usePathname } from 'next/navigation';
 import { FF } from '@/runtime/ff';
 import type { Lang } from '../copy';
 import { chooseHref } from '../lang-default';
+import { ASKED_CODES } from '../langs';
 
 /** Where the chosen language is kept: the old web screen's key, so a visitor's choice carries over (the cookie has the same name). */
 export const LANG_KEY = 'ff_lang';
+
+/** Languages whose names kd.css draws in the system's face (`kd-own-script`): a page in another language fetches no font for one word. */
+export const OWN_SCRIPT = new Set<Lang>(['zh', 'ko', 'ja', 'th', 'ru']);
 
 const listen = (go: () => void) => {
   window.addEventListener('popstate', go);
@@ -21,8 +25,10 @@ const listen = (go: () => void) => {
 };
 const here = () => location.pathname + location.search;
 
-/** A page in another language is rewritten to a folder of its own (/e/x/th): its address is /e/x?lang=th. */
-const LANG_DIR = /\/(en|th|ja|id)$/;
+/** A page in another language is rewritten to a folder of its own (/e/x/th, /home/th): its address is /e/x?lang=th. */
+const LANG_DIR = new RegExp(`/(${ASKED_CODES})$`);
+/** The folders that hold a page's languages where its own address has no room for one (next.config.ts). */
+const HELD: Record<string, string> = { '/home': '/', '/a-all': '/a', '/blog-all': '/blog' };
 
 /**
  * This page's address with its query. While the server renders (and while the browser hydrates
@@ -30,7 +36,8 @@ const LANG_DIR = /\/(en|th|ja|id)$/;
  * and the browser the address, and both must draw the same links.
  */
 export function useHere(lang: Lang): string {
-  const path = (usePathname() ?? '/').replace(LANG_DIR, '') || '/';
+  const bare = (usePathname() ?? '/').replace(LANG_DIR, '') || '/';
+  const path = HELD[bare] ?? bare;
   const rendered = lang === 'vi' ? path : `${path}?lang=${lang}`;
   return useSyncExternalStore(listen, here, () => rendered);
 }

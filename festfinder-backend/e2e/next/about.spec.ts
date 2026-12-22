@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signInWith, watch } from '../checks.ts';
+import { chooseLang, signInWith, watch } from '../checks.ts';
 
 /*
  * /about and /advertise in Kính đêm (festfinder-web/src/kd/web/about and advertise): what the
@@ -64,8 +64,9 @@ test.describe('the about page', () => {
     await expect(office.getByRole('link', { name: '1900 8386' })).toHaveAttribute('href', 'tel:19008386');
     await expect(office.getByText('Thứ Hai – Thứ Bảy, 09:00 – 18:00')).toBeVisible();
 
-    // The footer offers the English page.
-    await expect(page.getByRole('navigation', { name: 'Chân trang' }).getByRole('link', { name: 'English' })).toHaveAttribute('href', '/about?lang=en');
+    // The bar's menu opens the English page.
+    await chooseLang(page, 'English');
+    await expect(page).toHaveURL(/\/about\?lang=en$/);
     expect(problems).toEqual([]);
   });
 
@@ -74,7 +75,6 @@ test.describe('the about page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('One place to see what is on tonight');
     await expect(page.getByRole('region', { name: 'Cities' }).getByRole('link', { name: /^Ho Chi Minh City\s*\d+\s*upcoming events$/ }))
       .toHaveAttribute('href', '/?city=ho-chi-minh&lang=en');
-    await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', '/about');
     await page.getByRole('region', { name: 'Contact' }).getByRole('link', { name: 'Advertise' }).click();
     await expect(page).toHaveURL(/\/advertise\?lang=en$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Advertise on FeestFinder');
@@ -202,7 +202,6 @@ test.describe('the advertising page', () => {
     await expect(form.getByLabel(/^Budget \(VND\)/)).toBeVisible();
     await expect(form.getByLabel('Category').locator('option')).toHaveCount(8);
     await expect(page.getByRole('region', { name: 'Rate card' }).getByText('Feed card')).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', '/advertise');
     expect(problems).toEqual([]);
   });
 });

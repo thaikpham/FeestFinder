@@ -3,7 +3,7 @@ import { signInWith, watch } from '../checks.ts';
 
 /*
  * Feedback (festfinder-web src/kd/feedback): no button floats over the page since design v2 phase 1.
- * "Góp ý" is in the footer, the account menu, the "Tôi" hub on a phone and every back office's rail;
+ * "Góp ý" is under the bar's search (the "Tìm" sheet on a phone), the account menu, the "Tôi" hub on a phone and every back office's rail;
  * a guest sends a bug report with an email and gets a ticket, and the team finds it in the Console.
  */
 
@@ -17,14 +17,17 @@ async function open(page: Page, path: string) {
   return problems;
 }
 
-/** The footer's "Góp ý", on every public page. */
-const footerFeedback = (page: Page) => page.getByRole('contentinfo').getByRole('button', { name: 'Góp ý' });
+/** "Góp ý" under the bar's search, on every public page (from 1200px). */
+async function navFeedback(page: Page) {
+  await page.getByRole('banner').getByRole('searchbox').focus();
+  await page.getByRole('navigation', { name: 'Đi tới' }).getByRole('button', { name: 'Góp ý' }).click();
+}
 
-test('"Góp ý" is in the footer, the account menu, the phone\'s "Tôi" and the rails; nothing floats', async ({ page }) => {
+test('"Góp ý" is under the search, the account menu, the phone\'s "Tôi" and the rails; nothing floats', async ({ page }) => {
   for (const path of ['/', '/e/ravo', '/a/hoaprox']) {
     await open(page, path);
     await expect(page.locator('.kd-fab'), path).toHaveCount(0);
-    await footerFeedback(page).click();
+    await navFeedback(page);
     await expect(page.getByRole('dialog', { name: 'Góp ý' }), path).toBeVisible();
     await page.keyboard.press('Escape');
   }
@@ -49,7 +52,7 @@ test('"Góp ý" is in the footer, the account menu, the phone\'s "Tôi" and the 
 
 test('a guest sends a bug report and gets a ticket; the team finds it', async ({ page }) => {
   const problems = await open(page, '/e/ravo');
-  await footerFeedback(page).click();
+  await navFeedback(page);
   const sheet = page.getByRole('dialog', { name: 'Góp ý' });
   await sheet.getByRole('button', { name: 'Báo lỗi kỹ thuật' }).click();
   await sheet.getByRole('button', { name: 'Gửi' }).click();

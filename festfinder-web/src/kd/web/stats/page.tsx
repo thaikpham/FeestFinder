@@ -18,7 +18,7 @@ import { KdProvider } from '../../runtime';
 import { ChipLink, LinkButton } from '../../ui/actions';
 import { Art, Card as Panel, Marker, Status } from '../../ui/parts';
 import type { Card } from '../../types';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { STATS } from './copy';
@@ -57,7 +57,6 @@ export async function StatPage({ statKey, lang, search }: { statKey: StatKey; la
   const timeLabel: Record<Time, string> = { tonight: T.tonight, weekend: T.thisWeekend, '7days': T.next7, month: T.month };
   const genreLabel = f.style ? styleLabel(f.style, lang) : f.genre;
   const n = data ? (statKey === 'venues' ? data.venues?.length ?? 0 : data.rows?.length ?? 0) : 0;
-  const otherLang = { href: statHref(statKey, f, lang === 'vi' ? 'en' : 'vi'), label: lang === 'vi' ? W.english : W.vietnamese };
 
   const rows: { key: string; node: ReactNode }[] = !data ? [] : statKey === 'venues'
     ? (data.venues ?? []).map((v) => ({ key: v.firstEventId + v.name, node: <VenueRow v={v} lang={lang} /> }))
@@ -69,7 +68,7 @@ export async function StatPage({ statKey, lang, search }: { statKey: StatKey; la
         <WebNav lang={lang} />
         <Crumbs label={W.crumbs} items={[{ name: W.events, href: inLang('/', lang) }, { name: title }]} />
 
-        <main id="main" className="kd-wrap flex flex-col gap-6 pt-[clamp(12px,3vw,32px)]">
+        <main id="main" className="kd-wrap flex flex-col gap-6 pt-[clamp(12px,3vw,32px)] pb-16 tab:pb-24">
           <header className="flex max-w-read flex-col gap-3">
             <span className="kd-m">{T.kicker}</span>
             <h1 className="kd-d1">{title}</h1>
@@ -142,10 +141,6 @@ export async function StatPage({ statKey, lang, search }: { statKey: StatKey; la
             </Panel>
           )}
         </main>
-
-        <div className="mt-auto">
-          <WebFooter lang={lang} otherLang={otherLang} />
-        </div>
       </div>
     </KdProvider>
   );

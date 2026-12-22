@@ -25,3 +25,9 @@ export async function signInWith(page: Page, account: { identifier: string; pass
   const res = await page.request.post('/auth/login', { data: account });
   expect(res.ok(), `sign in as ${account.identifier}`).toBeTruthy();
 }
+
+/** Chooses a language in the bar's menu (web/lang-switch.tsx), which opens this page in it. */
+export async function chooseLang(page: Page, name: string) {
+  await page.locator('.kd-lang-btn').click();
+  await page.getByRole('menuitemradio', { name, exact: true }).click();
+}

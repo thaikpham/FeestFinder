@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { signInWith, watch } from '../checks.ts';
+import { chooseLang, signInWith, watch } from '../checks.ts';
 
 /*
  * The event page in Kính đêm (festfinder-web/src/kd/web/event): what the removed API
@@ -73,12 +73,11 @@ test.describe('the event page', () => {
 
   test('remembers English: a Vietnamese address moves to the English one, and back', async ({ page }) => {
     await open(page, '/e/ravo');
-    // The footer's link (the bar's VI · EN does the same).
-    await page.getByRole('contentinfo').getByRole('link', { name: 'English' }).click();
+    await chooseLang(page, 'English');
     await expect(page).toHaveURL(/\/e\/ravo\?lang=en$/);
     await page.goto('/e/ravo');
     await expect(page).toHaveURL(/\/e\/ravo\?lang=en$/);
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Tiếng Việt' }).click();
+    await chooseLang(page, 'Tiếng Việt');
     await expect(page).toHaveURL(/\/e\/ravo$/);
     await expect(page.getByRole('heading', { level: 2, name: 'Thêm' })).toBeVisible();
   });
@@ -299,15 +298,15 @@ test.describe('"Thêm" opening on a slow phone', () => {
     const late = async (route: import('@playwright/test').Route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); };
     await page.route('**/_next/static/chunks/**', late);
     await page.route((u) => u.pathname.endsWith('/discussion'), late);
-    const footer = page.locator('footer').first();
+    const end = page.getByRole('button', { name: 'Báo cáo tin này' });
     await page.locator('summary', { hasText: /^Bình luận/ }).click();
     // At the tap the row takes the height of what it will show, before its code is in, and keeps it.
     await page.waitForTimeout(150);
-    const atTap = (await footer.boundingBox())!.y;
+    const atTap = (await end.boundingBox())!.y;
     await expect(page.getByRole('button', { name: 'Viết bình luận' })).toBeVisible();
     await page.waitForTimeout(2000);
     expect(await page.evaluate(() => (window as unknown as { __shifts: number }).__shifts)).toBeLessThanOrEqual(0.01);
-    expect((await footer.boundingBox())!.y).toBe(atTap);
+    expect((await end.boundingBox())!.y).toBe(atTap);
   });
 
   test("a comment's photo sits in a box of its own size, from before it loads", async ({ page }) => {

@@ -1,6 +1,6 @@
 /**
  * Reads a reviewed copy CSV (the one `npm run copy:export` wrote, or the kit page's download) and
- * writes the corrected Thai, Japanese and Indonesian lines back into copy/asia/{th,ja,id}.ts:
+ * writes the corrected lines of every language back into copy/lines/<code>.ts:
  *   node scripts/import-copy.ts reviewed.csv
  * A cell that is empty or unchanged changes nothing; a changed cell replaces that language's line.
  */
@@ -34,7 +34,7 @@ const known = publicPairs();
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 let changed = 0;
 LANGS.forEach((lang, i) => {
-  const path = join(KD, 'copy', 'asia', `${lang}.ts`);
+  const path = join(KD, 'copy', 'lines', `${lang}.ts`);
   let text = readFileSync(path, 'utf8');
   const have = linesOf(lang);
   for (const r of rows) {

@@ -5,13 +5,12 @@
  * sets it again after React has drawn (a page React re-renders from scratch would have put "vi" back).
  */
 import { useEffect } from 'react';
-
-export const PAGE_LANGS = /^(en|th|ja|id)$/;
+import { isLang } from '../langs';
 
 export function PageLang() {
   useEffect(() => {
     const l = new URLSearchParams(location.search).get('lang');
-    document.documentElement.lang = l && PAGE_LANGS.test(l) ? l : 'vi';
+    document.documentElement.lang = isLang(l) ? l : 'vi';
   }, []);
   return null;
 }

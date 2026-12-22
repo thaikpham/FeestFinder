@@ -93,9 +93,8 @@ test.describe('the home page', () => {
     const logo = page.locator('img[src="/kd/ff-wordmark.svg"]').first();
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     // Its height is in CSS too (Tailwind's img { height: auto } leaves it unsized, and traces then blame it for every shift).
-    const footerLogo = page.locator('footer img[src="/kd/ff-wordmark.svg"]');
-    await expect(footerLogo).toHaveCSS('height', '18px');
-    await expect(footerLogo).toHaveAttribute('style', /height:\s*18px/);
+    await expect(logo).toHaveCSS('height', '20px');
+    await expect(logo).toHaveAttribute('style', /height:\s*20px/);
     const icons = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"]').evaluateAll((links) => links.map((l) => l.getAttribute('href') ?? ''));
     expect(icons.length).toBeGreaterThanOrEqual(3);
     for (const href of [...icons, '/favicon.ico']) {
@@ -139,16 +138,36 @@ test('a featured shelf takes the highlight slot, and says when it is paid for', 
   }
 });
 
-/*
- * The footer of a city page stays below the first screen. A city with nights (Hà Nội has none in the seed, so
- * its list is short and the footer shows in the first screen).
- */
-test('the footer stays below the first screen', async ({ page }) => {
-  const problems = await open(page, '/?city=ho-chi-minh');
+// No footer (owner, 2026-12-16): what it led to is under the bar's search, in the "Tìm" sheet and in "Tôi".
+test('no page has a footer; its places are under the search on a computer and in the sheet on a phone', async ({ page }) => {
+  const places = [['Cây EDM', '/blog'], ['Nghệ sĩ', '/a'], ['Nhà tổ chức', '/studio'], ['Quảng cáo', '/advertise'], ['Về FeestFinder', '/about'], ['Quyền riêng tư', '/privacy']];
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const path of ['/', '/e/ravo', '/a', '/a/hoaprox', '/edm/techno', '/blog', '/about', '/privacy', '/saved']) {
+    const problems = await open(page, path);
+    await expect(page.getByRole('contentinfo'), path).toHaveCount(0);
+    expect(problems, path).toEqual([]);
+  }
+  const field = page.getByRole('banner').getByRole('searchbox');
+  const list = page.getByRole('navigation', { name: 'Đi tới' });
+  await expect(list).toBeHidden();
+  await field.focus();
+  for (const [name, href] of places) await expect(list.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+  // The keyboard goes from the field into the places; Escape puts them away.
+  await page.keyboard.press('Tab');
+  await expect(list.getByRole('link', { name: 'Cây EDM' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await field.focus();
+  await list.getByRole('link', { name: 'Quyền riêng tư' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+
   await page.setViewportSize({ width: 390, height: 844 });
-  const top = await page.locator('footer').evaluate((f) => f.getBoundingClientRect().top);
-  expect(top).toBeGreaterThanOrEqual(844);
-  expect(problems).toEqual([]);
+  await open(page, '/');
+  await page.getByRole('banner').getByRole('button', { name: 'Tìm kiếm' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Tìm kiếm' });
+  for (const [name, href] of places) await expect(sheet.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+  await sheet.getByRole('button', { name: 'Góp ý' }).click();
+  await expect(page.getByRole('dialog', { name: 'Góp ý' })).toBeVisible();
 });
 
 

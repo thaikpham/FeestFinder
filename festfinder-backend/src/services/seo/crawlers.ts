@@ -32,7 +32,7 @@ type Stamped = { slug: string; updated_at: Date };
 
 /**
  * A page the sitemap lists, with which languages it is: every language the site speaks (the web
- * names Thai, Japanese and Indonesian too, design v2 phase 10), Vietnamese and English (a blog
+ * names every other language of the site too, design v2 phase 10), Vietnamese and English (a blog
  * post written in both, the blog itself), or the one it is written in.
  */
 export type SitemapPage = { path: string; lastmod?: string; priority: number; langs: 'every' | 'pair' | 'one' };
@@ -74,15 +74,14 @@ export async function sitemapPages(ctx: Ctx): Promise<SitemapPage[]> {
     rows.map((r) => ({ path: `${prefix}${r.slug}`, lastmod: day(r.updated_at), priority, langs: 'every' }));
   return [
     { path: '/', lastmod: day(now), priority: 1, langs: 'every' },
-    // The EDM tree and its fourteen branches (owner, 2026-12-11; lib/branches.ts).
-    { path: '/edm', lastmod: day(now), priority: 0.7, langs: 'every' },
+    // The blog, the EDM tree at its head (owner, 2026-12-16), and the tree's fourteen branches (lib/branches.ts).
+    { path: '/blog', lastmod: day(now), priority: 0.7, langs: 'every' },
     ...BRANCHES.map((b): SitemapPage => ({ path: `/edm/${b.key}`, lastmod: day(now), priority: 0.6, langs: 'every' })),
     ...every('/e/', events, 0.9),
     ...every('/o/', orgs, 0.6),
     ...every('/a/', artists, 0.6),
     ...every('/c/', collections, 0.5),
     ...posts.map((x): SitemapPage => ({ path: `/blog/${x.slug}`, lastmod: day(x.updated_at), priority: x.both ? 0.6 : 0.5, langs: x.both ? 'pair' : 'one' })),
-    ...(posts.length ? [{ path: '/blog', lastmod: day(posts[0].updated_at), priority: 0.5, langs: 'pair' as const }] : []),
     ...directories.map((path): SitemapPage => ({ path, lastmod: day(now), priority: 0.5, langs: 'every' })),
     { path: '/about', priority: 0.3, langs: 'every' },
     { path: '/privacy', priority: 0.3, langs: 'every' },

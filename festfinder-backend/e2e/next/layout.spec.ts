@@ -47,6 +47,8 @@ async function overflow(page: Page): Promise<string[]> {
 /** The public pages again in every other language, at a phone, a small laptop and a desktop (phase 15: longer strings). */
 for (const lang of OTHER_LANGS) {
   for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'laptop', width: 1280, height: 800 }, { name: 'desktop', width: 1440, height: 900 }]) {
+    // The languages of 2026-12-16 at the two tighter widths: what fits 1280 fits 1440.
+    if (size.name === 'desktop' && !['en', 'th', 'ja', 'id'].includes(lang)) continue;
     test(`visitor · ${lang} · ${size.name}: no screen scrolls sideways`, async ({ page }) => {
       test.setTimeout(240_000);
       await page.setViewportSize({ width: size.width, height: size.height });
@@ -58,7 +60,7 @@ for (const lang of OTHER_LANGS) {
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
         for (const f of await overflow(page)) failures.push(`${path}: ${f}`);
         // <html lang> names the language of the address the page ended on (feedback FF-007; the layout's inline
-        // script reads ?lang=; a page without Thai, Japanese or Indonesian goes to English and says so).
+        // script reads ?lang=; a page without that language goes to English and says so).
         if (!await page.evaluate(() => document.documentElement.lang === (new URLSearchParams(location.search).get('lang') || 'vi'))) failures.push(`${path}: html lang does not match the address`);
       }
       expect(failures, failures.join('\n')).toEqual([]);

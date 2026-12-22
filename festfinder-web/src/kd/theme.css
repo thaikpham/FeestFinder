@@ -51,7 +51,8 @@
 
   /* ---- type ---- */
   /* One family, Noto Sans, for every word and number (numbers line up with tabular-nums, the kd-num class).
-     Thai and Japanese titles fall to Noto Sans Thai and Noto Sans JP, fetched only for those characters. */
+     Thai and Japanese titles fall to Noto Sans Thai and Noto Sans JP, fetched only for those characters; Russian
+     to the family's Cyrillic files; Chinese and Korean pages name the device's faces (html:lang below). */
   --font-*: initial;
   --font-sans: "Noto Sans Variable", "Noto Sans Thai Variable", "Noto Sans JP Variable", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
 
@@ -151,6 +152,9 @@
     /* The action gradient: the primary button, the "featured" tag, the logo's flags. */
     --gradient-accent: linear-gradient(135deg, var(--color-info), var(--color-accent-mid) 50%, var(--color-lime));
   }
+  /* Chinese and Korean in the device's own face: no file to fetch, and never Noto Sans JP's Japanese shapes. */
+  html:lang(zh) { --font-sans: "Noto Sans Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif; }
+  html:lang(ko) { --font-sans: "Noto Sans Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", "Noto Sans JP Variable", system-ui, sans-serif; }
   html { background: var(--color-surface-0); color-scheme: dark; }
   body {
     font-family: var(--font-sans);
@@ -304,9 +308,19 @@
   .kd-hit::after { content: ""; position: absolute; inset: -4px 0; }
 }
 
-/* The language switch's flags (ui/flags.tsx, owner 2026-10-20): Vietnam's and the United States' own
+/* The language switch's flags (ui/flags.tsx, owner 2026-10-20 and 2026-12-16): each country's own
    colours, drawn here as pictures so no page's script carries them. */
 @layer components {
   .kd-flag-vn { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect width='30' height='20' fill='%23da251d'/%3E%3Cpath fill='%23ffff00' d='M15 4L16.35 8.15H20.71L17.18 10.71L18.53 14.85L15 12.29L11.47 14.85L12.82 10.71L9.29 8.15H13.65Z'/%3E%3C/svg%3E") center / cover no-repeat; }
   .kd-flag-us { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect width='30' height='20' fill='%23ffffff'/%3E%3Cpath fill='%23b22234' d='M0 0.00h30v1.54H0zM0 3.08h30v1.54H0zM0 6.15h30v1.54H0zM0 9.23h30v1.54H0zM0 12.31h30v1.54H0zM0 15.38h30v1.54H0zM0 18.46h30v1.54H0z'/%3E%3Crect width='12.6' height='10.77' fill='%233c3b6e'/%3E%3Cpath fill='%23ffffff' d='M0.8 0.8h.7v.7h-.7zM5.0 0.8h.7v.7h-.7zM9.2 0.8h.7v.7h-.7zM2.9 2.9h.7v.7h-.7zM7.1 2.9h.7v.7h-.7zM11.3 2.9h.7v.7h-.7zM0.8 5.0h.7v.7h-.7zM5.0 5.0h.7v.7h-.7zM9.2 5.0h.7v.7h-.7zM2.9 7.1h.7v.7h-.7zM7.1 7.1h.7v.7h-.7zM11.3 7.1h.7v.7h-.7zM0.8 9.2h.7v.7h-.7zM5.0 9.2h.7v.7h-.7zM9.2 9.2h.7v.7h-.7z'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-th { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect y='0' width='30' height='20' fill='%23a51931'/%3E%3Crect y='3.33' width='30' height='13.34' fill='%23f4f5f8'/%3E%3Crect y='6.67' width='30' height='6.66' fill='%232d2a4a'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-jp { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect y='0' width='30' height='20' fill='%23ffffff'/%3E%3Ccircle cx='15' cy='10' r='6' fill='%23bc002d'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-id { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect y='0' width='30' height='20' fill='%23ffffff'/%3E%3Crect y='0' width='30' height='10' fill='%23ce1126'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-cn { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23ee1c25'/%3E%3Cpath fill='%23ffff00' d='M5.00 2.00L5.67 4.07L7.85 4.07L6.09 5.35L6.76 7.43L5.00 6.15L3.24 7.43L3.91 5.35L2.15 4.07L4.33 4.07ZM10.39 1.08L10.33 1.80L11.00 2.09L10.29 2.25L10.22 2.97L9.85 2.35L9.14 2.52L9.62 1.97L9.25 1.34L9.91 1.63ZM12.72 3.31L12.38 3.95L12.88 4.47L12.17 4.34L11.83 4.98L11.73 4.27L11.01 4.14L11.66 3.82L11.56 3.10L12.07 3.62ZM12.94 6.66L12.37 7.11L12.62 7.79L12.01 7.38L11.44 7.83L11.64 7.13L11.04 6.72L11.76 6.70L11.97 6.00L12.21 6.68ZM10.34 8.06L10.32 8.79L11.00 9.03L10.30 9.24L10.28 9.96L9.87 9.36L9.17 9.56L9.62 8.99L9.21 8.38L9.89 8.63Z'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-kr { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23ffffff'/%3E%3Cg transform='rotate(33.7 15 10)'%3E%3Ccircle cx='15' cy='10' r='5' fill='%230047a0'/%3E%3Cpath fill='%23cd2e3a' d='M10 10a5 5 0 0 1 10 0a2.5 2.5 0 0 1-5 0a2.5 2.5 0 0 0-5 0z'/%3E%3C/g%3E%3Cg transform='translate(6.2 4.1) rotate(-56.3)' fill='%23000000'%3E%3Crect x='-2' y='-1.60' width='4' height='.8'/%3E%3Crect x='-2' y='-0.35' width='4' height='.8'/%3E%3Crect x='-2' y='0.90' width='4' height='.8'/%3E%3C/g%3E%3Cg transform='translate(23.8 4.1) rotate(56.3)' fill='%23000000'%3E%3Crect x='-2' y='-1.60' width='1.8' height='.8'/%3E%3Crect x='.2' y='-1.60' width='1.8' height='.8'/%3E%3Crect x='-2' y='-0.35' width='4' height='.8'/%3E%3Crect x='-2' y='0.90' width='1.8' height='.8'/%3E%3Crect x='.2' y='0.90' width='1.8' height='.8'/%3E%3C/g%3E%3Cg transform='translate(6.2 15.9) rotate(56.3)' fill='%23000000'%3E%3Crect x='-2' y='-1.60' width='4' height='.8'/%3E%3Crect x='-2' y='-0.35' width='1.8' height='.8'/%3E%3Crect x='.2' y='-0.35' width='1.8' height='.8'/%3E%3Crect x='-2' y='0.90' width='4' height='.8'/%3E%3C/g%3E%3Cg transform='translate(23.8 15.9) rotate(-56.3)' fill='%23000000'%3E%3Crect x='-2' y='-1.60' width='1.8' height='.8'/%3E%3Crect x='.2' y='-1.60' width='1.8' height='.8'/%3E%3Crect x='-2' y='-0.35' width='1.8' height='.8'/%3E%3Crect x='.2' y='-0.35' width='1.8' height='.8'/%3E%3Crect x='-2' y='0.90' width='1.8' height='.8'/%3E%3Crect x='.2' y='0.90' width='1.8' height='.8'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-fr { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23ffffff'/%3E%3Crect x='0' y='0' width='10' height='20' fill='%230055a4'/%3E%3Crect x='20' y='0' width='10' height='20' fill='%23ef4135'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-de { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23000000'/%3E%3Crect x='0' y='6.67' width='30' height='6.67' fill='%23dd0000'/%3E%3Crect x='0' y='13.33' width='30' height='6.67' fill='%23ffce00'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-es { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23aa151b'/%3E%3Crect x='0' y='5' width='30' height='10' fill='%23f1bf00'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-nl { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23ffffff'/%3E%3Crect x='0' y='0' width='30' height='6.67' fill='%23ae1c28'/%3E%3Crect x='0' y='13.33' width='30' height='6.67' fill='%2321468b'/%3E%3C/svg%3E") center / cover no-repeat; }
+  .kd-flag-ru { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect x='0' y='0' width='30' height='20' fill='%23ffffff'/%3E%3Crect x='0' y='6.67' width='30' height='13.33' fill='%230039a6'/%3E%3Crect x='0' y='13.33' width='30' height='6.67' fill='%23d52b1e'/%3E%3C/svg%3E") center / cover no-repeat; }
 }

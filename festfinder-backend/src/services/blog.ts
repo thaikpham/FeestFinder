@@ -40,7 +40,7 @@ export const TRACKS_MAX = 20;
 export const EDITORIAL = 'FeestFinder';
 
 /** The pages a post's slug cannot take (they are /blog's own). */
-const RESERVED = new Set(['new', 'mine', 'en', 'th', 'ja', 'id', 'category']);
+const RESERVED = new Set(['new', 'mine', 'category', 'en', 'zh', 'ko', 'ja', 'th', 'id', 'fr', 'de', 'es', 'nl', 'ru']);
 
 export async function newPostSlug(q: Queryable, title: string): Promise<string> {
   const base = slugify(title).slice(0, 80).replace(/-+$/, '') || 'bai-viet';

@@ -9,7 +9,7 @@ import { isStyle } from './styles.ts';
  * that style (Tech House is `tech-house`; Ghetto House is house, but not a filter of its own).
  * Downtempo is a branch people listen to more than dance to: it is in the tree, with no style.
  *
- * The site draws it at /edm and /edm/<branch>; GET /styles counts each branch's coming nights,
+ * The site draws it at the head of /blog and at /edm/<branch>; GET /styles counts each branch's coming nights,
  * and ?branch= narrows /events, /events/map and /artists to a branch's styles.
  */
 

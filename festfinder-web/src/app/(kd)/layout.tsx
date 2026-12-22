@@ -3,8 +3,8 @@
  *
  * Fonts are self-hosted (the CSP allows no font CDN) and come from one family, Noto Sans,
  * declared in kd/fonts.css (written by scripts/fonts-css.ts): a Vietnamese page fetches the
- * latin and vietnamese files (about 50 KB), Thai only for Thai text; Noto Sans JP's stylesheet is
- * added by ScriptFonts only on a page that shows CJK text.
+ * latin and vietnamese files (about 50 KB), Thai and Cyrillic only for text in them; Noto Sans JP's
+ * stylesheet is added by ScriptFonts only on a page that shows CJK text; Chinese and Korean read in the system's face.
  */
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -19,6 +19,7 @@ import { FeedbackWidget } from '@/kd/feedback/widget';
 import { Vitals } from '@/kd/ui/vitals';
 import { InstallCapture, Worker } from '@/kd/ui/worker';
 import { PageLang } from '@/kd/ui/page-lang';
+import { ASKED_CODES } from '@/kd/langs';
 
 export const metadata: Metadata = siteMetadata;
 
@@ -29,7 +30,7 @@ export const metadata: Metadata = siteMetadata;
  * An address that narrows the home page (a search, a style, a branch) also marks <html data-narrowed>, so the
  * cached page's highlight (kd.css [data-surface]) is never drawn before the browser narrows the list.
  */
-const PAGE_LANG = "(function(){var p=new URLSearchParams(location.search),l=p.get('lang'),d=document.documentElement;if(l&&/^(en|th|ja|id)$/.test(l))d.lang=l;if(p.get('q')||p.get('style')||p.get('branch'))d.setAttribute('data-narrowed','')})()";
+const PAGE_LANG = `(function(){var p=new URLSearchParams(location.search),l=p.get('lang'),d=document.documentElement;if(l&&/^(${ASKED_CODES})$/.test(l))d.lang=l;if(p.get('q')||p.get('style')||p.get('branch'))d.setAttribute('data-narrowed','')})()`;
 
 export const viewport: Viewport = {
   width: 'device-width',

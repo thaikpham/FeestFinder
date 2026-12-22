@@ -4,14 +4,14 @@
  * every public page, the same addresses.
  * - One set of places on both (owner, 2026-10-21): Bản đồ, Blog, Đã lưu, Tôi, in that order and with
  *   the same icons (PLACES). The map is the home page, / (owner, 2026-12-11: "Sự kiện" is gone); artists
- *   (/a) and Nhà tổ chức are in the search sheet and the footer, and "Tôi".
+ *   (/a), the EDM tree, Nhà tổ chức, about and privacy are in the search (`elsewhere`).
  * - A computer: one bar with the logo, the places, the search field (⌘K or Ctrl+K; an icon below
- *   1200px), the two flags (Vietnamese, English), "Đăng sự kiện" (straight to the wizard) and "Tôi",
+ *   1200px), the language menu (web/lang-switch.tsx), "Đăng sự kiện" (straight to the wizard) and "Tôi",
  *   the account menu (web/me.tsx).
  * - A phone: the logo and the search on top ("Tìm": a sheet with the search, the other places and the
  *   styles; "Đăng sự kiện" is in "Tôi"), and the same places as a tab bar at the bottom ("Tôi" is
  *   /profile, the hub).
- * - The one-line footer, and the breadcrumbs of a detail page.
+ * - No footer (owner, 2026-12-16). A detail page's breadcrumbs are web/crumbs.tsx.
  * Styles are filters of the list, not a place: the list's bar and the search sheet offer them.
  */
 import { KdLink as Link, inLang } from '../link';
@@ -19,7 +19,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, 
 import { CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr';
 import dynamic from 'next/dynamic';
 import { FF } from '@/runtime/ff';
-import { LANG_NAME, LANGS, fill, pick, type Lang } from '../copy';
+import { LANGS, pick, type Lang } from '../copy';
 import { cx } from '../cx';
 import { useKd } from '../runtime';
 import { buttonClass, IconButton } from '../ui/actions';
@@ -31,7 +31,7 @@ import { Logo } from '../ui/logo';
 import { SkipLink } from '../ui/skip-link';
 import { TabBar } from '../ui/tabbar';
 import { WEB } from './copy';
-import { LANG_KEY, rememberLang, useHere } from './lang';
+import { LANG_KEY, rememberLang } from './lang';
 
 /** Loads after the page: the frame hiding on scroll and full screen on a phone (ui/immersive.tsx). */
 const Immersive = dynamic(() => import('../ui/immersive').then((m) => m.Immersive), { ssr: false });
@@ -43,8 +43,8 @@ const Bell = dynamic(() => import('../ui/bell').then((m) => m.Bell), { ssr: fals
 /** The account menu's items (web/me.tsx): loaded once someone is signed in, never for a visitor. */
 type MeItems = ComponentType<{ lang: Lang; name: string }>;
 
-/** The flags (lang-switch.tsx): a computer's alone, so a phone's script never carries them; the box keeps their size meanwhile. */
-const LangSwitch = dynamic(() => import('./lang-switch').then((m) => m.LangSwitch), { ssr: false, loading: () => <span className="kd-flags w-22" aria-hidden="true" /> });
+/** The language switch (lang-switch.tsx), in a chunk of its own; the box keeps its size meanwhile. */
+const LangSwitch = dynamic(() => import('./lang-switch').then((m) => m.LangSwitch), { ssr: false, loading: () => <span className="h-11 w-14" aria-hidden="true" /> });
 
 /** The "Tìm" sheet loads the first time it opens (search-sheet.tsx). */
 const SearchSheet = dynamic(() => import('./search-sheet'), { ssr: false });
@@ -55,7 +55,7 @@ export type WebSection = 'list' | 'map' | 'artists' | 'blog' | 'saved' | 'me' | 
 /** Where a style leads: every upcoming event of it (the list), the same events its count counts. Only music styles: price is a filter, not a style. */
 export const styleHref = (k: string, lang: Lang = 'vi') => inLang(`/?style=${k}`, lang);
 
-/** Which ways in people use (the design funnel): the nav, the tab bar, the search sheet, the footer. */
+/** Which ways in people use (the design funnel): the nav, the tab bar, the search. */
 export const track = (kind: string, surface: string) => () => FF.track('nav_click', { kind, surface });
 
 /** Whether this is a Mac (⌘K) or not (Ctrl K); the server says ⌘. */
@@ -76,6 +76,22 @@ export function WebNav({ lang, current = 'none' }: { lang: Lang; current?: WebSe
   // Whether the install button shows on this page (a phone, not installed, not put away this week): its code loads only then.
   const [install, setInstall] = useState(false);
   useEffect(() => { if (installButtonShows()) setInstall(true); }, []);
+
+  // A device that chose its language before the cookie existed (its storage only): the cookie learns the
+  // choice, and the page moves to it once (src/proxy.ts moves every later visit before it is drawn).
+  useEffect(() => {
+    if (/(?:^|;\s*)ff_lang=/.test(document.cookie)) return;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch { /* storage blocked */ }
+    if (!saved || !(LANGS as readonly string[]).includes(saved)) return;
+    rememberLang(saved as Lang);
+    if (saved === lang) return;
+    const u = new URL(location.href);
+    if (saved === 'vi') u.searchParams.delete('lang');
+    else u.searchParams.set('lang', saved);
+    location.replace(u.pathname + u.search);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address the page opened at
+  }, []);
 
   // ⌘K / Ctrl+K: the bar's field when it is there, else the search sheet.
   useEffect(() => {
@@ -113,7 +129,7 @@ export function WebNav({ lang, current = 'none' }: { lang: Lang; current?: WebSe
             {/* On a phone too (persona review, 2026-11-07): a newcomer reading English finds Vietnamese at the top. */}
             <LangSwitch lang={lang} />
             {/* Straight to the wizard (owner, 2026-10-17). Outlined: the page's own action is the one primary on the screen.
-                On a phone it lives in "Tôi" and the footer (owner, 2026-10-18): the top is the newcomer's. */}
+                On a phone it lives in "Tôi" (owner, 2026-10-18): the top is the newcomer's. */}
             <Link className={buttonClass({ size: 'sm' }, 'hidden desk:inline-flex')} href="/studio/new" onClick={track('post', 'nav')}>{T.listEvent}</Link>
             {user ? (
               <div className="hidden desk:block">
@@ -159,7 +175,9 @@ function NavSearch({ lang, field }: { lang: Lang; field: RefObject<HTMLInputElem
     location.assign(inLang('/?q=' + encodeURIComponent(v), lang));
   };
   return (
-    <form role="search" aria-label={T.search} onSubmit={submit} className="hidden min-w-0 flex-1 justify-center px-6 wide:flex">
+    // Escape leaves the field, which puts its places away.
+    <div className="group relative hidden min-w-0 flex-1 justify-center px-6 wide:flex" onKeyDown={(e) => { if (e.key === 'Escape') (document.activeElement as HTMLElement | null)?.blur(); }}>
+    <form role="search" aria-label={T.search} onSubmit={submit} className="flex w-full max-w-md">
       <Input
         ref={field}
         type="search"
@@ -168,12 +186,18 @@ function NavSearch({ lang, field }: { lang: Lang; field: RefObject<HTMLInputElem
         placeholder={T.searchPh}
         aria-label={T.search}
         aria-keyshortcuts="Meta+K Control+K"
-        boxClass="h-10 min-h-0 w-full max-w-md"
+        boxClass="h-10 min-h-0 w-full"
         className="text-sm"
         icon={<MagnifyingGlassIcon size={16} className="text-fg-3" aria-hidden="true" />}
         end={<kbd className="kd-kbd" aria-hidden="true">{mac ? '⌘K' : 'Ctrl K'}</kbd>}
       />
     </form>
+      {/* Shown by CSS while the field or one of these has the focus; a press keeps it (Safari focuses no link on a click). */}
+      <nav aria-label={T.goTo} className="kd-go" onMouseDown={(e) => e.preventDefault()}>
+        {elsewhere(lang, T).map(([kind, href, label]) => <a key={kind} className="kd-mi" href={href} onClick={track(kind, 'search')}>{label}</a>)}
+        <button type="button" className="kd-mi" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); openFeedback(); }}>{T.feedback}</button>
+      </nav>
+    </div>
   );
 }
 
@@ -192,7 +216,7 @@ const PLACES = [
 /** A place's icon, drawn by CSS (kd.css .kd-pi): no script carries it. */
 const PlaceIcon = ({ k, size }: { k: string; size: number }) => <span className={`kd-pi kd-pi-${k}`} style={{ ['--pi' as string]: `${size}px` }} aria-hidden="true" />;
 
-/** Which place a page is: the home page and the nights' pages are the map's. The artist pages (/a) are in no place: they are reached from the search sheet and the footer. */
+/** Which place a page is: the home page and the nights' pages are the map's. The artist pages (/a) are in no place: they are reached from the search. */
 const placeOf = (current: WebSection) =>
   current === 'list' ? 'map' : current === 'map' || current === 'blog' || current === 'saved' || current === 'me' ? current : '';
 
@@ -213,61 +237,18 @@ function WebTabs({ lang, current }: { lang: Lang; current: WebSection }) {
   );
 }
 
-/** The languages whose names are in a script of their own, which the page's font files do not carry. */
-const OWN_SCRIPT = new Set<Lang>(['th', 'ja']);
-
-/** The one-line footer: the logo, a few links, the other language, the company line. */
-export function WebFooter({ lang, otherLang }: { lang: Lang; otherLang?: { href: string; label: string } | null }) {
-  const T = pick(WEB, lang);
-  const kd = useKd();
-  // Every language of this page (design v2 phase 10), each named in itself.
-  const here = useHere(lang);
-  const at = (l: Lang) => {
-    const u = new URL(here, 'http://x');
-    if (l === 'vi') u.searchParams.delete('lang');
-    else u.searchParams.set('lang', l);
-    return u.pathname + u.search;
-  };
-  // A device that chose before the cookie existed (its storage only): the cookie learns the choice,
-  // and the page moves to it once (src/proxy.ts moves every later visit before it is drawn).
-  useEffect(() => {
-    if (!otherLang || /(?:^|;\s*)ff_lang=/.test(document.cookie)) return;
-    let saved: string | null = null;
-    try { saved = localStorage.getItem(LANG_KEY); } catch { /* storage blocked */ }
-    if (!saved || !(LANGS as readonly string[]).includes(saved)) return;
-    rememberLang(saved as Lang);
-    if (saved !== lang) location.replace(at(saved as Lang));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address the page opened at
-  }, [lang, otherLang]);
-  const foot = (kind: string) => track(kind, 'footer');
-  return (
-    <footer className="mt-14 border-t border-line-1 tab:mt-24">
-      <div className="kd-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
-        <Logo lang={lang} height={18} />
-        <nav aria-label={T.footerNav} className="-mx-2.5 flex flex-wrap items-center gap-0.5">
-          <a className="kd-nl" href={inLang('/edm', lang)} onClick={foot('edm')}>{T.edmTree}</a>
-          <a className="kd-nl" href={inLang('/a', lang)} onClick={foot('artists')}>{T.artists}</a>
-          <a className="kd-nl" href="/studio" onClick={foot('organisers')}>{T.forOrganisers}</a>
-          <a className="kd-nl" href={inLang('/about', lang)} onClick={foot('about')}>{T.about}</a>
-          <a className="kd-nl" href={inLang('/privacy', lang)} onClick={foot('privacy')}>{T.privacy}</a>
-          <a className="kd-nl" href={inLang('/advertise', lang)} onClick={foot('advertise')}>{T.advertise}</a>
-          {/* Opens the feedback sheet (kd/feedback/widget.tsx). */}
-          <button type="button" className="kd-nl" onClick={() => window.dispatchEvent(new Event('ff:feedback'))}>{T.feedback}</button>
-          <a className="kd-nl" href="mailto:hello@feestfinder.com">hello@feestfinder.com</a>
-          {otherLang ? LANGS.filter((l) => l !== lang).map((l) => (
-            OWN_SCRIPT.has(l)
-              // Thai and Japanese drawn by kd.css from data-name in the system's face: a page in another language fetches no font for one word.
-              ? <a key={l} className="kd-nl kd-own-script" href={at(l)} hrefLang={l} lang={l} aria-label={LANG_NAME[l]} data-name={LANG_NAME[l]} onClick={() => rememberLang(l, !!kd.user)} />
-              : <a key={l} className="kd-nl" href={at(l)} hrefLang={l} lang={l} onClick={() => rememberLang(l, !!kd.user)}>{LANG_NAME[l]}</a>
-          )) : null}
-        </nav>
-        <span className="kd-m">{fill(T.company, { y: new Date().getFullYear() })}</span>
-      </div>
-    </footer>
-  );
-}
 
 /**
- * Where a detail page sits: its list, then the page ("Sự kiện ở TP.HCM › Ravolution"). The home
- * crumb the search engines get (services/seo.ts) is the logo here; a page one step from home shows none.
+ * The places the bar has no room for (there is no footer; owner, 2026-12-16): under the bar's search
+ * field while it is in use (from 1200px) and in the "Tìm" sheet below that. Feedback opens its sheet
+ * (kd/feedback/widget.tsx), so it has no address.
  */
+export const elsewhere = (lang: Lang, T: Record<'edmTree' | 'artists' | 'organisers' | 'advertise' | 'about' | 'privacy', string>) => [
+  ['edm', inLang('/blog', lang), T.edmTree],
+  ['artists', inLang('/a', lang), T.artists],
+  ['organisers', '/studio', T.organisers],
+  ['advertise', inLang('/advertise', lang), T.advertise],
+  ['about', inLang('/about', lang), T.about],
+  ['privacy', inLang('/privacy', lang), T.privacy],
+] as const;
+export const openFeedback = () => window.dispatchEvent(new Event('ff:feedback'));

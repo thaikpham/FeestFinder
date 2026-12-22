@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { signInWith, watch } from '../checks.ts';
+import { chooseLang, signInWith, watch } from '../checks.ts';
 
 /*
  * /saved in Kính đêm (festfinder-web/src/kd/web/saved): what the compiled screen did there (the
@@ -272,6 +272,7 @@ test('in English at ?lang=en, and every address keeps it', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/saved\\?c=${c.id}&lang=en$`));
   await expect(page.getByText('Nothing in this collection yet')).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Public link' })).toBeVisible();
-  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', `/saved?c=${c.id}`);
+  await chooseLang(page, 'Tiếng Việt');
+  await expect(page).toHaveURL(new RegExp(`/saved\\?c=${c.id}$`));
   expect(problems).toEqual([]);
 });

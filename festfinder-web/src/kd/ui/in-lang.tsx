@@ -1,11 +1,11 @@
 /**
- * A public page in Thai, Japanese or Indonesian (design v2 phase 10): marks it in its language and
- * sends that language's lines (copy/asia) with it, so the browser has them before the page draws.
+ * A public page in a language other than Vietnamese and English (design v2 phase 10): marks it in its
+ * language and sends that language's lines (copy/lines) with it, so the browser has them before the page draws.
  * A Japanese page asks for Noto Sans JP at once rather than when ScriptFonts finds CJK text.
  * Vietnamese and English pages pass through untouched.
  */
 import type { ReactNode } from 'react';
-import { ASIA } from '../copy/asia';
+import { LINES } from '../copy/lines';
 import type { Lang } from '../copy';
 import { LangLines } from './lang-lines';
 
@@ -18,7 +18,7 @@ export function InLang({ lang, children }: { lang: Lang; children: ReactNode }) 
   return (
     <div lang={lang} className="contents">
       {font}
-      <LangLines lang={lang} lines={ASIA[lang]}>{children}</LangLines>
+      <LangLines lang={lang} lines={LINES[lang]}>{children}</LangLines>
     </div>
   );
 }

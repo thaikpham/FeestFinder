@@ -9,8 +9,8 @@ import { dayMonth } from '../../format';
 import { g } from '../../genre';
 import { KdLink as Link, inLang } from '../../link';
 import { Art } from '../../ui/parts';
-import { BLOG } from './copy';
-import { readIn, say, text, type ListedPost } from './model';
+import { BLOG, CATEGORY_LABEL } from './copy';
+import { readIn, say, type ListedPost } from './model';
 import { BLOG_CARD } from '../card-fit';
 
 export interface CardPost { id: string; href: string; cover: string | null; category: string; l: 'vi' | 'en'; title: string; excerpt: string; meta: string }
@@ -25,16 +25,16 @@ export function cardOf(post: ListedPost, lang: Lang): CardPost {
   ].filter(Boolean).join(' · ');
   return {
     id: post.id, href: inLang('/blog/' + encodeURIComponent(post.slug), lang), cover: post.coverUrl,
-    category: text(post.category.label, lang), l, title: say(post.title, l), excerpt: say(post.excerpt, l), meta,
+    category: pick(CATEGORY_LABEL, lang)[post.category.key], l, title: say(post.title, l), excerpt: say(post.excerpt, l), meta,
   };
 }
 
-/** `eager`: the list's first picture, the page's main one; the others wait for it (`later`). */
-export function PostCard({ post, eager = false }: { post: CardPost; eager?: boolean }) {
+/** Its picture loads as it comes near: the EDM tree's drawings fill the page's first screen. */
+export function PostCard({ post }: { post: CardPost }) {
   const { href, title, excerpt, l } = post;
   return (
     <article className={`kd-ev ${g('edm')}`}>
-      <Link href={href} tabIndex={-1} aria-hidden="true"><Art family="edm" cover={post.cover} title={title} eager={eager} later={!eager} fit={BLOG_CARD} /></Link>
+      <Link href={href} tabIndex={-1} aria-hidden="true"><Art family="edm" cover={post.cover} title={title} later fit={BLOG_CARD} /></Link>
       <div className="flex flex-col gap-1.5">
         <span className="kd-m flex items-center gap-1.5 text-info"><span className="kd-mk" aria-hidden="true" />{post.category}</span>
         <Link href={href} className="kd-hit kd-h" lang={l}>{title}</Link>

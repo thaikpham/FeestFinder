@@ -16,7 +16,7 @@ import { LinkButton } from '../../ui/actions';
 import { Accordion, Art, Avatar, SectionHead, Stat } from '../../ui/parts';
 import type { Card } from '../../types';
 import { EventCard } from '../card';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
 import { WEB } from '../copy';
 import { PastList } from '../profile/parts';
@@ -87,7 +87,6 @@ export function CollectionPage({ col, seo, lang }: { col: PublicCollection; seo:
     kicker: T.kicker + ' · ' + fill(T.nEvents, { n: col.items.length }),
     lines: (upcoming.length ? upcoming : col.items).slice(0, 3).map((e) => e.title + ' · ' + whenShort(e, lang)),
   };
-  const otherLang = { href: seo.page.otherLang.path, label: lang === 'vi' ? W.english : W.vietnamese };
 
   return (
     <InLang lang={lang}>
@@ -97,7 +96,7 @@ export function CollectionPage({ col, seo, lang }: { col: PublicCollection; seo:
           <WebNav lang={lang} />
           <Crumbs label={W.crumbs} items={seo.page.crumbs.map((c, i, a) => (i === a.length - 1 ? { name: c.name } : { name: c.name, href: c.path }))} />
 
-          <main id="main" className="flex flex-col">
+          <main id="main" className="flex flex-col pb-16 tab:pb-24">
             {/* ---- cover ---- */}
             <div className="kd-wrap" aria-hidden="true">
               <div className="grid h-[clamp(96px,12vw,168px)] gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
@@ -187,10 +186,6 @@ export function CollectionPage({ col, seo, lang }: { col: PublicCollection; seo:
                 </div>
             </div>
           </main>
-
-          <div className="mt-auto">
-            <WebFooter lang={lang} otherLang={otherLang} />
-          </div>
         </div>
       </KdProvider>
     </InLang>

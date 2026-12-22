@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { watch } from '../checks.ts';
+import { chooseLang, watch } from '../checks.ts';
 
 /*
  * One explore stat in Kính đêm (festfinder-web/src/kd/web/stats): what the compiled screen
@@ -176,10 +176,12 @@ test.describe('an explore stat', () => {
     await expect(views.getByRole('link', { name: /^This weekend/ })).toHaveAttribute('href', '/stats/weekend?lang=en');
     await expect(page.getByRole('list', { name: 'Free entry, no ticket needed' }).getByRole('link', { name: /HOZO Super Fest/ })).toHaveAttribute('href', '/e/hozo?lang=en');
     await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'When' })).toHaveText(/This weekend/);
-    await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('href', '/stats/free');
+    await chooseLang(page, 'Tiếng Việt');
+    await expect(page).toHaveURL(/\/stats\/free$/);
     expect(problems).toEqual([]);
 
     await open(page, '/stats/free');
-    await expect(page.getByRole('navigation', { name: 'Chân trang' }).getByRole('link', { name: 'English' })).toHaveAttribute('href', '/stats/free?lang=en');
+    await chooseLang(page, 'English');
+    await expect(page).toHaveURL(/\/stats\/free\?lang=en$/);
   });
 });

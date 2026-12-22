@@ -14,7 +14,7 @@ import { branchByKey } from '../lib/branches.ts';
 
 export const artistKey = (name: string) => plainText(name);
 
-const RESERVED_SLUGS = new Set(['style', 'city', 'en', 'radar', 'suggest']);
+const RESERVED_SLUGS = new Set(['style', 'city', 'radar', 'suggest', 'en', 'zh', 'ko', 'ja', 'th', 'id', 'fr', 'de', 'es', 'nl', 'ru']);
 
 /** The artist records for these names, made when missing. Returns name key → id. */
 export async function ensureArtists(q: Queryable, names: string[]): Promise<Map<string, string>> {

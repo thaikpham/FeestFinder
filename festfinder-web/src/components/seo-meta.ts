@@ -4,16 +4,16 @@
  */
 import type { Metadata } from 'next';
 import { api, type ArtistSeo, type BlogSeo, type CollectionSeo, type DirectorySeo, type EventSeo, type Lang, type OrganizerSeo } from '@/lib/api';
-import { LANGS, tx } from '@/kd/copy';
+import { INTL, LANGS, tx } from '@/kd/copy';
 
 /**
  * The page in every language (design v2 phase 10): the API names the Vietnamese and English
- * addresses; Thai, Japanese and Indonesian are the Vietnamese one with ?lang=<it>.
+ * addresses; every other language is the Vietnamese one with ?lang=<it>.
  */
 const withLang = (url: string, l: Lang) => (l === 'vi' ? url : url + (url.includes('?') ? '&' : '?') + 'lang=' + l);
 /** A page's address in every language, for its hreflang links. */
 export const everyLang = (vi: string): Record<string, string> => ({ ...Object.fromEntries(LANGS.map((l) => [l, withLang(vi, l)])), 'x-default': vi });
-const OG_LOCALE: Record<Lang, string> = { vi: 'vi_VN', en: 'en_US', th: 'th_TH', ja: 'ja_JP', id: 'id_ID' };
+export const OG_LOCALE: Record<Lang, string> = Object.fromEntries(LANGS.map((l) => [l, INTL[l].replace('-', '_')])) as Record<Lang, string>;
 const ogLocales = (lang: Lang) => ({ locale: OG_LOCALE[lang], alternateLocale: LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]) });
 /** The home page's addresses in every language. */
 export const homeAlternates = everyLang('/');
@@ -23,6 +23,13 @@ const HOME_TITLE: Partial<Record<Lang, string>> = {
   th: 'FeestFinder — คลับไนท์ เรฟ และเทศกาลดนตรี EDM',
   ja: 'FeestFinder — EDMのクラブナイト、レイブ、フェス',
   id: 'FeestFinder — Malam klub, rave, dan festival EDM',
+  zh: 'FeestFinder — EDM 俱乐部之夜、锐舞派对和音乐节',
+  ko: 'FeestFinder — EDM 클럽 나이트, 레이브, 페스티벌',
+  fr: 'FeestFinder — Soirées club, raves et festivals EDM',
+  de: 'FeestFinder — EDM-Clubnächte, Raves und Festivals',
+  es: 'FeestFinder — Noches de club, raves y festivales EDM',
+  nl: 'FeestFinder — EDM-clubnachten, raves en festivals',
+  ru: 'FeestFinder — клубные EDM-ночи, рейвы и фестивали',
 };
 /** The home page's head in a language; one city's list (app/(kd)/in) is the same page, so it shares it. */
 export function homeMetadata(lang: Lang): Metadata {

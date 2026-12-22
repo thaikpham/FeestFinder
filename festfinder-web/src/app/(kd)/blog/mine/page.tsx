@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { KdProvider } from '@/kd/runtime';
-import { WebFooter, WebNav } from '@/kd/web/chrome';
+import { WebNav } from '@/kd/web/chrome';
 import { MyPosts } from '@/kd/web/blog/editor';
 
 // The writer's side of the blog: theirs alone, never in search results.
@@ -12,7 +12,6 @@ export default function Page() {
       <div className="flex min-h-dvh flex-col" lang="vi">
         <WebNav lang="vi" current="blog" />
         <main id="main" className="kd-wrap min-h-dvh py-8"><div className="mx-auto w-full max-w-3xl"><MyPosts lang="vi" /></div></main>
-        <div className="mt-auto"><WebFooter lang="vi" /></div>
       </div>
     </KdProvider>
   );

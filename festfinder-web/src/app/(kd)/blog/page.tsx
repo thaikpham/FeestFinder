@@ -1,13 +1,10 @@
 import type { Metadata } from 'next';
-import { BlogPage } from '@/kd/web/blog/page';
+import { blogMetadata, BlogPage } from '@/kd/web/blog/page';
 
-export const revalidate = 120;
+// The EDM tree over the blog's posts (owner, 2026-12-16); /edm redirects here.
+export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: { absolute: 'Blog nhạc điện tử: dòng nhạc, tin tức, playlist, kỹ năng DJ, club và cafe | FeestFinder' },
-  description: 'Bài viết của cộng đồng FeestFinder về các dòng nhạc điện tử, tin tức âm nhạc, playlist, kiến thức và kỹ năng DJ, tổng hợp và review club, cafe ở châu Á.',
-  alternates: { canonical: '/blog', languages: { vi: '/blog', en: '/blog?lang=en', 'x-default': '/blog' } },
-};
+export const metadata: Metadata = blogMetadata('vi');
 
 export default function Page() {
   return <BlogPage lang="vi" />;

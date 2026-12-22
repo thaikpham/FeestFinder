@@ -20,7 +20,6 @@ import { Button, Chip, IconButton, LinkButton } from '../../ui/actions';
 import { Accordion, Card as Panel, DateBlock, Marker } from '../../ui/parts';
 import type { Card } from '../../types';
 import { EventCard } from '../card';
-import { WebFooter } from '../chrome';
 import { CollectionBar } from './bar';
 import { SAVED } from './copy';
 import { byDate, savedHref, type Collection, type CollectionItems, type SavedCard, type SavesPage } from './model';
@@ -85,10 +84,6 @@ export function SavedPage({ lang, initial }: { lang: Lang; initial: string | nul
     else history.replaceState(null, '', to);
   }, [lang]);
 
-  const otherLang = useMemo(
-    () => (lang === 'vi' ? { href: savedHref(cur, 'en'), label: 'English' } : { href: savedHref(cur, 'vi'), label: 'Tiếng Việt' }),
-    [lang, cur],
-  );
 
   let body;
   if (kd.session === undefined) {
@@ -101,7 +96,6 @@ export function SavedPage({ lang, initial }: { lang: Lang; initial: string | nul
   return (
     <>
       {body}
-      <div className="mt-auto"><WebFooter lang={lang} otherLang={otherLang} /></div>
     </>
   );
 }

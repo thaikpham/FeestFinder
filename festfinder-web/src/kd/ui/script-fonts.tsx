@@ -5,7 +5,7 @@
  * (scripts/fonts-css.ts writes it to /fonts/noto-sans-jp.css): this adds it the first time a page
  * shows a CJK character, and the browser then fetches only the slices those characters need.
  * Only text one can see counts: the page's data in a script (a Tokyo venue in the list's data) or a
- * template asks for nothing. Thai is small and always declared in kd/fonts.css.
+ * template asks for nothing; nor does a Chinese page. Thai is small and always declared in kd/fonts.css.
  */
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
@@ -29,7 +29,8 @@ function showsCjk(root: Node): boolean {
 export function ScriptFonts() {
   const path = usePathname();
   useEffect(() => {
-    if (document.querySelector(`link[href="${HREF}"]`)) return;
+    // A Chinese page reads in the device's own Chinese face (theme.css): Noto Sans JP draws the Japanese shapes.
+    if (document.documentElement.lang === 'zh' || document.querySelector(`link[href="${HREF}"]`)) return;
     const add = () => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';

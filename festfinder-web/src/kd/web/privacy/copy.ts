@@ -1,7 +1,7 @@
 /**
- * /privacy: the privacy policy in five languages. Each line is one {en, vi} pair, read with pick().
+ * /privacy: the privacy policy in every language of the site. Each line is one {en, vi} pair, read with pick().
  * Every line says what the code does: nothing here is promised that no route or job carries out.
- * The th, ja and id lines live in copy/asia/ (keyed by the English), and scripts/check-copy.ts
+ * The other languages' lines live in copy/lines/ (keyed by the English), and scripts/check-copy.ts
  * refuses a public line that lacks one.
  */
 import type { Dict } from '../../copy';

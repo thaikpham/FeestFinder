@@ -2,7 +2,7 @@
  * A branch of the EDM tree (/edm/<branch> and its languages; owner, 2026-12-11): its name, tempo
  * and words, the one action (its coming nights, the home list narrowed to it with ?branch=), its
  * styles, its next nights, its sub-genres (one that is a style of its own leads to that style's
- * nights) and the artists who play it. Server HTML; the cards are the list's and the directory's.
+ * nights), the artists who play it and two branches to try next, its kin in the family tree. Server HTML; the cards are the list's and the directory's.
  */
 import type { Lang } from '@/lib/api';
 import { jsonLdHtml, SITE_URL } from '@/lib/api';
@@ -15,24 +15,23 @@ import { buttonClass } from '../../ui/actions';
 import { InLang } from '@/kd/ui/in-lang';
 import { EventCard } from '../card';
 import { CARD } from '../card-fit';
-import { WebFooter, WebNav } from '../chrome';
+import { WebNav } from '../chrome';
 import { WEB } from '../copy';
 import { Crumbs } from '../crumbs';
 import { ArtistCard } from '../directory/card';
 import type { DirArtist } from '../directory/model';
 import { EDM } from './copy';
 import type { Branch } from './data';
-import { BpmBar, branchHref, styleHref } from './tree';
-import { AnthemCard } from './anthem';
+import { BpmBar, branchHref, styleHref, treeHref } from './tree';
+import { AnthemCard, AnthemRow } from './anthem';
 
 export const nightsHref = (key: string, lang: Lang) => inLang('/?branch=' + key, lang);
 
-export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { items: Card[]; total: number }; artists: DirArtist[]; lang: Lang }) {
+export function BranchPage({ b, next, nights, artists, lang }: { b: Branch; next: Branch[]; nights: { items: Card[]; total: number }; artists: DirArtist[]; lang: Lang }) {
   const T = pick(EDM, lang);
   const W = pick(WEB, lang);
   const name = tx(b.label, lang);
   const here = '/edm/' + b.key;
-  const otherLang = lang === 'vi' ? { href: here + '?lang=en', label: W.english } : { href: here, label: W.vietnamese };
   const lead = b.styles[0] ?? null;
   // The page's largest picture is its first night's cover: it loads first (one per page).
   const eager = nights.items.find((e) => e.coverUrl)?.id;
@@ -42,8 +41,8 @@ export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { 
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} />
-          <Crumbs label={W.crumbs} items={[{ name: T.title, href: inLang('/edm', lang) }, { name }]} />
-          <main id="main" className="kd-wrap flex flex-1 flex-col gap-12 pt-4">
+          <Crumbs label={W.crumbs} items={[{ name: T.title, href: treeHref(lang) }, { name }]} />
+          <main id="main" className="kd-wrap flex flex-1 flex-col gap-12 pt-4 pb-16 tab:pb-24">
             <header className="flex max-w-read flex-col gap-4">
               <h1 className="kd-d1">{name}</h1>
               <BpmBar b={b} />
@@ -118,13 +117,30 @@ export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { 
                 </ul>
               </section>
             ) : null}
+
+            {next.length ? (
+              <section aria-labelledby="edm-next" className="flex flex-col gap-4">
+                <h2 id="edm-next" className="kd-d3">{fill(T.ifYouLike, { b: b.short ?? name })}</h2>
+                <ul className="grid gap-x-12 gap-y-6 md:grid-cols-2">
+                  {next.map((x) => (
+                    <li key={x.key} className="flex min-w-0 flex-col gap-3 border-t border-line-1 pt-4">
+                      <Link href={branchHref(x.key, lang)} className="group flex flex-col gap-2">
+                        <h3 className="kd-hs group-hover:text-info">{tx(x.label, lang)}</h3>
+                        <BpmBar b={x} />
+                      </Link>
+                      {x.anthem ? <AnthemRow a={x.anthem} lang={lang} /> : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </main>
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([
             {
               '@context': 'https://schema.org', '@type': 'BreadcrumbList',
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'FeestFinder', item: SITE_URL + inLang('/', lang) },
-                { '@type': 'ListItem', position: 2, name: T.title, item: SITE_URL + inLang('/edm', lang) },
+                { '@type': 'ListItem', position: 2, name: T.title, item: SITE_URL + treeHref(lang) },
                 { '@type': 'ListItem', position: 3, name, item: SITE_URL + branchHref(b.key, lang) },
               ],
             },
@@ -142,7 +158,6 @@ export function BranchPage({ b, nights, artists, lang }: { b: Branch; nights: { 
               itemListElement: nights.items.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + inLang('/e/' + e.slug, lang) })),
             }] : []),
           ]) }} />
-          <div className="mt-auto pt-12"><WebFooter lang={lang} otherLang={otherLang} /></div>
         </div>
       </KdProvider>
     </InLang>

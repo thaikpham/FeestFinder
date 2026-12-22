@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { LINES } from '@/kd/copy/lines';
 import { Kit } from '@/kd/kit';
 import { KdProvider } from '@/kd/runtime';
 import { SkipLink } from '@/kd/ui/skip-link';
@@ -12,7 +13,7 @@ export default function KitPage() {
   return (
     <KdProvider lang="vi">
       <SkipLink lang="vi" />
-      <Kit />
+      <Kit lines={LINES} />
     </KdProvider>
   );
 }

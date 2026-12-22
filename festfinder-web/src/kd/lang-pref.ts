@@ -6,14 +6,13 @@
  * moved back to English, not even by an English link someone shared. Search engines and link
  * previews are never moved: each address stays the page in its own language.
  *
- * Pure, with no imports, so the screen checks can test it as it is (e2e/next/languages.spec.ts);
+ * Pure, importing only the list of languages, so the screen checks can test it as it is (e2e/next/languages.spec.ts);
  * kd/lang-default.ts repeats the few lines the browser needs, so no page's script carries this file.
  */
 
+import { ASKED_CODES, isLang, type Lang } from './langs.ts';
+
 export const LANG_COOKIE = 'ff_lang';
-const LANGS = ['vi', 'en', 'th', 'ja', 'id'] as const;
-type Lang = (typeof LANGS)[number];
-const isLang = (v: unknown): v is Lang => (LANGS as readonly string[]).includes(v as string);
 /** The language of a first visit (the same rule as kd/lang-default.ts DEFAULT_LANG). */
 export const DEFAULT_LANG: Lang = isLang(process.env.NEXT_PUBLIC_DEFAULT_LANG) ? process.env.NEXT_PUBLIC_DEFAULT_LANG : 'en';
 
@@ -27,9 +26,9 @@ const PAGES: readonly RegExp[] = [
   /^\/(e|o|c)\/[^/]+$/,
   /^\/a$/,
   /^\/a\/(style|city)\/[^/]+$/,
-  /^\/(a|p|blog)\/(?!(en|th|ja|id|new|mine|style|city)$)[^/]+$/,
+  new RegExp(`^/(a|p|blog)/(?!(${ASKED_CODES}|new|mine|style|city)$)[^/]+$`),
   /^\/(p|blog)$/,
-  /^\/edm(\/(?!(en|th|ja|id)$)[a-z-]+)?$/,
+  new RegExp(`^/edm/(?!(${ASKED_CODES})$)[a-z-]+$`),
   /^\/(about|advertise|privacy|saved|profile)$/,
   /^\/stats\/[^/]+$/,
 ];

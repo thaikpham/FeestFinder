@@ -171,12 +171,12 @@ FF.text = (loc: unknown, lang: Lang) => (loc && typeof loc === 'object' ? tx((lo
 FF.errorText = (e: any, lang: Lang) => (e && e.message) || (lang === 'vi' ? 'Đã có lỗi xảy ra' : 'Something went wrong');
 /** A /ui file. Next serves public/ui as it is, without the API's version stamp. */
 FF.asset = (url: string) => url;
-/** The map module (ui/map/ff-map.js) and MapLibre, loaded the first time a map opens. */
+/** The map module (ui/map/ff-map.js) and MapLibre, loaded the first time a map opens; `style`: the map's style on its way, whose tile archives are opened meanwhile. */
 let mapLoad: Promise<any> | null = null;
-FF.loadMap = function loadMap() {
+FF.loadMap = function loadMap(style?: Promise<unknown>) {
   if (!mapLoad) {
     const loading: Promise<any> = ((window as any).FFMap ? Promise.resolve() : FF.loadScript('/ui/map/ff-map.js'))
-      .then(() => (window as any).FFMap.load(FF.asset).then(() => (window as any).FFMap));
+      .then(() => (window as any).FFMap.load(FF.asset, style).then(() => (window as any).FFMap));
     loading.catch(() => { mapLoad = null; });
     mapLoad = loading;
   }

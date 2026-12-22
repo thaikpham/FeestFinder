@@ -1,3 +1,5 @@
+import { LANGS } from '../../../festfinder-web/src/kd/langs.ts';
+
 /**
  * Every screen, by who can open it: the routes the layout and health checks walk
  * (layout.spec.ts, wcag.spec.ts, health.spec.ts). Add a screen here when you add it.
@@ -10,13 +12,13 @@ export const ACCOUNTS = {
 };
 
 export type Role = 'visitor' | keyof typeof ACCOUNTS;
-/** The site's other languages: the public pages are walked in each (design v2 phase 15; English runs 20–30 % longer than Vietnamese). */
-export const OTHER_LANGS = ['en', 'th', 'ja', 'id'] as const;
+/** The site's other languages: the public pages are walked in each (design v2 phase 15; English runs 20–30 % longer than Vietnamese, German and Russian more). */
+export const OTHER_LANGS = LANGS.slice(1);
 /** A route in another language (`?lang=`), whatever its query already says. */
 export const inLang = (path: string, lang: string) => path + (path.includes('?') ? '&' : '?') + 'lang=' + lang;
 export const ROUTES: Record<Role, string[]> = {
   visitor: ['/', '/?city=ho-chi-minh', '/e/ravo', '/a', '/a/radar', '/a/slimv', '/a/hoaprox', '/a/style/techno', '/a/city/ho-chi-minh',
-    '/o/ravoent', '/about', '/advertise', '/blog', '/privacy', '/stats/venues', '/kit', '/edm', '/edm/techno'],
+    '/o/ravoent', '/about', '/advertise', '/blog', '/privacy', '/stats/venues', '/kit', '/edm/techno'],
   // /app, /app/list, /app/saved, /app/profile and /app/e/… lead to the site's pages since design v2 phase 4.
   fan: ['/profile', '/saved', '/app/notifications', '/app/alerts', '/app/settings',
     '/app/following', '/app/hyped', '/app/commission', '/app/plan/ravo', '/app/guide/ravo', '/app/live/hozo', '/app/recap/ravo-2025', '/blog/mine', '/blog/new'],

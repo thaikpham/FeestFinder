@@ -8,7 +8,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CaretRightIcon, MegaphoneIcon } from '@phosphor-icons/react/ssr';
 import { FF } from '@/runtime/ff';
-import { COMMON, pick, type Lang } from '../copy';
+import { COMMON, LANG_NAME, pick, type Lang } from '../copy';
 import { CRAFT } from '../craft';
 import { inLang } from '../link';
 import { useKd } from '../runtime';
@@ -21,7 +21,7 @@ import dynamic from 'next/dynamic';
 /** Loads after the page (growth plan card F): no page carries the install code at boot. */
 const InstallRow = dynamic(() => import('../ui/install').then((m) => m.InstallRow), { ssr: false });
 import { rememberLang, useChooseHref } from './lang';
-import { UsFlag, VnFlag } from '../ui/flags';
+import { Flag } from '../ui/flags';
 
 export interface MeCounts { saved: number; handle: string; commission: number }
 
@@ -103,8 +103,8 @@ function Row({ href, onClick, children, aside, hrefLang, icon }: { href?: string
 function LangAside({ lang }: { lang: Lang }) {
   return (
     <span className="inline-flex items-center gap-2">
-      {lang === 'vi' ? <VnFlag /> : <UsFlag />}
-      {lang === 'vi' ? 'Tiếng Việt' : 'English'}
+      <Flag lang={lang} />
+      {LANG_NAME[lang]}
     </span>
   );
 }
@@ -123,6 +123,7 @@ export function GuestHub({ lang, className }: { lang: Lang; className?: string }
         <Row href="/studio/new">{T.listEvent}</Row>
         <Row href={other} hrefLang={next} onClick={() => rememberLang(next)} aside={<LangAside lang={lang} />}>{T.language}</Row>
         <Row href={inLang('/about', lang)}>{T.about}</Row>
+        <Row href={inLang('/privacy', lang)}>{T.privacy}</Row>
         <Row onClick={feedback}>{T.feedback}</Row>
         <InstallRow lang={lang} />
       </div>
@@ -157,6 +158,8 @@ export function MeHub({ lang, className }: { lang: Lang; className?: string }) {
         <Row href="/studio/new">{T.listEvent}</Row>
         <Row href={other} hrefLang={next} onClick={() => rememberLang(next, true)} aside={<LangAside lang={lang} />}>{T.language}</Row>
         <Row href="/app/settings">{T.settings}</Row>
+        <Row href={inLang('/about', lang)}>{T.about}</Row>
+        <Row href={inLang('/privacy', lang)}>{T.privacy}</Row>
         <Row onClick={feedback}>{T.feedback}</Row>
         <Row onClick={() => kd.signOut()}>{pick(COMMON, lang).signOut}</Row>
       </div>

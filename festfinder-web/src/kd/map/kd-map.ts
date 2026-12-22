@@ -68,6 +68,8 @@ export interface KdMapOptions {
   bounds?: Box;
   /** The closest zoom fitting `bounds` may reach (one pin, or a few on one street). */
   fitMaxZoom?: number;
+  /** The room a fit leaves at the edges (40px). */
+  fitPadding?: number | { top: number; right: number; bottom: number; left: number };
   center?: [number, number];
   zoom?: number;
   interactive?: boolean;
@@ -103,7 +105,7 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const STYLE = '/map/style.json';
 
 async function maplibre(): Promise<any> {
-  const FFMap = await FF.loadMap();
+  const FFMap = await FF.loadMap(kdStyle());
   return FFMap.load(FF.asset);
 }
 
@@ -122,7 +124,7 @@ export async function createKdMap(el: HTMLElement, opts: KdMapOptions): Promise<
   const map = new m.Map({
     container: el,
     style,
-    ...(opts.bounds ? { bounds: opts.bounds, fitBoundsOptions: { padding: 40, maxZoom: opts.fitMaxZoom ?? 17 } } : { center: opts.center, zoom: opts.zoom ?? 13 }),
+    ...(opts.bounds ? { bounds: opts.bounds, fitBoundsOptions: { padding: opts.fitPadding ?? 40, maxZoom: opts.fitMaxZoom ?? 17 } } : { center: opts.center, zoom: opts.zoom ?? 13 }),
     ...(opts.cooperative ? {
       cooperativeGestures: true,
       locale: {
@@ -310,7 +312,7 @@ export async function createKdMap(el: HTMLElement, opts: KdMapOptions): Promise<
       const b = map.getBounds();
       return [r3(Math.max(-180, b.getWest())), r3(Math.max(-85, b.getSouth())), r3(Math.min(180, b.getEast())), r3(Math.min(85, b.getNorth()))];
     },
-    fit(box, animate, maxZoom) { map.fitBounds(box, { padding: 40, maxZoom: maxZoom ?? opts.fitMaxZoom ?? 17, animate: animate !== false, duration: 600 }); },
+    fit(box, animate, maxZoom) { map.fitBounds(box, { padding: opts.fitPadding ?? 40, maxZoom: maxZoom ?? opts.fitMaxZoom ?? 17, animate: animate !== false, duration: 600 }); },
     flyTo(at, zoom) { map.easeTo({ center: [at.lng, at.lat], zoom: zoom ?? Math.max(map.getZoom(), 13) }); },
     zoom(by) { map.easeTo({ zoom: map.getZoom() + by }); },
     resize() { map.resize(); },

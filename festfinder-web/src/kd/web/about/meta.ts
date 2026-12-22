@@ -7,7 +7,7 @@ import { type Lang, langOf as langFrom, LANGS, type Pair, tx } from '../../copy'
 
 export type SearchProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** ?lang=en|th|ja|id opens that language's page; anything else is Vietnamese. */
+/** ?lang=<a language of kd/langs.ts> opens that language's page; anything else is Vietnamese. */
 export const langOf = async (searchParams: SearchProps['searchParams']): Promise<Lang> => langFrom((await searchParams).lang);
 
 export function sitePageMetadata(path: string, title: Pair, description: Pair, lang: Lang): Metadata {
