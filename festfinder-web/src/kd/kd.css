@@ -41,6 +41,8 @@
   /* ---- type: size, leading, tracking, weight and colour in one ---- */
   .kd-d0 { font-size: var(--text-d0); line-height: 0.96; letter-spacing: -0.045em; font-weight: 700; color: var(--color-fg-1); text-wrap: balance; }
   .kd-d1 { font-size: var(--text-d1); line-height: 1; letter-spacing: -0.04em; font-weight: 700; color: var(--color-fg-1); text-wrap: balance; }
+  /* Russian's long words ("конфиденциальности") fit a phone's width. */
+  html:lang(ru) .kd-d1 { font-size: min(var(--text-d1), 8.4vw); }
   .kd-d2 { font-size: 32px; line-height: 1.06; letter-spacing: -0.035em; font-weight: 700; color: var(--color-fg-1); text-wrap: balance; }
   .kd-d3 { font-size: 24px; line-height: 1.15; letter-spacing: -0.025em; font-weight: 700; color: var(--color-fg-1); text-wrap: balance; }
   .kd-h { font-size: 17px; line-height: 1.3; letter-spacing: -0.015em; font-weight: 600; color: var(--color-fg-1); }

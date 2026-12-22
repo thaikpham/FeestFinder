@@ -140,7 +140,7 @@ export function Dashboard({ lang, heading, events, today, city, styles, branches
     weekend: { title: T.weekend, rows: weekend },
     free: { title: T.free, rows: free },
   };
-  const nights = choice && !note && lists[choice].rows.length ? lists[choice] : { title: T.comingUp, rows: coming };
+  const { title: nightsTitle, rows: nightsRows } = choice && !note && lists[choice].rows.length ? lists[choice] : { title: T.comingUp, rows: coming };
   /** A chip picks the timeline's nights, or goes back to every coming night when chosen again; the timeline is brought into view with the choice applied. */
   const choose = (c: Choice) => {
     flushSync(() => { setChoice(choice === c ? null : c); setShow(PAGE); });
@@ -153,12 +153,16 @@ export function Dashboard({ lang, heading, events, today, city, styles, branches
     document.getElementById(dayAnchor(day))?.scrollIntoView({ block: 'start', behavior: smooth() });
   };
   /** A night's pin button: the map wakes, comes into view and flies to it. */
-  const toMap = (e: HomeEvent) => {
+  const toMap = useCallback((e: HomeEvent) => {
     // MapLibre starting up cuts a smooth scroll short: a map not drawn yet is reached at once.
-    document.getElementById('map')?.scrollIntoView({ block: 'start', behavior: live ? smooth() : 'auto' });
+    const map = document.getElementById('map');
+    map?.scrollIntoView({ block: 'start', behavior: map.querySelector('canvas') ? smooth() : 'auto' });
     setLive(true);
     setFocus((f) => ({ id: e.id, n: (f?.n ?? 0) + 1 }));
-  };
+  }, []);
+  // Kept between renders: the map waking and taking over must not draw the timeline and the calendar again.
+  const timeline = useMemo(() => (nightsRows.length ? <Timeline lang={lang} title={nightsTitle} rows={nightsRows} today={today} now={now} show={show} onMore={() => setShow((n) => n + PAGE)} onFocus={toMap} /> : null), [lang, nightsTitle, nightsRows, today, now, show, toMap]);
+  const calendar = useMemo(() => <Calendar lang={lang} events={shown} today={today} now={now} city={city} siteUrl={siteUrl} />, [lang, shown, today, now, city, siteUrl]);
   return (
     <main id="main" className="flex flex-1 flex-col pb-16 tab:pb-24">
       <div className="relative">
@@ -208,8 +212,8 @@ export function Dashboard({ lang, heading, events, today, city, styles, branches
       </div>
       {asked ? null : highlight}
       {banner}
-      {nights.rows.length ? <Timeline lang={lang} title={nights.title} rows={nights.rows} today={today} now={now} show={show} onMore={() => setShow((n) => n + PAGE)} onFocus={toMap} /> : null}
-      <Calendar lang={lang} events={shown} today={today} now={now} city={city} siteUrl={siteUrl} />
+      {timeline}
+      {calendar}
     </main>
   );
 }

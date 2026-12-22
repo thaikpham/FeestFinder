@@ -61,6 +61,9 @@ const QUIET = new Set(['/', '/e/ravo']);
  * phone set there.
  */
 const SCREENS: [Who, string, number, number, number, Place?][] = [
+  // 2026-12-22: the home map starts as soon as the page has loaded, not five seconds later (owner: the map comes first), so MapLibre's own
+  // start falls inside the window: the five home rows measured 144–225 ms on a quiet machine (150 and 200 → 250). With the real tiles, which
+  // these checks do not load, a phone at 4× blocks about 470 ms (130 before) and has its map at 4.3 s instead of 9.9.
   // 2026-12-11: the map is the home page, with the week strip and the timeline's 24 nights in the server's HTML (owner): boot JS stays 187 KB,
   // TBT measured 114–125 ms on / and 154–170 ms on its English and city rows (hydrating the timeline): / 100 → 150, those rows 150 → 200.
   // 2026-12-04: Next 16.3.6 → 16.4.6, the version OpenNext needs to run the site on Cloudflare Workers (docs/CLOUDFLARE.md; owner):
@@ -74,15 +77,15 @@ const SCREENS: [Who, string, number, number, number, Place?][] = [
   // 2026-10-20 (later): the wizard measured 210 twice after the owner's requests (breadcrumbs left the client bundle).
   // 2026-10-20: the story images left the runtime for a chunk of their own (runtime/story.ts), which paid for the install strip and the worker (growth plan card F) and lowered the event page, an organiser, the artists and Studio.
   // 2026-10-23: the map view, the worker's registration, the account menu's items and the install strip load when they are needed, and the public frame's tab bar left the back offices' shell (ui/tabbar.tsx): 2–10 KB less on every public screen (measured +1).
-  ['visitor', '/', 187, 150, 6], ['visitor', '/e/ravo', 190, 200, 6], ['visitor', '/a', 196, 150, 6], ['visitor', '/a/slimv', 192, 150, 6],
+  ['visitor', '/', 187, 250, 6], ['visitor', '/e/ravo', 190, 200, 6], ['visitor', '/a', 196, 150, 6], ['visitor', '/a/slimv', 192, 150, 6],
   ['visitor', '/o/ravoent', 191, 200, 6], ['visitor', '/about', 168, 150, 6],
-  ['visitor', '/', 187, 150, 6, { timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN', country: 'VN' }],
+  ['visitor', '/', 187, 250, 6, { timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN', country: 'VN' }],
   // The home page in English.
-  ['visitor', '/?lang=en', 187, 200, 6],
+  ['visitor', '/?lang=en', 187, 250, 6],
   // A city page drawn on the server: nothing under it may rise.
-  ['visitor', '/?city=ha-noi', 187, 150, 6],
+  ['visitor', '/?city=ha-noi', 187, 250, 6],
   // One city with events.
-  ['visitor', '/?city=ho-chi-minh&lang=en', 187, 200, 6],
+  ['visitor', '/?city=ho-chi-minh&lang=en', 187, 250, 6],
   // 2026-12-16: the blog opens with the EDM tree's drawings (owner; /edm leads there): server HTML, the play buttons and the posts' tabs;
   // measured JS 182 KB. Its pictures are the first posts' covers (lazy, low), 10–60 KB each on the live site.
   ['visitor', '/blog', 182, 200, 250],
@@ -94,7 +97,8 @@ const SCREENS: [Who, string, number, number, number, Place?][] = [
   ['organizer', '/studio', 197, 100, 8], ['organizer', '/studio/new', 208, 100, 4],
   // 2026-10-28: the artist studio, which production showed shifting on its profile form (fixed with /me/artist's form options).
   ['artist', '/studio/artist', 207, 100, 8],
-  ['admin', '/console', 200, 100, 8],
+  // 2026-12-22: twelve languages (2026-12-16) made the bundler split the Console's shared parts in two chunks, which gzip a kilobyte worse (measured 202).
+  ['admin', '/console', 202, 100, 8],
 ];
 
 /**
