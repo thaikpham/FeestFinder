@@ -11,7 +11,7 @@ description: Add or launch a city in FeestFinder (places, currency, timezone, ma
    ```bash
    cd festfinder-backend && bash scripts/build-tiles.sh
    ```
-   Then upload both archives to the R2 bucket `feestfinder-tiles` (served from `https://tiles.feestfinder.com`) under a **new** folder named after the planet build (`tiles/<build>/…`; the old folder is cached for a year), from `festfinder-backend/cloudflare`:
+   Then upload both archives to the R2 bucket `feestfinder-tiles` (served from `https://tiles.feestfinder.com`) under a **new** folder named after the planet build (`tiles/<build>/…`; Cloudflare's edge and browsers keep each file a month), from `festfinder-backend/cloudflare`:
    ```bash
    npx wrangler r2 object put feestfinder-tiles/tiles/<build>/feestfinder-cities.pmtiles --file <path> --remote
    npx wrangler r2 object put feestfinder-tiles/tiles/<build>/feestfinder-world.pmtiles --file <path> --remote
