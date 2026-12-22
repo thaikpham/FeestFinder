@@ -1,6 +1,6 @@
 name: Uptime
 
-# The "Liên tục" item of artboard 23: feestfinder.com checked from outside Vercel every 30 minutes (15 until 2026-11-06).
+# The "Liên tục" item of artboard 23: feestfinder.com checked from outside Cloudflare every 30 minutes (15 until 2026-11-06).
 # The site's home page, the API through the site's proxy with its database (/health), the event
 # list and the sitemap must answer 200 within the time docs/RELIABILITY.md allows; a failed run is
 # GitHub's usual email to whoever last changed this file. Read-only: nothing is written anywhere.
@@ -29,7 +29,8 @@ jobs:
           set -u
           failed=0
           # path, then the most seconds it may take (the SLO's p95 is lower; this only catches an outage)
-          for check in "/ 8" "/health 5" "/events?limit=1 5" "/sitemap.xml 15"; do
+          # The home page is asked for with its language: "/" alone sends a first visit to /?lang=en (307).
+          for check in "/?lang=en 8" "/health 5" "/events?limit=1 5" "/sitemap.xml 15"; do
             set -- $check
             out=$(curl -sS -o /tmp/body -w '%{http_code} %{time_total}' --retry 2 --retry-delay 10 --retry-all-errors --max-time "$2" "$SITE$1" 2>&1) || true
             code=${out%% *}
