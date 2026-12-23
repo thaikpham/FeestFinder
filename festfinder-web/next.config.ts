@@ -113,6 +113,8 @@ const config: NextConfig = {
         ...DIRECTORY_FILTERS.map((has) => ({ source: '/a', has: [has], destination: '/a-search' })),
         { source: '/a', has: [{ type: 'query', key: 'lang', value: 'en' }], destination: '/a/en' },
         { source: '/a', has: [{ type: 'query', key: 'lang', value: `(?<lang>${LINE_CODES})` }], destination: '/a-all/:lang' },
+        // A stage of the course (owner, 2026-12-23): /blog/hoc/<stage>?lang=… is a page of its own in every language.
+        { source: '/blog/hoc/:stage', has: [{ type: 'query', key: 'lang', value: `(?<lang>${ASKED_CODES})` }], destination: '/blog/hoc/:stage/:lang' },
         // /blog speaks every language (the EDM tree is on it, owner 2026-12-16); a post's frame Vietnamese and English, which every
         // other language reads. A post keeps the language it was written in.
         { source: '/blog/:slug', has: [{ type: 'query', key: 'lang', value: `(${ASKED_CODES})` }], destination: '/blog/:slug/en' },
@@ -171,6 +173,9 @@ const config: NextConfig = {
       { source: '/p', destination: '/', permanent: true },
       { source: '/p/:path*', destination: '/', permanent: true },
       { source: `/blog/:lang(${ASKED_CODES})`, destination: '/blog?lang=:lang', permanent: true },
+      // The course (owner, 2026-12-23) is on the blog; its stages have the pages.
+      { source: '/blog/hoc', destination: '/blog', permanent: false },
+      { source: `/blog/hoc/:stage/:lang(${ASKED_CODES})`, destination: '/blog/hoc/:stage?lang=:lang', permanent: true },
       { source: '/blog/:slug/en', destination: '/blog/:slug?lang=en', permanent: true },
       { source: '/a/:slug/en', destination: '/a/:slug?lang=en', permanent: true },
       { source: '/a/:by(style|city)/:slug/en', destination: '/a/:by/:slug?lang=en', permanent: true },

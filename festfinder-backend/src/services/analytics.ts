@@ -15,7 +15,7 @@ import { sha256 } from '../lib/crypto.ts';
 // wizard_step {kind: basics|when|tickets|review|signin|submitted|promote, role: guest|organizer} the Studio wizard's draft-to-submit rate;
 // web_vital {kind: LCP|INP|CLS, value, rating: good|needs-improvement|poor} how fast pages are for real people (design v2 phase 7);
 // news_click {source, kind: topic} which publishers and topics of the news feed people open.
-export const CLIENT_EVENTS = ['page_view', 'search', 'directory_filter', 'artist_view', 'event_view', 'ticket_click', 'role_picker_shown', 'share', 'mix_play', 'ride_click', 'nav_click', 'card_open', 'wizard_step', 'web_vital', 'install_prompt', 'install', 'news_click'] as const;
+export const CLIENT_EVENTS = ['page_view', 'search', 'directory_filter', 'artist_view', 'event_view', 'ticket_click', 'role_picker_shown', 'share', 'mix_play', 'ride_click', 'nav_click', 'card_open', 'wizard_step', 'web_vital', 'install_prompt', 'install', 'news_click', 'learn_step'] as const;
 /** Events only the server records. */
 export const SERVER_EVENTS = ['role_chosen', 'profile_claimed', 'gig_reported', 'gig_posted', 'gig_applied', 'booking_requested', 'signed_up', 'blog_post_created', 'mix_liked', 'mix_commented', 'feedback_sent', 'agent_call', 'chat_sent'] as const;
 export type AnalyticsEvent = (typeof CLIENT_EVENTS)[number] | (typeof SERVER_EVENTS)[number];

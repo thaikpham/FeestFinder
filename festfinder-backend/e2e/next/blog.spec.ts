@@ -136,16 +136,16 @@ test('the team approves the waiting editorial posts in one go, and the blog show
  */
 const BLOG_HTML_KB = 35;
 
-test('the list sends only what its cards draw, its pictures wait under the drawings, and "Tải thêm" adds the next', async ({ page }) => {
+test('the list sends only what its cards draw, its pictures wait under the tree, and "Tải thêm" adds the next', async ({ page }) => {
   const html = await (await page.request.get('/blog')).text();
   const kb = gzipSync(html).length / 1024;
   expect(kb, `/blog is ${kb.toFixed(1)} KB gzipped`).toBeLessThanOrEqual(BLOG_HTML_KB);
   // No post's facts, questions or sources ride along with the cards, in the HTML or the page's data.
   expect(html).not.toMatch(/\\?"(facts|faq|sources|body)\\?":/);
 
-  // Every post is one link away, by category, folded under the cards.
+  // Every post is one link away, by category, folded under the cards (the last fold: the course's stages come before).
   const { total } = await (await page.request.get('/posts?limit=1')).json();
-  const index = html.slice(html.indexOf('<details'));
+  const index = html.slice(html.lastIndexOf('<details'));
   expect(new Set(index.match(/href="\/blog\/[^"?]+"/g)).size).toBe(total);
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -153,7 +153,7 @@ test('the list sends only what its cards draw, its pictures wait under the drawi
   const covers = page.locator('main article img.kd-cover');
   await expect(page.locator('main article')).toHaveCount(24);
   expect(await covers.count()).toBeGreaterThan(1);
-  // The sound map fills the first screen (owner, 2026-12-16): every cover waits its turn, lazy and low.
+  // The EDM tree fills the first screen (owner, 2026-12-16): every cover waits its turn, lazy and low.
   await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(0);
   await expect(page.locator('main article img.kd-cover:not([loading="lazy"][fetchpriority="low"])')).toHaveCount(0);
 

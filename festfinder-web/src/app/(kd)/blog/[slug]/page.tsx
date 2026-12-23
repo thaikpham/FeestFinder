@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { seoMetadata } from '@/components/seo-meta';
-import { BlogPostPage, loadPost } from '@/kd/web/blog/page';
+import { BlogPostPage, loadPost } from '@/kd/web/blog/post-page';
 
 export const revalidate = 120;
 

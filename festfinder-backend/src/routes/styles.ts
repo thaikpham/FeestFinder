@@ -6,7 +6,7 @@ import { L } from '../lib/i18n.ts';
 import { isStyle, styleByKey } from '../lib/styles.ts';
 import { BRANCHES } from '../lib/branches.ts';
 import { ANTHEMS } from '../lib/anthems.ts';
-import { LINEAGE } from '../lib/lineage.ts';
+import { LINEAGE, ROWS } from '../lib/lineage.ts';
 import { comingNightStyles } from './catalog.ts';
 import { parse, uuid } from '../lib/validate.ts';
 import { requireAdmin } from '../http/guards.ts';
@@ -61,8 +61,8 @@ export default async function styleRoutes(app: FastifyInstance) {
         const guide = guides.find((g) => g.styles[0] === b.styles[0]) ?? guides.find((g) => b.styles.includes(g.styles[0])) ?? null;
         return {
           key: b.key, label: b.label, bpm: b.bpm, desc: b.desc,
-          // Its place on the sound map and in the family tree (lib/lineage.ts).
-          short: LINEAGE[b.key].short, energy: LINEAGE[b.key].energy, origin: LINEAGE[b.key].origin,
+          // Its place on the tree's drawing (lib/lineage.ts).
+          short: LINEAGE[b.key].short, energy: LINEAGE[b.key].energy, origin: LINEAGE[b.key].origin, row: ROWS.indexOf(b.key),
           nights: mine.length, tonight: mine.filter((r) => r.tonight).length,
           styles: b.styles.map((k) => ({ ...styleItem(k), nights: perStyle.get(k) ?? 0 })),
           subs: b.subs,

@@ -82,25 +82,25 @@ test('a Japanese event page writes its dates the Japanese way and brings its fon
   expect(problems).toEqual([]);
 });
 
-// The languages of 2026-12-16: each reads its own lines, weekdays and dates on the home page, an event, the directory and the EDM tree.
+// The languages of 2026-12-16: each reads its own lines, weekdays and dates on the home page, an event, the directory and the blog's course.
 const OWN = {
-  zh: ['每一个 EDM 之夜，尽在一张地图', '星期六 9月19日', '声音地图'],
-  ko: ['모든 EDM 나이트를 한 지도에서', '토요일 9월 19일', '사운드 맵'],
-  fr: ['Toutes les nuits EDM, sur une seule carte', 'samedi 19 sept.', 'Carte sonore'],
-  de: ['Jede EDM-Nacht auf einer Karte', 'Samstag 19. Sept.', 'Klangkarte'],
-  es: ['Todas las noches EDM, en un solo mapa', 'sábado 19 sept', 'Mapa sonoro'],
-  nl: ['Elke EDM-nacht op één kaart', 'zaterdag 19 sep', 'Klankkaart'],
-  ru: ['Все EDM-ночи на одной карте', 'суббота 19 сент.', 'Звуковая карта'],
+  zh: ['每一个 EDM 之夜，尽在一张地图', '星期六 9月19日', '学习曲风'],
+  ko: ['모든 EDM 나이트를 한 지도에서', '토요일 9월 19일', '장르 배우기'],
+  fr: ['Toutes les nuits EDM, sur une seule carte', 'samedi 19 sept.', 'Apprendre les genres'],
+  de: ['Jede EDM-Nacht auf einer Karte', 'Samstag 19. Sept.', 'Die Genres lernen'],
+  es: ['Todas las noches EDM, en un solo mapa', 'sábado 19 sept', 'Aprende los géneros'],
+  nl: ['Elke EDM-nacht op één kaart', 'zaterdag 19 sep', 'Leer de genres'],
+  ru: ['Все EDM-ночи на одной карте', 'суббота 19 сент.', 'Изучить жанры'],
 };
-for (const [lang, [home, day, tree]] of Object.entries(OWN)) {
-  test(`${lang}: the home page, an event and the blog's EDM tree read in their language, with no Japanese font`, async ({ page }) => {
+for (const [lang, [home, day, course]] of Object.entries(OWN)) {
+  test(`${lang}: the home page, an event and the blog's course read in their language, with no Japanese font`, async ({ page }) => {
     const problems = await open(page, `/?lang=${lang}`);
     await expect(page.getByRole('heading', { level: 1, name: home })).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.lang)).toBe(lang);
     await page.goto(`/e/ravo?lang=${lang}`);
     await expect(page.getByText(day).first()).toBeVisible();
     await page.goto(`/blog?lang=${lang}`);
-    await expect(page.getByRole('heading', { level: 2, name: tree })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: course })).toBeVisible();
     await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
     await expect(page.locator('link[href="/fonts/noto-sans-jp.css"]')).toHaveCount(0);
     expect(problems).toEqual([]);
@@ -108,7 +108,7 @@ for (const [lang, [home, day, tree]] of Object.entries(OWN)) {
 }
 
 test('a language in a path leads to the address that names it; one the site does not speak is no page', async ({ request }) => {
-  for (const [path, to] of [['/zh', '/?lang=zh'], ['/a/ko', '/a?lang=ko'], ['/edm/de', '/blog?lang=de'], ['/blog/ko', '/blog?lang=ko'], ['/edm/techno/ru', '/edm/techno?lang=ru'], ['/in/ha-noi/fr', '/?city=ha-noi&lang=fr']]) {
+  for (const [path, to] of [['/zh', '/?lang=zh'], ['/a/ko', '/a?lang=ko'], ['/edm/de', '/blog?lang=de'], ['/blog/ko', '/blog?lang=ko'], ['/edm/techno/ru', '/edm/techno?lang=ru'], ['/blog/hoc/bass/fr', '/blog/hoc/bass?lang=fr'], ['/in/ha-noi/fr', '/?city=ha-noi&lang=fr']]) {
     const res = await request.get(path, { maxRedirects: 0 });
     expect(res.status(), path).toBe(308);
     expect(res.headers().location, path).toBe(to);
@@ -139,6 +139,7 @@ test('a first visit reads English; the language a person picks is kept, and a sh
   expect(at('/blog/some-post', '', 'en')).toBe('/blog/some-post?lang=en');
   expect(at('/blog', '?category=news', null)).toBe('/blog?category=news&lang=en');
   expect(at('/edm/techno', '?lang=en', 'vi')).toBe('/edm/techno');
+  expect(at('/blog/hoc/goc-re', '', 'en')).toBe('/blog/hoc/goc-re?lang=en');
   expect(langRedirect({ path: '/edm/techno', search: '?setlang=en', cookie: 'vi', ua: CHROME })).toEqual({ to: '/edm/techno?lang=en', set: 'en' });
   expect(at('/e/ravo', '', null, 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).toBeNull();
   for (const p of ['/studio', '/blog/new', '/console', '/e/ravo.md']) expect(at(p, '', null)).toBeNull();

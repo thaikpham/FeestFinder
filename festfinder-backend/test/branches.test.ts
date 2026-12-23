@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { setup, type TestEnv } from './helpers.ts';
 import { BRANCHES, BRANCH_KEYS, branchOfStyle, branchProblems } from '../src/lib/branches.ts';
 import { ANTHEMS } from '../src/lib/anthems.ts';
-import { LINEAGE, lineageProblems } from '../src/lib/lineage.ts';
+import { LINEAGE, lineageProblems, ROWS } from '../src/lib/lineage.ts';
 import { classifyStyles, STYLE_KEYS } from '../src/lib/styles.ts';
 
 /*
@@ -44,18 +44,17 @@ describe('the tree', () => {
     }
   });
 
-  it('places every branch once on the sound map and in the family tree, no child older than its parent, each with a source', () => {
+  it('places every branch once on the tree, decade after decade, no child above its parent, each with a source', () => {
     assert.deepEqual(lineageProblems(), []);
     for (const [key, l] of Object.entries(LINEAGE)) {
       assert.match(l.source, /^https:\/\//, key);
       assert.ok(l.origin.place.en && l.origin.place.vi, key);
     }
-    // One tempo, two places on the map: what the picture is for.
+    // One tempo, two sizes of point: what the energy is for.
     assert.ok(LINEAGE.trance.energy > LINEAGE.techno.energy);
-    // The site places each one by hand (web/edm/family.tsx): a new branch needs its spot there.
-    const web = readFileSync(new URL('../../festfinder-web/src/kd/web/edm/family.tsx', import.meta.url), 'utf8');
-    const spots = web.slice(web.indexOf('const SPOT'), web.indexOf('};', web.indexOf('const SPOT')));
-    for (const key of BRANCH_KEYS) assert.match(spots, new RegExp(`^  '?${key}'?: `, 'm'), `${key} has a spot`);
+    // One row each, a child under every genre it grew out of: the lines only ever go down.
+    assert.deepEqual([...ROWS].sort(), [...BRANCH_KEYS].sort());
+    for (const key of ROWS) for (const p of LINEAGE[key].origin.from) assert.ok(ROWS.indexOf(p) < ROWS.indexOf(key), `${key} under ${p}`);
   });
 
   it('keeps the site’s style names equal to the API’s', () => {
@@ -104,8 +103,8 @@ describe('GET /styles and ?branch=', () => {
     // Each branch carries its classic (lib/anthems.ts).
     assert.equal(techno.anthem.youtube, ANTHEMS.techno.youtube);
     assert.equal(techno.anthem.listen.length, 3);
-    // And its place in the two drawings (lib/lineage.ts), without the source it was read from.
-    assert.deepEqual([techno.short, techno.energy, techno.origin.from, techno.source], ['Techno', LINEAGE.techno.energy, ['house', 'breaks'], undefined]);
+    // And its place on the tree (lib/lineage.ts), without the source it was read from.
+    assert.deepEqual([techno.short, techno.energy, techno.row, techno.origin.from, techno.source], ['Techno', LINEAGE.techno.energy, ROWS.indexOf('techno'), ['house', 'breaks'], undefined]);
     const hard = techno.styles.find((s: { key: string }) => s.key === 'hard-techno');
     assert.equal(hard.label.vi, 'Hard techno');
     assert.ok(hard.nights >= 1);
