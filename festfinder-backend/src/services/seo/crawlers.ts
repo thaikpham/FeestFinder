@@ -3,6 +3,7 @@ import { many, type Queryable } from '../../db/index.ts';
 import { directoryPages } from './directory.ts';
 import { baseOf, esc, PUBLIC_EVENT } from './shared.ts';
 import { BRANCHES } from '../../lib/branches.ts';
+import { stagesWith } from '../../lib/course.ts';
 
 /* What crawlers read about the site: robots.txt, the sitemap, IndexNow. Part of services/seo.ts. */
 
@@ -77,6 +78,8 @@ export async function sitemapPages(ctx: Ctx): Promise<SitemapPage[]> {
     // The blog, the EDM tree at its head (owner, 2026-12-16), and the tree's fourteen branches (lib/branches.ts).
     { path: '/blog', lastmod: day(now), priority: 0.7, langs: 'every' },
     ...BRANCHES.map((b): SitemapPage => ({ path: `/edm/${b.key}`, lastmod: day(now), priority: 0.6, langs: 'every' })),
+    // The course's stages (lib/course.ts).
+    ...stagesWith(new Set(posts.map((x) => x.slug))).map((s): SitemapPage => ({ path: `/blog/hoc/${s.slug}`, lastmod: day(now), priority: 0.6, langs: 'every' })),
     ...every('/e/', events, 0.9),
     ...every('/o/', orgs, 0.6),
     ...every('/a/', artists, 0.6),

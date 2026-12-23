@@ -41,7 +41,7 @@ export async function StyleHub({ style, lang, except }: { style: string; lang: L
     <section aria-labelledby={`hub-${style}`} className="flex max-w-read flex-col gap-3" lang={lang}>
       <h2 id={`hub-${style}`} className="kd-h">{fill(T.hubTitle, { s: name })}</h2>
       <ul className="flex flex-wrap gap-x-1.5 gap-y-2">
-        {links.map((l) => <li key={l.href + l.label}><a href={l.href} className="kd-hit inline-flex items-center"><span className="kd-tag">{l.label}</span></a></li>)}
+        {links.map((l) => <li key={l.href + l.label} className="min-w-0"><a href={l.href} className="kd-hit inline-flex max-w-full items-center"><span className="kd-tag min-w-0"><span className="kd-ell">{l.label}</span></span></a></li>)}
       </ul>
       {hub.charts.map((c) => (
         <div key={c.id} className="flex flex-col gap-2 rounded-card bg-surface-1 p-4">

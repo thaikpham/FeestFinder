@@ -88,9 +88,13 @@ const SCREENS: [Who, string, number, number, number, Place?][] = [
   ['visitor', '/?city=ho-chi-minh&lang=en', 187, 250, 6],
   // 2026-12-16: the blog opens with the EDM tree's drawings (owner; /edm leads there): server HTML, the play buttons and the posts' tabs;
   // measured JS 182 KB. Its pictures are the first posts' covers (lazy, low), 10–60 KB each on the live site.
-  ['visitor', '/blog', 182, 200, 250],
+  // 2026-12-23: with the course beside the tree, and a post's and a branch's parts no longer sent with it (post-page.tsx, edm/head.ts): 177 KB.
+  ['visitor', '/blog', 178, 200, 250],
   // 2026-12-11: a branch of the EDM tree (owner): server HTML, chips and cards; measured JS 171 KB, TBT 182 ms, pictures 5 KB.
-  ['visitor', '/edm/techno', 172, 200, 6],
+  // 2026-12-23: a branch is a lesson of the course (owner): its beat to take apart and its questions, measured 174 KB, TBT 160 ms (the
+  // synth comes at the first press). A stage's page: the lead and the ticks, 169 KB; its test comes when it opens.
+  ['visitor', '/edm/techno', 175, 200, 6],
+  ['visitor', '/blog/hoc/goc-re', 170, 200, 6],
   // 2026-10-23 (later): the skip link is drawn by each frame without a store of its own (ui/skip-link.tsx): /saved a kilobyte lighter (measured +1).
   ['fan', '/profile', 200, 150, 6], ['fan', '/saved', 193, 150, 6],
   // 2026-10-28: the wizard reads its price line from web/price.ts, without the event card (and its save toggle and links): 4 KB less (measured +1).

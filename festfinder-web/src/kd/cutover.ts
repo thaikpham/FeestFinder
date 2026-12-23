@@ -21,6 +21,8 @@ export const CUTOVER: readonly RegExp[] = [
   // The blog: the list, one post, its author's page, a new one, one's own; both languages.
   /^\/blog(\/(en|new|mine))?$/,
   /^\/blog\/(?!(en|new|mine)(\/|$))[^/]+(\/(en|edit))?$/,
+  // The course's stages (?lang= is rewritten to a page of its own).
+  /^\/blog\/hoc\/[a-z-]+$/,
   // Public collections, both languages.
   /^\/c\/[^/]+(\/en)?$/,
   // Saved events and collections, the about, advertising and privacy pages, one explore stat.

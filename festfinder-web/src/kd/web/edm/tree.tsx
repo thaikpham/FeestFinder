@@ -1,17 +1,13 @@
 /**
- * The EDM tree on the blog (owner, 2026-12-11, at the head of /blog since 2026-12-16; /edm redirects
- * there): the two drawings over the posts, the sound map (sound-map.tsx) and the family tree
- * (family.tsx), and under the posts the fourteen branches as a climb in tempo, slowest first, each a
- * card that opens its page: its name, its coming nights (and tonight's), its words and its tempo on
- * one axis for all of them.
+ * What the EDM tree's pages share (owner, 2026-12-11; at the head of /blog since 2026-12-16, /edm
+ * redirects there): its addresses, a branch's tempo on one axis for all of them, and the tree as a set
+ * of terms for search engines. The drawing is map.tsx; the branches in learning order, web/learn/course.tsx.
  */
 import type { Lang } from '@/lib/api';
 import { jsonLdHtml, SITE_URL } from '@/lib/api';
-import { fill, pick, tx } from '../../copy';
-import { count } from '../../format';
-import { KdLink as Link, inLang } from '../../link';
-import { Status } from '../../ui/parts';
+import { pick, tx } from '../../copy';
 import { cx } from '../../cx';
+import { inLang } from '../../link';
 import { EDM } from './copy';
 import { bpmSpan, bpmText, type Branch, type Tree } from './data';
 
@@ -33,36 +29,18 @@ export function BpmBar({ b, className }: { b: Branch; className?: string }) {
   );
 }
 
-/** The branches under the posts, and the tree as a set of terms for search engines. */
-export function Branches({ tree, lang }: { tree: Tree; lang: Lang }) {
+/** The tree as a set of terms, for search engines: each branch, what it is and its page. */
+export function TreeTerms({ tree, lang }: { tree: Tree; lang: Lang }) {
   const T = pick(EDM, lang);
   return (
-    <section aria-labelledby="edm-branches" className="flex flex-col gap-5">
-      <h2 id="edm-branches" className="kd-d3">{T.branches}</h2>
-      <ol aria-labelledby="edm-branches" className="kd-cards">
-        {tree.branches.map((b) => (
-          <li key={b.key} className="min-w-0">
-            <Link href={branchHref(b.key, lang)} className="group flex h-full flex-col gap-2 border-t border-line-1 pt-4">
-              <h3 className="kd-h group-hover:text-info">{tx(b.label, lang)}</h3>
-              <span className="flex flex-wrap items-baseline gap-x-3">
-                <span className={cx('kd-s kd-num', b.nights ? 'text-info' : 'text-fg-3')}>{b.nights ? fill(T.nights, { n: count(b.nights, lang) }) : T.noNights}</span>
-                {b.tonight ? <Status tone="live">{fill(T.tonight, { n: count(b.tonight, lang) })}</Status> : null}
-              </span>
-              <p className="kd-s">{tx(b.desc, lang)}</p>
-              <BpmBar b={b} className="mt-auto pt-1" />
-            </Link>
-          </li>
-        ))}
-      </ol>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml({
-        '@context': 'https://schema.org', '@type': 'CollectionPage', name: T.title, url: SITE_URL + treeHref(lang), inLanguage: lang,
-        mainEntity: {
-          '@type': 'DefinedTermSet', name: T.title,
-          hasDefinedTerm: tree.branches.map((b) => ({
-            '@type': 'DefinedTerm', name: tx(b.label, lang), description: tx(b.desc, lang), url: SITE_URL + branchHref(b.key, lang),
-          })),
-        },
-      }) }} />
-    </section>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml({
+      '@context': 'https://schema.org', '@type': 'CollectionPage', name: T.title, url: SITE_URL + treeHref(lang), inLanguage: lang,
+      mainEntity: {
+        '@type': 'DefinedTermSet', name: T.title,
+        hasDefinedTerm: tree.branches.map((b) => ({
+          '@type': 'DefinedTerm', name: tx(b.label, lang), description: tx(b.desc, lang), url: SITE_URL + branchHref(b.key, lang),
+        })),
+      },
+    }) }} />
   );
 }

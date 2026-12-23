@@ -14,8 +14,8 @@ export interface Branch {
   subs: { name: string; desc: Pair; style: string | null }[];
   guide: { slug: string; title: Pair } | null;
   anthem: Anthem | null;
-  /** Its name on a drawing, its place from calm (1) to explosive (14), and where it came from (lib/lineage.ts); none from an API before them. */
-  short?: string; energy?: number; origin?: Origin;
+  /** Its name on the drawing, its place from calm (1) to explosive (14), where it came from, and its row (lib/lineage.ts); none from an API before them. */
+  short?: string; energy?: number; origin?: Origin; row?: number;
 }
 /** The genre a branch began with: where, in which decade, and the branches it grew out of. */
 export interface Origin { name: string; place: Pair; decade: number; from: string[] }
@@ -34,7 +34,7 @@ export function bpmText(b: Bpm): string {
   return span(b.min, b.max) + (b.open ? '+' : '') + (b.half ? ' / ' + span(b.half[0], b.half[1]) : '');
 }
 
-/** What to try next from a branch: its parents and children in the family tree, the nearest in energy first. */
+/** What to try next from a branch: its parents and children in the tree, the nearest in energy first. */
 export function kinOf(branches: Branch[], b: Branch, n = 2): Branch[] {
   if (!b.energy) return [];
   const kin = (x: Branch) => x.origin?.from.includes(b.key) || b.origin?.from.includes(x.key);
