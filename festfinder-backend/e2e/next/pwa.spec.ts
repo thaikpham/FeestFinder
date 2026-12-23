@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /*
- * Installing FeestFinder (growth plan card F, the install pill of 2026-11-30): a floating
- * "Cài ứng dụng" pill bottom-left on a phone from the first visit, "Để sau" putting it away for a
- * week, the sheet's steps for each browser, and "Cài ứng dụng" in "Tôi". The pill's code loads
- * only on a phone (ui/install-gate.ts); the steps load on the tap.
+ * Installing FeestFinder (growth plan card F): "Cài ứng dụng" leads "Tôi" (owner, 2026-12-23: no
+ * button floats over the pages), the sheet's steps for each browser; no other page loads its code.
  */
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -35,10 +33,10 @@ async function phone(browser: import('@playwright/test').Browser, ua: string) {
   return { context, page: await context.newPage() };
 }
 const SHEET = 'Thêm FeestFinder vào Màn hình chính';
-const pill = (page: Page) => page.locator('.kd-install-fab');
-const pillButton = (page: Page) => pill(page).getByRole('button', { name: 'Cài ứng dụng', exact: true });
+const anyInstall = (page: Page) => page.getByRole('button', { name: 'Cài ứng dụng', exact: true });
+const installRow = (page: Page) => page.locator('nav').getByRole('button', { name: 'Cài ứng dụng', exact: true });
 
-test('the pill shows from the first visit, above the tab bar; its steps load on the tap; "Để sau" puts it away', async ({ browser }) => {
+test('no install button floats over the pages; "Tôi" opens the steps', async ({ browser }) => {
   const { context, page } = await phone(browser, IPHONE);
   const scripts: Promise<string>[] = [];
   page.on('response', (r) => {
@@ -48,26 +46,24 @@ test('the pill shows from the first visit, above the tab bar; its steps load on 
   const sheetCode = async () => (await Promise.all(scripts)).some((t) => t.includes('Open in Chrome to install'));
   await page.goto('/');
   await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  await expect(pill(page)).toBeVisible();
-  const bar = await pill(page).boundingBox();
-  const tabs = await page.getByRole('navigation', { name: 'Chính', exact: true }).boundingBox();
-  expect(Math.round(bar!.y + bar!.height)).toBeLessThanOrEqual(Math.round(tabs!.y) + 1);
-  expect(await sheetCode(), 'the steps load on the tap').toBe(false);
-  // iPhone: the steps through Share.
-  await pillButton(page).click();
+  await page.waitForLoadState('networkidle');
+  await expect(anyInstall(page)).toHaveCount(0);
+  expect(await sheetCode(), 'only "Tôi" loads the steps').toBe(false);
+  await page.goto('/profile');
+  // It leads the list; iPhone: the steps through Share.
+  await expect(installRow(page)).toBeVisible();
+  const [row, next] = [await installRow(page).boundingBox(), await page.locator('nav').getByRole('link', { name: 'Quảng cáo', exact: true }).boundingBox()];
+  expect(row!.y).toBeLessThan(next!.y);
+  await installRow(page).click();
   const sheet = page.getByRole('dialog', { name: SHEET });
   await expect(sheet.getByText('Chạm Chia sẻ trên thanh công cụ', { exact: true })).toBeVisible();
   expect(await sheetCode()).toBe(true);
   await sheet.getByRole('button', { name: 'Đóng' }).click();
-  await pill(page).getByRole('button', { name: 'Để sau', exact: true }).click();
-  await expect(pill(page)).toHaveCount(0);
-  await page.goto('/');
-  await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  await expect(pill(page)).toHaveCount(0);
+  await expect(sheet).toHaveCount(0);
   await context.close();
 });
 
-test('a computer shows no pill and loads none of the install code', async ({ browser }) => {
+test('a computer offers no install and loads none of the install code', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const scripts: Promise<string>[] = [];
@@ -77,7 +73,7 @@ test('a computer shows no pill and loads none of the install code', async ({ bro
   await page.goto('/');
   await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
   await page.waitForLoadState('networkidle');
-  await expect(pill(page)).toHaveCount(0);
+  await expect(anyInstall(page)).toHaveCount(0);
   expect(
     (await Promise.all(scripts)).some((t) => t.includes('Open in Chrome to install')),
     'no script of the install steps on a computer',
@@ -87,16 +83,15 @@ test('a computer shows no pill and loads none of the install code', async ({ bro
 
 test('on Android a tap shows Chrome’s own prompt when it has one', async ({ browser }) => {
   const { context, page } = await phone(browser, ANDROID);
-  await page.goto('/');
-  await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  await page.goto('/saved');
+  await page.goto('/profile');
+  await expect(installRow(page)).toBeVisible();
   await page.evaluate(() => {
     const e = new Event('beforeinstallprompt') as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
     e.prompt = async () => { (window as unknown as { prompted: boolean }).prompted = true; };
     e.userChoice = Promise.resolve({ outcome: 'accepted' });
     window.dispatchEvent(e);
   });
-  await pillButton(page).click();
+  await installRow(page).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { prompted?: boolean }).prompted === true)).toBe(true);
   await expect(page.getByRole('dialog', { name: SHEET })).toHaveCount(0);
   await context.close();
@@ -106,7 +101,7 @@ test('Safari 26 finds Share behind •••; an app’s own browser on Android 
   const steps = async (ua: string) => {
     const { context, page } = await phone(browser, ua);
     await page.goto('/profile');
-    await pillButton(page).click();
+    await installRow(page).click();
     return { context, sheet: page.getByRole('dialog', { name: SHEET }) };
   };
   const ios = await steps(IPHONE_26);
@@ -142,21 +137,19 @@ test('on Android the first night saved brings Chrome’s own prompt, once', asyn
 
 test('once Chrome installed the app, its tabs stop offering it', async ({ browser }) => {
   const { context, page } = await phone(browser, ANDROID);
-  await page.goto('/');
-  await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-  await page.goto('/saved');
-  await expect(pill(page)).toBeVisible();
+  await page.goto('/profile');
+  await expect(installRow(page)).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(page.getByText('Đã cài')).toBeVisible();
   await page.goto('/profile');
   await expect(page.getByText('Đã cài')).toBeVisible();
-  await expect(pill(page)).toHaveCount(0);
+  await expect(anyInstall(page)).toHaveCount(0);
   await context.close();
 });
 
 test('"Tôi" offers "Cài ứng dụng" in a browser and says "Đã cài" in the installed app', async ({ browser }) => {
   const { context, page } = await phone(browser, ANDROID);
-  // The row sits in the "Tôi" nav; the pill is outside every nav, so the two never match.
-  const row = page.locator('nav').getByRole('button', { name: 'Cài ứng dụng', exact: true });
+  const row = installRow(page);
   await page.goto('/profile');
   await expect(row).toBeVisible();
   await page.goto('/profile?source=app');

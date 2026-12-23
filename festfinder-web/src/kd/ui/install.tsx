@@ -1,18 +1,18 @@
 'use client';
 /**
  * The steps for installing FeestFinder (growth plan card F, decisions D17 and D18): the sheet that the
- * floating button (ui/install-button.tsx) and the "Cài ứng dụng" row in "Tôi" open. Three numbered steps
+ * "Cài ứng dụng" row in "Tôi" opens (no button floats over the pages: owner, 2026-12-23). Three numbered steps
  * for each browser, each over a drawing of the browser's own control (owner, 2026-11-30, after Storyrush's
  * sheet: the toolbar with Share raised, the menu's row, the dialog's button), in the theme's tokens: Chrome's own prompt where it has one
- * (tapInstall), else ⋮ › "Thêm vào màn hình chính"; Share › "Thêm vào MH chính" on an iPhone; "Mở trong
+ * (promptInstall), else ⋮ › "Thêm vào màn hình chính"; Share › "Thêm vào MH chính" on an iPhone; "Mở trong
  * Chrome" or "Mở trong Safari" inside another app's browser.
  */
 import { useEffect, useState } from 'react';
 import { BookOpenIcon, CaretLeftIcon, CaretRightIcon, CopyIcon, DotsThreeIcon, DotsThreeVerticalIcon, DownloadSimpleIcon, ExportIcon, MagnifyingGlassIcon, PlusSquareIcon } from '@phosphor-icons/react/ssr';
 import type { ReactNode } from 'react';
+import { promptInstall } from '@/runtime/pwa';
 import { pick, type Lang } from '../copy';
 import { LinkButton } from './actions';
-import { tapInstall } from './install-button';
 import { isInstalled } from './install-gate';
 import { Sheet } from './sheet';
 
@@ -171,18 +171,22 @@ export function InstallSheet({ lang, onClose }: { lang: Lang; onClose: () => voi
   );
 }
 
+const ICON = <DownloadSimpleIcon size={20} className="shrink-0 text-info" aria-hidden="true" />;
+
 /** "Cài ứng dụng" in "Tôi": the steps or the prompt; "Đã cài" in the installed app. */
 export function InstallRow({ lang, className }: { lang: Lang; className?: string }) {
   const T = pick(COPY, lang);
   const installed = useInstalled();
   const [sheet, setSheet] = useState(false);
-  if (installed === null) return null;
+  // The row's room from the start, so what is under it never moves.
+  if (installed === null) return <div className={className ?? 'kd-lrow min-h-13'} aria-hidden="true" />;
   if (installed) {
-    return <div className={className ?? 'kd-lrow min-h-13'}><span className="kd-h min-w-0 flex-1 kd-ell">{T.row}</span><span className="kd-s">{T.installed}</span></div>;
+    return <div className={className ?? 'kd-lrow min-h-13'}>{ICON}<span className="kd-h min-w-0 flex-1 kd-ell">{T.row}</span><span className="kd-s">{T.installed}</span></div>;
   }
   return (
     <>
-      <button type="button" className={className ?? 'kd-lrow min-h-13 w-full text-left'} onClick={async () => { if (await tapInstall()) setSheet(true); }}>
+      <button type="button" className={className ?? 'kd-lrow min-h-13 w-full text-left'} onClick={async () => { if (!(await promptInstall())) setSheet(true); }}>
+        {ICON}
         <span className="kd-h min-w-0 flex-1 kd-ell">{T.row}</span>
         <CaretRightIcon size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
       </button>

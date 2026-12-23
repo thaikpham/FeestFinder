@@ -6,8 +6,8 @@ import { api, ApiUnavailable, type Lang } from '@/lib/api';
 import type { Pair } from '../../copy';
 
 export interface Bpm { min: number; max: number; open?: true; half?: [number, number] }
-/** A branch's classic (festfinder-backend lib/anthems.ts): a YouTube video, why it matters, three things to hear. */
-export interface Anthem { youtube: string; artist: string; title: string; year: number; channel: string; why: Pair; listen: Pair[] }
+/** A branch's classic (festfinder-backend lib/anthems.ts): a YouTube video, Apple Music's preview (none from an API before it) and page, why it matters, three things to hear. */
+export interface Anthem { youtube: string; artist: string; title: string; year: number; channel: string; preview?: string; apple?: string; why: Pair; listen: Pair[] }
 export interface Branch {
   key: string; label: Pair; bpm: Bpm; desc: Pair; nights: number; tonight: number;
   styles: { key: string; label: Pair; nights: number }[];

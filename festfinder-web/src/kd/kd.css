@@ -250,17 +250,16 @@
   .kd-tabbar-edge .kd-tb[aria-current='page']::before { top: 0; }
   @media (max-width: 899px) { body:has(.kd-tabbar-edge) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); } }
   @media (min-width: 900px) { .kd-tabbar-edge { display: none; } }
-  /* The floating layers (owner, 2026-11-30): the bell for a signed-in person (ui/bell.tsx) and the install pill on a phone
-     (ui/install-button.tsx), bottom corners. On a phone they stack above the tab bar (its top at 56px): at 68px, over the event
+  /* The one floating layer (owner, 2026-11-30): the bell for a signed-in person (ui/bell.tsx), bottom right. On a phone it
+     sits above the tab bar (its top at 56px): at 68px, over the event
      page's buy bar (top at 120px) at 132px, over a screen's dock (top at 124px) at 144px. The JSX sets display (desk:hidden, flex). */
   .kd-bell { position: fixed; right: var(--kd-gutter); bottom: 24px; z-index: 20; }
   body:has(.kd-dock) .kd-bell { bottom: 104px; }
-  .kd-install-fab { position: fixed; left: var(--kd-gutter); bottom: 24px; z-index: 20; max-width: calc(100vw - 2 * var(--kd-gutter) - 56px); }
   @media (max-width: 899px) {
-    .kd-bell, .kd-install-fab { bottom: calc(68px + env(safe-area-inset-bottom)); }
-    body:has(.kd-buy-dock:not([data-away])) .kd-bell, body:has(.kd-buy-dock:not([data-away])) .kd-install-fab { bottom: calc(132px + env(safe-area-inset-bottom)); }
-    body:has(.kd-dock) .kd-bell, body:has(.kd-dock) .kd-install-fab { bottom: calc(144px + env(safe-area-inset-bottom)); }
-    body:has(.kd-bell), body:has(.kd-install-fab) { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+    .kd-bell { bottom: calc(68px + env(safe-area-inset-bottom)); }
+    body:has(.kd-buy-dock:not([data-away])) .kd-bell { bottom: calc(132px + env(safe-area-inset-bottom)); }
+    body:has(.kd-dock) .kd-bell { bottom: calc(144px + env(safe-area-inset-bottom)); }
+    body:has(.kd-bell) { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
   }
   /* The event page's buy bar on a phone (web/event/dock.tsx): above the tab bar; it steps aside while the ticket panel is on screen. */
   .kd-buy-dock { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 19; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--color-surface-1); box-shadow: inset 0 1px 0 var(--color-line-1); transition: transform var(--dur-2) var(--ease-ff), opacity var(--dur-2) var(--ease-ff); }
@@ -268,9 +267,9 @@
   @media (max-width: 899px) {
     body:has(.kd-buy-dock) { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
   }
-  /* The bell and the install pill sit above the buy bar (their rules above): the page keeps room for both. */
+  /* The bell sits above the buy bar (its rules above): the page keeps room for both. */
   @media (max-width: 899px) {
-    body:has(.kd-buy-dock):has(.kd-bell), body:has(.kd-buy-dock):has(.kd-install-fab) { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+    body:has(.kd-buy-dock):has(.kd-bell) { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
   }
   .kd-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; }
   /* The app's screens (/app/…) in the site's frame (app/root.tsx): a phone column, centred on a tablet, the full width on a computer. */
@@ -295,20 +294,20 @@
   /* Scrolling down hides the frame on every width and every page (ui/immersive.tsx; owner, 2026-12-11): the nav slides up
      (a back office's folded bar too, unless its menu is open), its shadow-free edge leaving the page the whole screen; scrolling up
      brings it back. Transforms only; a focus inside brings a part back. Not on a screen with a dock (the app's own bars), whose bar
-     sits on the tab bar. On a phone the tab bar slides down, the bell and the install pill drop with it, and the event page's buy bar
+     sits on the tab bar. On a phone the tab bar slides down, the bell drops with it, and the event page's buy bar
      drops to the bottom edge (its shadow fills the home indicator's strip). */
   .kd-nav, .kd-side-nav { transition: transform var(--dur-2) var(--ease-ff); }
   html[data-chrome-away]:not(:has(.kd-dock)) .kd-nav:not(:focus-within) { transform: translateY(-100%); }
   @media (max-width: 899px) {
     html[data-chrome-away] .kd-side-nav:not([data-open]):not(:focus-within) { transform: translateY(-100%); }
     .kd-tabbar-edge { transition: transform var(--dur-2) var(--ease-ff); }
-    .kd-bell, .kd-install-fab { transition: transform var(--dur-2) var(--ease-ff), bottom var(--dur-2) var(--ease-ff); }
+    .kd-bell { transition: transform var(--dur-2) var(--ease-ff), bottom var(--dur-2) var(--ease-ff); }
     html[data-chrome-away]:not(:has(.kd-dock)) .kd-tabbar-edge:not(:focus-within) { transform: translateY(100%); }
-    html[data-chrome-away]:not(:has(.kd-dock)) :is(.kd-bell, .kd-install-fab):not(:focus-within) { transform: translateY(56px); }
+    html[data-chrome-away]:not(:has(.kd-dock)) .kd-bell:not(:focus-within) { transform: translateY(56px); }
     html[data-chrome-away] .kd-buy-dock:not([data-away]) { transform: translateY(calc(56px + env(safe-area-inset-bottom))); box-shadow: inset 0 1px 0 var(--color-line-1), 0 env(safe-area-inset-bottom) 0 var(--color-surface-1); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .kd-nav, .kd-side-nav, .kd-tabbar-edge, .kd-buy-dock, .kd-install-fab, .kd-bell { transition: none; }
+    .kd-nav, .kd-side-nav, .kd-tabbar-edge, .kd-buy-dock, .kd-bell { transition: none; }
   }
   /* The language switch (web/lang-switch.tsx): the page's flag, and the languages in an iPhone's menu: the tick leads, the
      flag ends the row, a hairline between rows. */
@@ -584,31 +583,44 @@
   button:hover > .kd-anthem-dot, button[aria-pressed="true"] > .kd-anthem-dot { background: var(--color-info); color: var(--color-on-accent); }
   /* The sound map (web/edm/sound-map.tsx): a row of 44px per branch, the most explosive on top, its point at its tempo (`--x`). The
      player sits in the empty corner, bottom right; under the map where that corner is too small. */
-  .kd-sound { container: sound / inline-size; }
-  .kd-sound-in { position: relative; padding-top: 20px; }
-  .kd-sound-in:has(.kd-sound-player) { padding-bottom: calc(56.25cqw + 12px); }
-  .kd-sound-points { height: calc(var(--rows) * 44px); }
-  .kd-sound-band { position: absolute; top: calc(var(--row) * 44px + 28px); height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 11%, transparent); }
+  .kd-sound { --row-h: 44px; }
+  .kd-sound-in { position: relative; --row-0: 20px; padding-top: var(--row-0); }
+  .kd-sound-points { height: calc(var(--rows) * var(--row-h)); }
+  .kd-sound-band { position: absolute; top: calc(var(--row) * var(--row-h) + var(--row-h) / 2 + var(--row-0) - 14px); height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 11%, transparent); }
   .kd-sound-open { border-radius: 9999px 0 0 9999px; background: linear-gradient(90deg, color-mix(in srgb, var(--color-info) 11%, transparent), color-mix(in srgb, var(--color-info) 26%, transparent)); }
-  .kd-sound-dot { position: absolute; z-index: 1; top: calc(var(--row) * 44px + 20px); left: calc(var(--x) - 22px); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 9999px; cursor: pointer; }
+  .kd-sound-dot { position: absolute; z-index: 1; top: calc(var(--row) * var(--row-h) + var(--row-0)); left: calc(var(--x) - 22px); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: var(--row-h); border-radius: 9999px; cursor: pointer; }
   .kd-sound-dot > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 9999px; background: var(--color-info); color: var(--color-on-accent); box-shadow: 0 0 22px 2px color-mix(in srgb, var(--color-info) 50%, transparent); transition: transform var(--dur-1) var(--ease-ff); }
   .kd-sound-dot:hover > span:first-child { transform: scale(1.2); }
   .kd-sound-dot[aria-pressed='true'] > span:first-child { background: var(--color-inverse); color: var(--color-on-inverse); transform: scale(1.2); }
-  .kd-sound-name { position: absolute; z-index: 1; top: calc(var(--row) * 44px + 20px); left: calc(var(--x) + 22px); display: inline-flex; align-items: center; height: 44px; min-width: 44px; font-size: 14px; font-weight: 600; color: var(--color-fg-1); white-space: nowrap; text-shadow: 0 0 6px var(--color-surface-0); }
+  .kd-sound-name { position: absolute; z-index: 1; top: calc(var(--row) * var(--row-h) + var(--row-0)); left: calc(var(--x) + 22px); display: inline-flex; align-items: center; height: var(--row-h); min-width: 44px; font-size: 14px; font-weight: 600; color: var(--color-fg-1); white-space: nowrap; text-shadow: 0 0 6px var(--color-surface-0); }
   .kd-sound-left { left: auto; right: calc(100% - var(--x) + 22px); justify-content: flex-end; }
   .kd-sound-name:hover { color: var(--color-info); }
   .kd-sound-end { font-size: 12px; line-height: 20px; color: var(--color-fg-3); position: absolute; left: 0; }
+  .kd-sound-high { top: 0; }
   .kd-sound-calm { position: static; display: block; margin-bottom: 24px; }
-  .kd-sound-grid { position: absolute; inset: 0; height: calc(20px + 14 * 44px + 44px); }
-  .kd-sound-grid > span { position: absolute; top: 20px; bottom: 20px; width: 1px; background: var(--color-line-1); }
+  .kd-sound-grid { position: absolute; inset: 0; height: calc(var(--row-0) + 14 * var(--row-h) + 44px); }
+  .kd-sound-grid > span { position: absolute; top: var(--row-0); bottom: 20px; width: 1px; background: var(--color-line-1); }
   .kd-sound-grid i, .kd-sound-grid b { position: absolute; font-size: 12px; line-height: 20px; font-style: normal; font-weight: 400; color: var(--color-fg-3); }
   .kd-sound-grid i { top: 100%; left: 0; transform: translateX(-50%); }
   .kd-sound-grid > span:last-of-type i { transform: translateX(-100%); }
   .kd-sound-grid b { bottom: 0; left: 0; }
-  .kd-sound-player { position: absolute; left: 0; bottom: 0; z-index: 2; width: 100%; aspect-ratio: 16 / 9; scroll-margin-bottom: 72px; border: 0; border-radius: var(--radius-card); background: var(--color-surface-1); }
-  @container sound (min-width: 640px) {
-    .kd-sound-in:has(.kd-sound-player) { padding-bottom: 0; }
-    .kd-sound-player { left: auto; right: 0; bottom: 24px; width: 264px; }
+  /* On the title's line, at its end, while a classic plays: 44px about a 28px title, over the gap under it. */
+  .kd-sound-credit { position: absolute; right: 0; bottom: calc(100% + 8px); height: 44px; }
+  /* Playing: the pause sign in the triangle's place. */
+  .kd-sound-dot[aria-pressed='true'] svg, .kd-anthem[aria-pressed='true'] .kd-anthem-play svg, [aria-pressed='true'] > .kd-anthem-dot svg { display: none; }
+  .kd-sound-dot[aria-pressed='true'] > span:first-child::before, .kd-anthem[aria-pressed='true'] .kd-anthem-play::before, [aria-pressed='true'] > .kd-anthem-dot::before { content: ''; width: 10px; height: 11px; border-inline: 3px solid currentColor; }
+  .kd-anthem[aria-pressed='true'] .kd-anthem-play::before { width: 18px; height: 20px; border-inline-width: 6px; }
+  /* On a phone the fourteen branches fit the first screen (owner, 2026-12-23): a row is what the bars, the title and the axis leave,
+     44px when the screen has it; the two ends of the energy stand in the corners no branch reaches. */
+  @media (max-width: 759px) { .kd-sound-credit { bottom: 100%; } }
+  @media (max-width: 899px) {
+    .kd-sound { --row-h: clamp(32px, calc((100svh - 57px - 56px - env(safe-area-inset-bottom) - 80px) / 14), 44px); }
+    .kd-sound-in { --row-0: 0px; }
+    .kd-sound-calm { position: absolute; left: auto; right: 0; top: calc(13 * var(--row-h) + var(--row-h) / 2 - 10px); margin: 0; }
+    .kd-sound-points { margin-bottom: 24px; }
+    .kd-sound-grid { height: calc(14 * var(--row-h) + 24px); }
+    .kd-sound-grid > span { bottom: 20px; }
+    .kd-sound-high { top: calc(var(--row-h) / 2 - 10px); }
   }
   /* The family tree (web/edm/family.tsx): genres placed by decade, the lines into each one drawn in its own item, so reaching a genre
      lights the way it came. */
@@ -674,11 +686,11 @@
   @media (min-width: 900px) { .kd-home-map { height: calc(100svh - 65px); } }
   #map .maplibregl-ctrl-bottom-right { padding-bottom: var(--kd-week-h); }
   .kd-map-card { z-index: 3; bottom: calc(var(--kd-week-h) + 16px); }
-  /* On a phone the bell and the install pill clear the strip and the credit; a card covers them while it is open. */
+  /* On a phone the bell clears the strip and the credit; a card covers it while it is open. */
   @media (max-width: 899px) {
     .kd-map-card { z-index: 21; }
-    body:has(.kd-week) :is(.kd-bell, .kd-install-fab) { bottom: calc(56px + var(--kd-week-h) + 44px + env(safe-area-inset-bottom)); }
-    html[data-chrome-away] body:has(.kd-week) :is(.kd-bell, .kd-install-fab):not(:focus-within) { transform: translateY(calc(88px + var(--kd-week-h))); }
+    body:has(.kd-week) .kd-bell { bottom: calc(56px + var(--kd-week-h) + 44px + env(safe-area-inset-bottom)); }
+    html[data-chrome-away] body:has(.kd-week) .kd-bell:not(:focus-within) { transform: translateY(calc(88px + var(--kd-week-h))); }
   }
   /* A city's title and the filters: words on the map, no box. */
   .kd-map-title { font-size: 20px; line-height: 1.2; letter-spacing: -0.025em; font-weight: 700; color: var(--color-fg-1); }
@@ -765,13 +777,13 @@
 }
 /* The toast is a popover (top layer): drop the browser's popover box. */
 .kd-toast[popover] { inset: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); margin: 0; border: 0; overflow: visible; }
-/* Above the floating layers on a phone: the bell and the install pill (above the tab bar), the event page's buy bar (web/event/dock.tsx), a screen's dock. */
+/* Above the floating layers on a phone: the bell (above the tab bar), the event page's buy bar (web/event/dock.tsx), a screen's dock. */
 @media (max-width: 899px) {
-  body:has(.kd-bell) .kd-toast[popover], body:has(.kd-install-fab) .kd-toast[popover] { bottom: calc(124px + env(safe-area-inset-bottom)); }
+  body:has(.kd-bell) .kd-toast[popover] { bottom: calc(124px + env(safe-area-inset-bottom)); }
   body:has(.kd-buy-dock) .kd-toast[popover] { bottom: calc(136px + env(safe-area-inset-bottom)); }
-  body:has(.kd-buy-dock):has(.kd-bell) .kd-toast[popover], body:has(.kd-buy-dock):has(.kd-install-fab) .kd-toast[popover] { bottom: calc(192px + env(safe-area-inset-bottom)); }
+  body:has(.kd-buy-dock):has(.kd-bell) .kd-toast[popover] { bottom: calc(192px + env(safe-area-inset-bottom)); }
   body:has(.kd-dock) .kd-toast[popover] { bottom: calc(136px + env(safe-area-inset-bottom)); }
-  body:has(.kd-dock):has(.kd-bell) .kd-toast[popover], body:has(.kd-dock):has(.kd-install-fab) .kd-toast[popover] { bottom: calc(200px + env(safe-area-inset-bottom)); }
+  body:has(.kd-dock):has(.kd-bell) .kd-toast[popover] { bottom: calc(200px + env(safe-area-inset-bottom)); }
 }
 /* The Console's side drawer: from the right edge, the page behind dimmed. */
 dialog.kd-drawer { border-radius: 0; }

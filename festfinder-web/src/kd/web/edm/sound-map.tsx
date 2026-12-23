@@ -2,8 +2,9 @@
  * The EDM tree's sound map (the head of /blog; step 2 of the owner's plan, 2026-12-16): every branch a glowing
  * point, its tempo across and its energy up, so two branches of one tempo (techno and trance) part
  * at a glance. A band behind the point is the branch's whole range of tempo. The point plays the
- * branch's classic (anthem-play.tsx: nothing from YouTube before that) in the map's empty corner, or
- * under it where the map is narrow; the name leads to the branch. Server HTML, placed by `kd-sound`.
+ * branch's classic in place (anthem-play.tsx: nothing loads before that), its link to Apple Music beside
+ * the title while it plays; the name leads to the branch. On a phone all fourteen fit the
+ * first screen (owner, 2026-12-23). Server HTML, placed by `kd-sound`.
  */
 import { PlayIcon } from '@phosphor-icons/react/ssr';
 import type { CSSProperties } from 'react';
@@ -11,6 +12,7 @@ import type { Lang } from '@/lib/api';
 import { fill, pick } from '../../copy';
 import { cx } from '../../cx';
 import { KdLink as Link } from '../../link';
+import { AppleLink } from './anthem';
 import { AnthemPlay } from './anthem-play';
 import { EDM } from './copy';
 import type { Branch } from './data';
@@ -27,14 +29,14 @@ export function SoundMap({ branches, lang }: { branches: Branch[]; lang: Lang })
   const points = branches.filter((b) => b.energy).sort((a, b) => b.energy! - a.energy!);
   if (!points.length) return null;
   return (
-    <section aria-labelledby="edm-sound" className="kd-sound flex min-w-0 flex-col gap-4">
+    <section aria-labelledby="edm-sound" className="kd-sound flex min-w-0 flex-col gap-2 tab:gap-4">
       <h2 id="edm-sound" className="kd-d3">{T.soundMap}</h2>
       <div className="kd-sound-in">
         <div className="kd-sound-grid" aria-hidden="true">
           {TICKS.map((t) => <span key={t} style={{ left: `${at(t)}%` }}><i className="kd-num">{t === TO ? `${t}+` : t}</i></span>)}
           <b>BPM</b>
         </div>
-        <span className="kd-sound-end top-0" aria-hidden="true">{T.explosive} ↑</span>
+        <span className="kd-sound-end kd-sound-high" aria-hidden="true">{T.explosive} ↑</span>
         <ol className="kd-sound-points" style={{ '--rows': points.length } as CSSProperties}>
           {points.map((b, i) => {
             const left = at(b.bpm.min);
@@ -44,8 +46,8 @@ export function SoundMap({ branches, lang }: { branches: Branch[]; lang: Lang })
             return (
               <li key={b.key} style={{ '--x': `${x}%`, '--row': i } as CSSProperties}>
                 <span className={cx('kd-sound-band', b.bpm.open && 'kd-sound-open')} style={{ left: `${left}%`, width: `${Math.max(right - left, 4)}%` }} aria-hidden="true" />
-                {b.anthem ? (
-                  <AnthemPlay id={b.anthem.youtube} name={`${b.anthem.artist} – ${b.anthem.title}`} surface="edm_map" className="kd-sound-dot" frame="kd-sound-player">
+                {b.anthem?.preview ? (
+                  <AnthemPlay src={b.anthem.preview} surface="edm_map" className="kd-sound-dot" credit={<AppleLink a={b.anthem} className="kd-sound-credit" />}>
                     <span aria-hidden="true"><PlayIcon size={12} weight="fill" /></span>
                     <span className="sr-only">{fill(T.hear, { b: name, t: b.anthem.title })}</span>
                   </AnthemPlay>

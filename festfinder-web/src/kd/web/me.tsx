@@ -19,7 +19,7 @@ import dynamic from 'next/dynamic';
 
 
 /** Loads after the page (growth plan card F): no page carries the install code at boot. */
-const InstallRow = dynamic(() => import('../ui/install').then((m) => m.InstallRow), { ssr: false });
+const InstallRow = dynamic(() => import('../ui/install').then((m) => m.InstallRow), { ssr: false, loading: () => <div className="kd-lrow min-h-13" aria-hidden="true" /> });
 import { rememberLang, useChooseHref } from './lang';
 import { Flag } from '../ui/flags';
 
@@ -117,6 +117,8 @@ export function GuestHub({ lang, className }: { lang: Lang; className?: string }
   return (
     <nav aria-label={T.me} className={className}>
       <div className="flex flex-col">
+        {/* First, since no button floats over the pages any more (owner, 2026-12-23). */}
+        <InstallRow lang={lang} />
         {/* The places the tab bar leaves to "Tôi" (owner, 2026-10-21): Đã lưu, Nghệ sĩ and Blog are tabs. */}
         <Row href={inLang('/advertise', lang)} icon={AD_ICON}>{T.advertise}</Row>
         <Row href="/studio">{T.organisers}</Row>
@@ -125,7 +127,6 @@ export function GuestHub({ lang, className }: { lang: Lang; className?: string }
         <Row href={inLang('/about', lang)}>{T.about}</Row>
         <Row href={inLang('/privacy', lang)}>{T.privacy}</Row>
         <Row onClick={feedback}>{T.feedback}</Row>
-        <InstallRow lang={lang} />
       </div>
     </nav>
   );
@@ -142,8 +143,8 @@ export function MeHub({ lang, className }: { lang: Lang; className?: string }) {
   return (
     <nav aria-label={T.me} className={className}>
       <div className="flex flex-col">
-        {places(lang, me).map((p) => <Row key={p.key} href={p.href} aside={p.aside}>{p.label}</Row>)}
         <InstallRow lang={lang} />
+        {places(lang, me).map((p) => <Row key={p.key} href={p.href} aside={p.aside}>{p.label}</Row>)}
       </div>
       <h2 className="kd-m mb-1 mt-6">{K.workspaces}</h2>
       <div className="flex flex-col">

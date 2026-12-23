@@ -220,8 +220,8 @@ export const PRIVACY = {
     vi: 'Anthropic, đọc nội dung mô tả sự kiện và tin tức để dịch và tóm tắt. Dịch vụ này không nhận dữ liệu tài khoản.',
   },
   processors_9: {
-    en: 'Music players from SoundCloud, Mixcloud, Spotify and YouTube, which load only when you press play and then follow their own cookie rules.',
-    vi: 'Trình phát nhạc từ SoundCloud, Mixcloud, Spotify và YouTube, chỉ tải khi bạn nhấn phát, sau đó áp dụng quy định cookie riêng của họ.',
+    en: 'Music players from SoundCloud, Mixcloud, Spotify, Apple Music and YouTube, which load only when you press play and then follow their own cookie rules.',
+    vi: 'Trình phát nhạc từ SoundCloud, Mixcloud, Spotify, Apple Music và YouTube, chỉ tải khi bạn nhấn phát, sau đó áp dụng quy định cookie riêng của họ.',
   },
 
   google_h: {

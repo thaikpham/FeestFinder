@@ -26,7 +26,6 @@ import { buttonClass, IconButton } from '../ui/actions';
 import { Menu } from '../ui/menu';
 import { Avatar } from '../ui/parts';
 import { Input } from '../ui/forms';
-import { installButtonShows } from '../ui/install-gate';
 import { Logo } from '../ui/logo';
 import { SkipLink } from '../ui/skip-link';
 import { TabBar } from '../ui/tabbar';
@@ -36,8 +35,7 @@ import { LANG_KEY, rememberLang } from './lang';
 /** Loads after the page: the frame hiding on scroll and full screen on a phone (ui/immersive.tsx). */
 const Immersive = dynamic(() => import('../ui/immersive').then((m) => m.Immersive), { ssr: false });
 
-/** Loads after the page: the install button only where it shows (ui/install-gate.ts), the bell only once someone is signed in (ui/bell.tsx). */
-const InstallButton = dynamic(() => import('../ui/install-button').then((m) => m.InstallButton), { ssr: false });
+/** Loads after the page, only once someone is signed in (ui/bell.tsx). */
 const Bell = dynamic(() => import('../ui/bell').then((m) => m.Bell), { ssr: false });
 
 /** The account menu's items (web/me.tsx): loaded once someone is signed in, never for a visitor. */
@@ -73,9 +71,6 @@ export function WebNav({ lang, current = 'none' }: { lang: Lang; current?: WebSe
   useEffect(() => {
     if (user && !MeMenuItems) void import('./me').then((m) => setMeMenuItems(() => m.MeMenuItems));
   }, [user, MeMenuItems]);
-  // Whether the install button shows on this page (a phone, not installed, not put away this week): its code loads only then.
-  const [install, setInstall] = useState(false);
-  useEffect(() => { if (installButtonShows()) setInstall(true); }, []);
 
   // A device that chose its language before the cookie existed (its storage only): the cookie learns the
   // choice, and the page moves to it once (src/proxy.ts moves every later visit before it is drawn).
@@ -155,7 +150,6 @@ export function WebNav({ lang, current = 'none' }: { lang: Lang; current?: WebSe
       </header>
       <Immersive />
       <WebTabs lang={lang} current={current} />
-      {install ? <InstallButton lang={lang} /> : null}
       {user ? <Bell lang={lang} /> : null}
       {search ?<SearchSheet lang={lang} onClose={() => setSearch(false)} /> : null}
     </>

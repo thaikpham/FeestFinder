@@ -141,6 +141,11 @@ test('the list sends only what its cards draw, its pictures wait under the drawi
   // No post's facts, questions or sources ride along with the cards, in the HTML or the page's data.
   expect(html).not.toMatch(/\\?"(facts|faq|sources|body)\\?":/);
 
+  // Every post is one link away, by category, folded under the cards.
+  const { total } = await (await page.request.get('/posts?limit=1')).json();
+  const index = html.slice(html.indexOf('<details'));
+  expect(new Set(index.match(/href="\/blog\/[^"?]+"/g)).size).toBe(total);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/blog');
   const covers = page.locator('main article img.kd-cover');

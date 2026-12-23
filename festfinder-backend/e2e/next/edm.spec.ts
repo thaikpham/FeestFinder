@@ -20,7 +20,7 @@ test.describe('the EDM tree', () => {
   test('arrives as HTML in every language, with its head, its branches and their JSON-LD', async ({ request }) => {
     const html = await (await request.get('/blog')).text();
     expect(html).toMatch(/<title>Nhạc điện tử: bản đồ âm thanh, [^<]+ \| FeestFinder<\/title>/);
-    expect(html).toMatch(/<h1[^>]*>Blog<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Nhạc điện tử: [^<]+<\/h1>/);
     expect(html).toMatch(/<link rel="alternate" hrefLang="th" href="http:\/\/localhost:\d+\/blog\?lang=th"/);
     expect(html).toContain('"@type":"DefinedTermSet"');
     expect(html).toContain('href="/edm/techno"');
@@ -74,7 +74,6 @@ test.describe('the EDM tree', () => {
     expect(html).toMatch(/<h2[^>]*>Bản đồ âm thanh<\/h2>/);
     expect(html).toMatch(/<h2[^>]*>Phả hệ<\/h2>/);
 
-    await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>player</title>' }));
     const problems = await open(page, '/blog');
     const map = page.getByRole('region', { name: 'Bản đồ âm thanh' });
     // The most explosive on top, the calmest at the foot; one tempo, two heights.
@@ -84,24 +83,17 @@ test.describe('the EDM tree', () => {
     expect(names.indexOf('Trance')).toBeLessThan(names.indexOf('Techno'));
     await expect(map.getByRole('link', { name: 'Techno', exact: true })).toHaveAttribute('href', '/edm/techno');
 
-    // A point plays its branch's classic, one at a time, and the player covers no name.
-    await expect(map.locator('iframe')).toHaveCount(0);
-    await map.getByRole('button', { name: 'Nghe thử Techno: The Bells' }).click();
-    await expect(map.locator('iframe[src*="/embed/S-BlgAQ7uRQ"]')).toBeVisible();
-    await map.getByRole('button', { name: /^Nghe thử Trance:/ }).click();
-    await expect(map.locator('iframe')).toHaveCount(1);
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      const covered = await map.evaluate((el) => {
-        const p = el.querySelector('iframe')!.getBoundingClientRect();
-        return [...el.querySelectorAll('li a')].filter((a) => {
-          const r = a.getBoundingClientRect();
-          return r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom;
-        }).map((a) => a.textContent);
-      });
-      expect(covered, `${width}px`).toEqual([]);
+    // On a phone all fourteen fit the first screen, between the bars, the browser's own bars open or not (owner, 2026-12-23).
+    await expect(page.getByRole('heading', { level: 1, name: /^Nhạc điện tử: / })).toHaveCount(1);
+    const size = page.viewportSize()!;
+    for (const [width, height] of [[390, 844], [390, 664], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      const [last, bar] = [await map.getByRole('listitem').last().getByRole('link').boundingBox(), await page.locator('.kd-tabbar').boundingBox()];
+      expect(last!.y + last!.height, `${width}×${height}`).toBeLessThanOrEqual(bar!.y);
     }
+    await page.setViewportSize(size);
 
+    // How a point plays its branch's classic: anthem.spec.ts.
     const family = page.getByRole('region', { name: 'Phả hệ' });
     expect(await family.getByRole('heading', { level: 3 }).allTextContents()).toEqual(['1970s', '1980s', '1990s', '2000s', '2010s']);
     const jungle = family.getByRole('link', { name: 'Jungle London Drum & bass, sinh ra từ Electro' });

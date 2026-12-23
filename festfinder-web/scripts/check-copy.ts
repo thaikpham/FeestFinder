@@ -24,7 +24,7 @@ export const PUBLIC = [
   'web/chrome.tsx', 'web/copy.ts', 'web/card.tsx', 'web/me.tsx', 'web/search-sheet.tsx', 'web/lang.ts',
   'web/list', 'web/event', 'web/artist', 'web/directory', 'web/org', 'web/about', 'web/edm', 'web/blog/list-copy.ts', 'web/privacy',
   'ui/origin.tsx', 'ui/parts.tsx', 'ui/covers.tsx', 'ui/share-ask.tsx', 'ui/back-link.tsx', 'ui/skip-link.tsx', 'ui/workspaces.tsx', 'feedback/widget.tsx',
-  'ui/install.tsx', 'ui/install-button.tsx', 'ui/bell.tsx', 'ui/bell-sheet.tsx',
+  'ui/install.tsx', 'ui/bell.tsx', 'ui/bell-sheet.tsx',
 ];
 /** Lines every language keeps as they are. */
 export const SAME = new Set([

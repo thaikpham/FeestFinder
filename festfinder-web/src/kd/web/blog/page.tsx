@@ -13,7 +13,6 @@ import { g } from '../../genre';
 import { inLang } from '../../link';
 import { KdProvider } from '../../runtime';
 import { InLang } from '../../ui/in-lang';
-import { LinkButton } from '../../ui/actions';
 import { Accordion, Art, Avatar } from '../../ui/parts';
 import { WebNav } from '../chrome';
 import { Crumbs } from '../crumbs';
@@ -21,9 +20,9 @@ import { WEB } from '../copy';
 import { inline, keepSign, PostBody } from './body';
 import { BlogBrowser } from './browser';
 import { cardOf } from './card';
-import { BLOG } from './copy';
+import { BLOG, CATEGORY_LABEL } from './copy';
 import { EditLink } from './edit-link';
-import { readIn, say, text, type Post, type PostList } from './model';
+import { CATEGORIES, readIn, say, text, type Post, type PostList } from './model';
 import { StyleHub } from './style-hub';
 import { loadTree } from '../edm/data';
 import { FamilyTree } from '../edm/family';
@@ -44,12 +43,47 @@ export function blogMetadata(lang: Lang): Metadata {
   return head('/blog', T.metaTitle, T.metaDesc, lang);
 }
 
+/** Every published post, for the index under the cards: a crawler reaches each from here, the cards show 24 at a time. */
+async function everyPost(lang: Lang): Promise<PostList['items']> {
+  const all: PostList['items'] = [];
+  for (let offset: number | null = 0; offset != null && offset < 1000;) {
+    const page: PostList = await apiOr<PostList>(`/posts?limit=48&offset=${offset}`, EMPTY, { lang, revalidate: 120 });
+    all.push(...page.items);
+    offset = page.nextOffset;
+  }
+  return all;
+}
+
+/** Every post's title by category, folded (owner, 2026-12-23: the blog is there to be found). */
+function PostIndex({ posts, lang }: { posts: PostList['items']; lang: Lang }) {
+  const C = pick(CATEGORY_LABEL, lang);
+  if (!posts.length) return null;
+  return (
+    <Accordion className="mt-8" summary={<h2 className="kd-h">{pick(BLOG, lang).newsPosts}</h2>} aside={posts.length}>
+      <div className="flex flex-col gap-8">
+        {CATEGORIES.map((k) => ({ k, list: posts.filter((p) => p.category.key === k) })).filter((x) => x.list.length).map(({ k, list }) => (
+          <section key={k} aria-label={C[k]} className="flex flex-col gap-2">
+            <h3 className="kd-hs">{C[k]}</h3>
+            <ul className="grid grid-cols-1 gap-x-8 tab:grid-cols-2 wide:grid-cols-3">
+              {list.map((p) => {
+                const l = readIn(p, lang);
+                return <li key={p.slug}><a href={inLang(`/blog/${enc(p.slug)}`, lang)} lang={l === lang ? undefined : l} className="kd-lrow kd-s text-fg-2 hover:text-fg-1">{say(p.title, l)}</a></li>;
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Accordion>
+  );
+}
+
 export async function BlogPage({ lang }: { lang: Lang }) {
   const T = pick(BLOG, lang);
   const W = pick(WEB, lang);
   // The posts come without the tree when it cannot answer, and the other way round.
-  const [got, tree] = await Promise.all([
+  const [got, posts, tree] = await Promise.all([
     apiOr<PostList>('/posts?limit=24', EMPTY, { lang, revalidate: 120 }),
+    everyPost(lang),
     loadTree(lang).catch(() => null),
   ]);
   // Each card's words in this page's language, nothing more: the browser gets only what it draws.
@@ -59,19 +93,14 @@ export async function BlogPage({ lang }: { lang: Lang }) {
       <KdProvider lang={lang}>
         <div className="flex min-h-dvh flex-col" lang={lang}>
           <WebNav lang={lang} current="blog" />
-          <main id="main" className="kd-wrap flex flex-col gap-8 pt-8 pb-16 tab:pb-24">
-            <div className="kd-sec items-end">
-              <h1 className="kd-d2">{T.title}</h1>
-              <div className="flex flex-wrap gap-2">
-                <LinkButton href={inLang('/blog/mine', lang)}>{T.mine}</LinkButton>
-                <LinkButton tone="acc" href={inLang('/blog/new', lang)}>{T.write}</LinkButton>
-              </div>
-            </div>
+          <main id="main" className="kd-wrap flex flex-col pt-3 pb-16 tab:pt-8 tab:pb-24">
+            {/* Read, not shown (owner, 2026-12-23): the sound map leads the page. It says what the page is about, as its title does. */}
+            <h1 className="sr-only">{T.metaTitle.replace(' | FeestFinder', '')}</h1>
             {/* On a computer the drawings share the first screen and the posts follow; on a phone the family tree comes after the posts. */}
             <div className="grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               {tree ? <SoundMap branches={tree.branches} lang={lang} /> : null}
               {tree ? <div className="order-1 min-w-0 lg:order-none"><FamilyTree branches={tree.branches} lang={lang} /></div> : null}
-              <div id="posts" className="min-w-0 scroll-mt-20 lg:col-span-2"><BlogBrowser lang={lang} first={first} /></div>
+              <div id="posts" className="min-w-0 scroll-mt-20 lg:col-span-2"><BlogBrowser lang={lang} first={first} /><PostIndex posts={posts} lang={lang} /></div>
               {tree ? <div className="order-1 min-w-0 lg:order-none lg:col-span-2"><Branches tree={tree} lang={lang} /></div> : null}
             </div>
           </main>
