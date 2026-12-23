@@ -95,6 +95,7 @@ export async function llmsTxt(ctx: Ctx): Promise<string> {
     '',
     `- [Every event, by city](${base}/list): the list as people see it; filters \`?city=ho-chi-minh|ha-noi|da-nang|nha-trang\`, \`&genre=EDM\`, \`&time=tonight|weekend|7days|month\``,
     `- [The EDM tree and the blog](${base}/blog?lang=en): fourteen branches of electronic music from slowest to fastest, each with its tempo, sub-genres and coming nights (\`/edm/<branch>\`, e.g. [techno](${base}/edm/techno?lang=en)); the same data as JSON at \`GET ${base}/styles\``,
+    `- [Learn the genres](${base}/blog/hoc/goc-re?lang=en): a free course for new ravers in stages, each with its goals, lessons, words and a test; a lesson says how to recognise a genre, where it came from and what it is mistaken for (JSON: \`GET ${base}/learn\`, \`GET ${base}/learn/<branch>\`)`,
     `- [Sitemap](${base}/sitemap.xml): every public page in both languages, with the date it last changed`,
     `- [About FeestFinder](${base}/about)`,
     '',

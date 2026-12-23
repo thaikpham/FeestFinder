@@ -3,7 +3,7 @@ import { watch } from '../checks.ts';
 
 /*
  * Each branch of the EDM tree has its classic (owner, 2026-12-11; lib/anthems.ts, web/edm/anthem.tsx):
- * on the branch's page a tile with why it matters and three things to listen for, on the sound map at
+ * on the branch's page a tile with why it matters and three things to listen for, on the tree at
  * the head of the blog a point that plays it. It plays in place (owner, 2026-12-23): Apple Music's
  * preview, the sound alone, no player on the page; nothing loads before play, one plays at a time.
  */
@@ -54,13 +54,13 @@ test.describe('a branch’s classic', () => {
     expect(problems).toEqual([]);
   });
 
-  test('plays from the sound map and from a branch’s kin, one at a time, with no player on the page', async ({ page }) => {
+  test('plays from the tree and from a branch’s kin, one at a time, with no player on the page', async ({ page }) => {
     const problems = watch(page);
     await listen(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/blog?lang=en');
     await page.locator('html[data-kd-session]').waitFor({ state: 'attached' });
-    const map = page.getByRole('region', { name: 'Sound map' });
+    const map = page.getByRole('region', { name: 'The EDM tree' });
     const before = await map.boundingBox();
     const house = map.getByRole('button', { name: 'Listen to House: Your Love' });
     await house.click();

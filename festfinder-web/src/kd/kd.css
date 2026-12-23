@@ -585,59 +585,109 @@
   .kd-anthem-n { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 9999px; border: 1px solid var(--color-info); color: var(--color-info); font-size: 12px; font-weight: 700; }
   .kd-anthem-dot { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 16%, transparent); color: var(--color-info); transition: background-color var(--dur-1) var(--ease-ff); }
   button:hover > .kd-anthem-dot, button[aria-pressed="true"] > .kd-anthem-dot { background: var(--color-info); color: var(--color-on-accent); }
-  /* The sound map (web/edm/sound-map.tsx): a row of 44px per branch, the most explosive on top, its point at its tempo (`--x`). The
-     player sits in the empty corner, bottom right; under the map where that corner is too small. */
-  .kd-sound { --row-h: 44px; }
-  .kd-sound-in { position: relative; --row-0: 20px; padding-top: var(--row-0); }
-  .kd-sound-points { height: calc(var(--rows) * var(--row-h)); }
-  .kd-sound-band { position: absolute; top: calc(var(--row) * var(--row-h) + var(--row-h) / 2 + var(--row-0) - 14px); height: 28px; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 11%, transparent); }
-  .kd-sound-open { border-radius: 9999px 0 0 9999px; background: linear-gradient(90deg, color-mix(in srgb, var(--color-info) 11%, transparent), color-mix(in srgb, var(--color-info) 26%, transparent)); }
-  .kd-sound-dot { position: absolute; z-index: 1; top: calc(var(--row) * var(--row-h) + var(--row-0)); left: calc(var(--x) - 22px); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: var(--row-h); border-radius: 9999px; cursor: pointer; }
-  .kd-sound-dot > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 9999px; background: var(--color-info); color: var(--color-on-accent); box-shadow: 0 0 22px 2px color-mix(in srgb, var(--color-info) 50%, transparent); transition: transform var(--dur-1) var(--ease-ff); }
-  .kd-sound-dot:hover > span:first-child { transform: scale(1.2); }
-  .kd-sound-dot[aria-pressed='true'] > span:first-child { background: var(--color-inverse); color: var(--color-on-inverse); transform: scale(1.2); }
-  .kd-sound-name { position: absolute; z-index: 1; top: calc(var(--row) * var(--row-h) + var(--row-0)); left: calc(var(--x) + 22px); display: inline-flex; align-items: center; height: var(--row-h); min-width: 44px; font-size: 14px; font-weight: 600; color: var(--color-fg-1); white-space: nowrap; text-shadow: 0 0 6px var(--color-surface-0); }
-  .kd-sound-left { left: auto; right: calc(100% - var(--x) + 22px); justify-content: flex-end; }
-  .kd-sound-name:hover { color: var(--color-info); }
-  .kd-sound-end { font-size: 12px; line-height: 20px; color: var(--color-fg-3); position: absolute; left: 0; }
-  .kd-sound-high { top: 0; }
-  .kd-sound-calm { position: static; display: block; margin-bottom: 24px; }
-  .kd-sound-grid { position: absolute; inset: 0; height: calc(var(--row-0) + 14 * var(--row-h) + 44px); }
-  .kd-sound-grid > span { position: absolute; top: var(--row-0); bottom: 20px; width: 1px; background: var(--color-line-1); }
-  .kd-sound-grid i, .kd-sound-grid b { position: absolute; font-size: 12px; line-height: 20px; font-style: normal; font-weight: 400; color: var(--color-fg-3); }
-  .kd-sound-grid i { top: 100%; left: 0; transform: translateX(-50%); }
-  .kd-sound-grid > span:last-of-type i { transform: translateX(-100%); }
-  .kd-sound-grid b { bottom: 0; left: 0; }
+  /* The EDM tree (web/edm/map.tsx), one drawing: a row per branch, the decade, the name, then its tempo across. The plot is no positioned
+     box, so the lines of a row and the link shown while its classic plays hang from the drawing itself. */
+  .kd-tree { --row-h: 44px; --dec: 56px; --name: 168px; --gut: calc(var(--dec) + var(--name)); }
+  .kd-tree-in { position: relative; padding-bottom: 24px; }
+  .kd-tree-in > ol > li + li { box-shadow: inset 0 1px 0 var(--color-line-1); }
+  .kd-tree-decade { position: absolute; left: 0; font-size: 12px; line-height: var(--row-h); font-weight: 600; color: var(--color-fg-3); }
+  .kd-tree-row { display: grid; grid-template-columns: var(--dec) var(--name) minmax(0, 1fr); height: var(--row-h); }
+  .kd-tree-row > svg { position: absolute; top: 0; left: var(--gut); width: calc(100% - var(--gut)); height: calc(var(--rows) * var(--row-h)); pointer-events: none; }
+  .kd-tree-row > svg path { fill: none; stroke: color-mix(in srgb, var(--color-info) 34%, transparent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--dur-1) var(--ease-ff); }
+  .kd-tree-name { grid-column: 2; display: flex; flex-direction: column; justify-content: center; min-width: 0; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--color-fg-1); white-space: nowrap; }
+  .kd-tree-born { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-fg-3); }
+  .kd-tree-row:hover .kd-tree-name { color: var(--color-info); }
+  .kd-tree-plot { grid-column: 3; display: grid; align-items: center; }
+  .kd-tree-plot > :first-child, .kd-tree-dot { grid-area: 1 / 1; }
+  .kd-tree-track { position: relative; height: 22px; }
+  .kd-tree-band { position: absolute; inset-block: 0; border-radius: 9999px; background: color-mix(in srgb, var(--color-info) 11%, transparent); }
+  .kd-tree-open { border-radius: 9999px 0 0 9999px; background: linear-gradient(90deg, color-mix(in srgb, var(--color-info) 11%, transparent), color-mix(in srgb, var(--color-info) 26%, transparent)); }
+  .kd-tree-dot { position: relative; z-index: 1; margin-left: calc(var(--x) - 22px); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: var(--row-h); border-radius: 9999px; cursor: pointer; }
+  .kd-tree-dot > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: calc(15px + var(--e) * 15px); height: calc(15px + var(--e) * 15px); border-radius: 9999px; background: var(--color-info); color: var(--color-on-accent); box-shadow: 0 0 0 3px var(--color-surface-0), 0 0 calc(8px + var(--e) * 22px) calc(2px + var(--e) * 3px) color-mix(in srgb, var(--color-info) 45%, transparent); transition: transform var(--dur-1) var(--ease-ff); }
+  .kd-tree-dot:hover > span:first-child { transform: scale(1.2); }
+  .kd-tree-dot[aria-pressed='true'] > span:first-child { background: var(--color-inverse); color: var(--color-on-inverse); transform: scale(1.3); }
+  /* The way a genre came by: its own lines lit, the others stepping back. */
+  .kd-tree-in:has(.kd-tree-row:hover, .kd-tree-row :focus-visible, .kd-tree-row [aria-pressed='true']) .kd-tree-row > svg path { stroke: color-mix(in srgb, var(--color-info) 14%, transparent); }
+  .kd-tree-in .kd-tree-row:is(:hover, :has(:focus-visible, [aria-pressed='true'])) > svg path { stroke: var(--color-info); stroke-width: 2.5px; }
+  .kd-tree-grid { position: absolute; top: 0; bottom: 20px; left: var(--gut); right: 0; }
+  .kd-tree-grid > span { position: absolute; inset-block: 0; width: 1px; background: var(--color-line-1); }
+  .kd-tree-grid i { position: absolute; top: 100%; left: 0; font-size: 12px; line-height: 20px; font-style: normal; white-space: nowrap; color: var(--color-fg-3); transform: translateX(-50%); }
+  .kd-tree-grid > :first-child i { transform: translateX(-8px); }
+  .kd-tree-grid > :last-child i { transform: translateX(-100%); }
+  .kd-tree-key { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 20px; color: var(--color-fg-3); white-space: nowrap; }
+  .kd-tree-key i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-info); }
+  .kd-tree-key i:last-of-type { width: 14px; height: 14px; margin-left: 6px; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--color-info) 45%, transparent); }
   /* On the title's line, at its end, while a classic plays: 44px about a 28px title, over the gap under it. */
-  .kd-sound-credit { position: absolute; right: 0; bottom: calc(100% + 8px); height: 44px; }
+  .kd-tree-credit { position: absolute; right: 0; bottom: calc(100% + 8px); height: 44px; }
   /* Playing: the pause sign in the triangle's place. */
-  .kd-sound-dot[aria-pressed='true'] svg, .kd-anthem[aria-pressed='true'] .kd-anthem-play svg, [aria-pressed='true'] > .kd-anthem-dot svg { display: none; }
-  .kd-sound-dot[aria-pressed='true'] > span:first-child::before, .kd-anthem[aria-pressed='true'] .kd-anthem-play::before, [aria-pressed='true'] > .kd-anthem-dot::before { content: ''; width: 10px; height: 11px; border-inline: 3px solid currentColor; }
+  .kd-tree-dot[aria-pressed='true'] svg, .kd-anthem[aria-pressed='true'] .kd-anthem-play svg, [aria-pressed='true'] > .kd-anthem-dot svg { display: none; }
+  .kd-tree-dot[aria-pressed='true'] > span:first-child::before, .kd-anthem[aria-pressed='true'] .kd-anthem-play::before, [aria-pressed='true'] > .kd-anthem-dot::before { content: ''; width: 10px; height: 11px; border-inline: 3px solid currentColor; }
+  .kd-tree-dot[aria-pressed='true'] > span:first-child::before { width: 8px; height: 9px; }
   .kd-anthem[aria-pressed='true'] .kd-anthem-play::before { width: 18px; height: 20px; border-inline-width: 6px; }
   /* On a phone the fourteen branches fit the first screen (owner, 2026-12-23): a row is what the bars, the title and the axis leave,
-     44px when the screen has it; the two ends of the energy stand in the corners no branch reaches. */
-  @media (max-width: 759px) { .kd-sound-credit { bottom: 100%; } }
-  @media (max-width: 899px) {
-    .kd-sound { --row-h: clamp(32px, calc((100svh - 57px - 56px - env(safe-area-inset-bottom) - 80px) / 14), 44px); }
-    .kd-sound-in { --row-0: 0px; }
-    .kd-sound-calm { position: absolute; left: auto; right: 0; top: calc(13 * var(--row-h) + var(--row-h) / 2 - 10px); margin: 0; }
-    .kd-sound-points { margin-bottom: 24px; }
-    .kd-sound-grid { height: calc(14 * var(--row-h) + 24px); }
-    .kd-sound-grid > span { bottom: 20px; }
-    .kd-sound-high { top: calc(var(--row-h) / 2 - 10px); }
-  }
-  /* The family tree (web/edm/family.tsx): genres placed by decade, the lines into each one drawn in its own item, so reaching a genre
-     lights the way it came. */
-  .kd-fam { position: relative; }
-  .kd-fam-decade { position: absolute; left: 0; font-size: 12px; line-height: 20px; font-weight: 600; color: var(--color-fg-3); }
-  .kd-fam-one svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .kd-fam-one path { fill: none; stroke: color-mix(in srgb, var(--color-info) 42%, transparent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--dur-1) var(--ease-ff); }
-  .kd-fam:has(.kd-fam-box:hover, .kd-fam-box:focus-visible) path { stroke: color-mix(in srgb, var(--color-info) 16%, transparent); }
-  .kd-fam .kd-fam-one:has(.kd-fam-box:hover, .kd-fam-box:focus-visible) path { stroke: var(--color-info); stroke-width: 2.5px; }
-  .kd-fam-box { position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: center; width: 30%; transform: translateX(-50%); padding: 0 8px; border: 1px solid var(--color-line-2); border-radius: var(--radius-card); background: var(--color-surface-1); text-align: center; transition: border-color var(--dur-1) var(--ease-ff); }
-  .kd-fam-box:hover { border-color: var(--color-info); }
-  .kd-fam-name { font-size: 14px; line-height: 18px; font-weight: 600; color: var(--color-fg-1); }
-  .kd-fam-place { font-size: 12px; line-height: 16px; color: var(--color-fg-3); }
+     44px when the screen has it. */
+  @media (max-width: 759px) { .kd-tree-credit { bottom: 100%; } }
+  @media (max-width: 899px) { .kd-tree { --row-h: clamp(32px, calc((100svh - 57px - 56px - env(safe-area-inset-bottom) - 80px) / 14), 44px); } }
+  @media (max-width: 599px) { .kd-tree { --dec: 40px; --name: 104px; } .kd-tree-born { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+  /* ---- the course (web/learn, owner 2026-12-23) ----
+     A lesson's row and its tick; a stage's seal, its number until its test is passed, then stamped in the information colour with a turn of its own. */
+  .kd-lesson { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 6px; border-bottom: 1px solid var(--color-line-1); color: inherit; }
+  .kd-lesson:hover .kd-hs { color: var(--color-info); }
+  li:last-child > .kd-lesson { border-bottom-color: transparent; }
+  .kd-learnt { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--color-line-2); font-size: 12px; font-weight: 600; color: var(--color-fg-3); }
+  .kd-learnt-on { box-shadow: none; background: color-mix(in srgb, var(--color-info) 18%, transparent); color: var(--color-info); }
+  .kd-learnt-bare { width: 12px; height: 12px; box-shadow: none; background: none; }
+  .kd-seal { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 1px dashed var(--color-line-2); font-size: 15px; font-weight: 700; color: var(--color-fg-3); }
+  .kd-seal-on { border: 2px solid var(--color-info); color: var(--color-info); background: color-mix(in srgb, var(--color-info) 12%, transparent); box-shadow: inset 0 0 0 2px var(--color-surface-0), inset 0 0 0 3px color-mix(in srgb, var(--color-info) 55%, transparent); transform: rotate(-9deg); }
+  .kd-seal-lg { width: 96px; height: 96px; font-size: 40px; }
+  .kd-way { flex: 1; min-width: 0; height: 4px; overflow: hidden; border-radius: 9999px; background: var(--color-line-1); }
+  .kd-way > span { display: block; height: 100%; border-radius: 9999px; background: var(--color-info); transform-origin: left; transition: transform var(--dur-3) var(--ease-ff); }
+  @keyframes kd-pop { from { opacity: 0; scale: 1.7; } }
+  .kd-pop { animation: kd-pop var(--dur-3) var(--ease-ff); }
+
+  /* The beat of a branch: a row per part, sixteen cells, the line that runs over them. */
+  .kd-psign { --s: 13px; display: inline-flex; align-items: center; justify-content: center; }
+  .kd-psign::before { content: ''; width: var(--s); height: var(--s); background: currentColor; clip-path: polygon(16% 4%, 96% 50%, 16% 96%); }
+  [aria-pressed='true'] > .kd-psign::before { clip-path: polygon(12% 6%, 38% 6%, 38% 94%, 12% 94%, 12% 6%, 62% 6%, 88% 6%, 88% 94%, 62% 94%, 62% 6%); }
+  .kd-beat-row { display: block; width: 100%; height: 100%; }
+  .kd-beat-row path { fill: var(--color-line-1); }
+  .kd-beat-row .kd-beat-on { fill: var(--color-info); }
+  .kd-lab { padding: 8px 12px 12px; border: 1px solid var(--color-line-1); border-radius: var(--radius-card); background: var(--color-surface-1); }
+  .kd-lab-play { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; text-align: left; cursor: pointer; }
+  .kd-lab-play .kd-psign { --s: 16px; }
+  .kd-lab-play .kd-psign, .kd-ear-play { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--color-inverse); color: var(--color-on-inverse); transition: transform var(--dur-1) var(--ease-ff); }
+  .kd-lab-play:hover .kd-psign, .kd-ear-play:hover { transform: scale(1.06); }
+  .kd-lab-rows { --part: 60px; position: relative; }
+  .kd-lab-row { display: grid; grid-template-columns: var(--part) minmax(0, 1fr); align-items: center; width: 100%; height: 44px; text-align: left; cursor: pointer; }
+  .kd-lab-row > svg { height: 26px; transition: opacity var(--dur-1) var(--ease-ff); }
+  .kd-lab-part { font-size: 13px; font-weight: 600; color: var(--color-fg-1); }
+  .kd-lab-off .kd-lab-part { color: var(--color-fg-3); text-decoration: line-through; }
+  .kd-lab-off > svg { opacity: 0.28; }
+  .kd-lab-over { position: absolute; inset: 4px 0 4px var(--part); pointer-events: none; }
+  .kd-lab-head { display: block; width: 6.25%; height: 100%; border-radius: 4px; background: rgba(255, 255, 255, 0.16); opacity: 0; will-change: transform; }
+  .kd-beat-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--color-info) 16%, transparent); color: var(--color-info); cursor: pointer; transition: background-color var(--dur-1) var(--ease-ff); }
+  .kd-beat-btn:hover, .kd-beat-btn[aria-pressed='true'] { background: var(--color-info); color: var(--color-on-accent); }
+  .kd-beat-mini { display: grid; gap: 3px; width: 100%; min-width: 0; max-width: 340px; }
+  .kd-beat-mini > svg { height: 7px; }
+
+  /* A question's answers: a button each, or a beat to play, its bar and a button to choose it. */
+  .kd-ans { display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 48px; padding: 10px 14px; border-radius: var(--radius-opt); font-size: 15px; line-height: 1.35; text-align: left; color: var(--color-fg-1); box-shadow: inset 0 0 0 1px var(--color-line-2); cursor: pointer; transition: box-shadow var(--dur-1) var(--ease-ff), background-color var(--dur-1) var(--ease-ff); }
+  .kd-ans:hover { background: rgba(255, 255, 255, 0.05); }
+  .kd-ans[aria-disabled='true'], .kd-ear-pick[aria-disabled='true'] { cursor: default; color: var(--color-fg-3); }
+  .kd-ans[aria-disabled='true']:hover { background: none; }
+  .kd-ear { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--radius-opt); box-shadow: inset 0 0 0 1px var(--color-line-2); }
+  .kd-ear-pick { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px; min-width: 84px; min-height: 44px; margin-left: auto; padding-inline: 12px; border-radius: 9999px; font-size: 14px; font-weight: 600; color: var(--color-fg-1); white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-line-2); cursor: pointer; }
+  .kd-ear-pick:not([aria-disabled='true']):hover { background: rgba(255, 255, 255, 0.07); }
+  .kd-ans-right, .kd-ans-right[aria-disabled='true'] { color: var(--color-fg-1); box-shadow: inset 0 0 0 1px var(--color-ok); background: color-mix(in srgb, var(--color-ok) 12%, transparent); }
+  .kd-ans-wrong, .kd-ans-wrong[aria-disabled='true'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-bad) 60%, transparent); }
+  .kd-run { display: flex; flex-direction: column; gap: 20px; min-height: 360px; }
+  .kd-marks { display: flex; gap: 4px; }
+  .kd-marks > i { flex: 1; height: 4px; border-radius: 9999px; background: var(--color-line-1); }
+  .kd-marks > .kd-mark-right { background: var(--color-ok); }
+  .kd-marks > .kd-mark-wrong { background: var(--color-bad); }
+  .kd-ear-play { display: inline-flex; align-items: center; justify-content: center; width: 88px; height: 88px; cursor: pointer; }
+  .kd-ear-play > .kd-psign { --s: 30px; }
   .kd-tl-month { padding: 28px 0 8px calc(var(--tl-date) + var(--tl-gap)); }
   .kd-tl-night { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px; margin-inline: -10px; border-radius: var(--radius-card); transition: background-color var(--dur-1) var(--ease-ff); }
   @media (min-width: 760px) { .kd-tl-night { gap: 20px; padding: 12px 16px; margin-inline: -16px; } }

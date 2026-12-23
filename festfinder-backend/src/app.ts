@@ -44,6 +44,7 @@ import devConsoleRoutes from './routes/dev-console.ts';
 import blogRoutes from './routes/blog.ts';
 import newsRoutes from './routes/news.ts';
 import styleRoutes from './routes/styles.ts';
+import learnRoutes from './routes/learn.ts';
 import trackRoutes from './routes/tracks.ts';
 import geoRoutes from './routes/geo.ts';
 import internalRoutes from './routes/internal.ts';
@@ -96,7 +97,7 @@ export function isInternal(ip: string): boolean {
  * Reads that answer every visitor without a session alike, which the CDN may keep for a minute.
  * One path segment after the prefix at most, so nothing nested (a ticket, a plan) is ever public.
  */
-const PUBLIC_READS = [/^\/events$/, /^\/events\/map$/, /^\/events\/[^/]+$/, /^\/artists$/, /^\/artists\/[^/]+$/, /^\/organizers\/[^/]+$/, /^\/collections\/[^/]+$/, /^\/shelves$/, /^\/embed\/organizers\/[^/]+$/, /^\/posts$/, /^\/posts\/[^/]+$/, /^\/news$/, /^\/styles$/, /^\/styles\/[^/]+$/, /^\/charts$/, /^\/calendar\.ics$/];
+const PUBLIC_READS = [/^\/events$/, /^\/events\/map$/, /^\/events\/[^/]+$/, /^\/artists$/, /^\/artists\/[^/]+$/, /^\/organizers\/[^/]+$/, /^\/collections\/[^/]+$/, /^\/shelves$/, /^\/embed\/organizers\/[^/]+$/, /^\/posts$/, /^\/posts\/[^/]+$/, /^\/news$/, /^\/styles$/, /^\/styles\/[^/]+$/, /^\/charts$/, /^\/learn$/, /^\/learn\/[^/]+$/, /^\/calendar\.ics$/];
 export const isPublicRead = (url: string) => PUBLIC_READS.some((r) => r.test(url.split('?')[0]));
 /** Reads the page asks again every few seconds (the event page's chat, owner 2026-12-11): the CDN keeps them two seconds, so a room many people watch costs one read per beat. */
 const LIVE_READS = [/^\/chat\/[^/]+\/messages$/];
@@ -392,6 +393,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
   await app.register(blogRoutes);
   await app.register(newsRoutes);
   await app.register(styleRoutes);
+  await app.register(learnRoutes);
   await app.register(trackRoutes);
   await app.register(geoRoutes);
   await app.register(momentRoutes);

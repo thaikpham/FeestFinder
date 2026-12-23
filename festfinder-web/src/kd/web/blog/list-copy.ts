@@ -1,15 +1,15 @@
 /**
- * The text of /blog itself (the EDM tree's drawings over the posts): the page is public in all five
+ * The text of /blog itself (the EDM tree and the course over the posts): the page is public in all five
  * languages, so `npm run lint` checks these lines (scripts/check-copy.ts). A post and the editor
  * read Vietnamese and English (copy.ts).
  */
 import type { Dict } from '../../copy';
 
 export const BLOG_LIST = {
-  metaTitle: { en: 'Electronic music: sound map, styles, news, playlists, DJ skills | FeestFinder', vi: 'Nhạc điện tử: bản đồ âm thanh, dòng nhạc, tin tức, playlist, kỹ năng DJ | FeestFinder' },
+  metaTitle: { en: 'Electronic music: learn the genres, news, playlists, DJ skills | FeestFinder', vi: 'Nhạc điện tử: học các dòng nhạc, tin tức, playlist, kỹ năng DJ | FeestFinder' },
   metaDesc: {
-    en: 'Fourteen branches of electronic music on a sound map and a family tree you can listen to, then guides, news, playlists, DJ skills and club reviews in Asia.',
-    vi: '14 nhánh nhạc điện tử trên bản đồ âm thanh và phả hệ nghe thử được, rồi bài viết về dòng nhạc, tin tức, playlist, kỹ năng DJ và club, cafe ở châu Á.',
+    en: 'Learn the fourteen branches of electronic music from zero: a tree you can listen to, short lessons, beats to take apart and quizzes, then guides, news and playlists.',
+    vi: 'Học 14 nhánh nhạc điện tử từ số 0: cây dòng nhạc nghe thử được, bài học ngắn, nhịp tách từng lớp và quiz, rồi bài viết, tin tức, playlist và club ở châu Á.',
   },
   title: { en: 'Blog', vi: 'Blog' },
   write: { en: 'Write a post', vi: 'Viết bài' },

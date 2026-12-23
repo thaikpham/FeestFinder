@@ -3,9 +3,10 @@ import { watch } from '../checks.ts';
 
 /*
  * The EDM tree (owner, 2026-12-11; festfinder-web/src/kd/web/edm, GET /styles): fourteen branches
- * at the head of the blog (2026-12-16: a landing page, the sound map and the family tree over the
- * posts, /edm leading there), each a page of its own with its sub-genres, and each leading to the home list
- * narrowed to it (?branch=), which names it on a chip whose × takes it off.
+ * in one drawing at the head of the blog (2026-12-23: the sound map and the family tree became one;
+ * /edm leads there), each a page of its own with its sub-genres, a lesson of the course beside the
+ * tree (learn.spec.ts), and each leading to the home list narrowed to it (?branch=), which names it
+ * on a chip whose × takes it off.
  */
 
 async function open(page: Page, path: string) {
@@ -19,16 +20,16 @@ async function open(page: Page, path: string) {
 test.describe('the EDM tree', () => {
   test('arrives as HTML in every language, with its head, its branches and their JSON-LD', async ({ request }) => {
     const html = await (await request.get('/blog')).text();
-    expect(html).toMatch(/<title>Nhạc điện tử: bản đồ âm thanh, [^<]+ \| FeestFinder<\/title>/);
+    expect(html).toMatch(/<title>Nhạc điện tử: học các dòng nhạc, [^<]+ \| FeestFinder<\/title>/);
     expect(html).toMatch(/<h1[^>]*>Nhạc điện tử: [^<]+<\/h1>/);
     expect(html).toMatch(/<link rel="alternate" hrefLang="th" href="http:\/\/localhost:\d+\/blog\?lang=th"/);
     expect(html).toContain('"@type":"DefinedTermSet"');
     expect(html).toContain('href="/edm/techno"');
     const en = await (await request.get('/blog?lang=en')).text();
-    expect(en).toMatch(/<h2[^>]*>Sound map<\/h2>/);
+    expect(en).toMatch(/<h2[^>]*>The EDM tree<\/h2>/);
     expect(en).toContain('href="/edm/techno?lang=en"');
     const ja = await (await request.get('/blog?lang=ja')).text();
-    expect(ja).toMatch(/<h2[^>]*>サウンドマップ<\/h2>/);
+    expect(ja).toMatch(/<h2[^>]*>EDMツリー<\/h2>/);
     expect(ja).toContain('href="/edm/techno?lang=ja"');
     // The tree's own address leads to the blog, its language kept.
     for (const [from, to] of [['/edm', '/blog'], ['/edm?lang=th', '/blog?lang=th'], ['/edm/ja', '/blog?lang=ja']]) {
@@ -38,15 +39,9 @@ test.describe('the EDM tree', () => {
     expect((await request.get('/edm/polka')).status()).toBe(404);
   });
 
-  test('climbs in tempo, and a branch leads to its page, its nights and back', async ({ page }) => {
+  test('a branch leads to its page, its nights and back', async ({ page }) => {
     const problems = await open(page, '/blog');
-    const branches = page.getByRole('list', { name: 'Các nhánh, từ chậm đến nhanh' });
-    const names = await branches.getByRole('heading', { level: 3 }).allTextContents();
-    expect(names).toHaveLength(14);
-    expect(names[0]).toBe('Downtempo, ambient & IDM');
-    expect(names[13]).toBe('Drum & bass');
-
-    await branches.getByRole('link').filter({ has: page.getByRole('heading', { name: 'Techno', exact: true }) }).click();
+    await page.getByRole('region', { name: 'Cây EDM' }).getByRole('link', { name: /^Techno / }).click();
     await expect(page).toHaveURL(/\/edm\/techno$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Techno');
     await expect(page.getByText('125–150 BPM')).toBeVisible();
@@ -69,54 +64,53 @@ test.describe('the EDM tree', () => {
     expect(problems).toEqual([]);
   });
 
-  test('draws the sound map and the family tree on the server, each branch a way in', async ({ page, request }) => {
+  test('draws the tree on the server, one row a branch, its lines from the genres it grew out of', async ({ page, request }) => {
     const html = await (await request.get('/blog')).text();
-    expect(html).toMatch(/<h2[^>]*>Bản đồ âm thanh<\/h2>/);
-    expect(html).toMatch(/<h2[^>]*>Phả hệ<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>Cây EDM<\/h2>/);
 
     const problems = await open(page, '/blog');
-    const map = page.getByRole('region', { name: 'Bản đồ âm thanh' });
-    // The most explosive on top, the calmest at the foot; one tempo, two heights.
-    const names = await map.getByRole('listitem').getByRole('link').allTextContents();
-    expect(names).toHaveLength(14);
-    expect([names[0], names[13]]).toEqual(['Hardcore', 'Downtempo']);
-    expect(names.indexOf('Trance')).toBeLessThan(names.indexOf('Techno'));
-    await expect(map.getByRole('link', { name: 'Techno', exact: true })).toHaveAttribute('href', '/edm/techno');
+    const tree = page.getByRole('region', { name: 'Cây EDM' });
+    // The oldest on top, a decade after a decade.
+    expect(await tree.getByRole('heading', { level: 3 }).allTextContents()).toEqual(['1970s', '1980s', '1990s', '2000s', '2010s']);
+    const links = tree.getByRole('link');
+    await expect(links).toHaveCount(14);
+    await expect(links.first()).toHaveAttribute('href', '/edm/downtempo');
+    await expect(links.last()).toHaveAttribute('href', '/edm/future-bass');
+    await expect(tree.getByRole('link', { name: 'Drum & bass Jungle, London sinh ra từ Electro' })).toHaveAttribute('href', '/edm/drum-and-bass');
+    // Every line into a genre is drawn: house and techno into trance; it starts nowhere for the oldest.
+    const row = (key: string) => tree.locator(`.kd-tree-row:has(a[href="/edm/${key}"])`);
+    await expect(row('trance').locator('> svg path')).toHaveCount(2);
+    await expect(row('downtempo').locator('> svg')).toHaveCount(0);
+    // Reaching a row lights the lines it came by.
+    const stroke = () => row('trance').locator('> svg path').first().evaluate((el) => getComputedStyle(el).strokeWidth);
+    expect(await stroke()).toBe('1.5px');
+    await tree.getByRole('link', { name: /^Trance / }).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    expect(await stroke()).toBe('2.5px');
 
     // On a phone all fourteen fit the first screen, between the bars, the browser's own bars open or not (owner, 2026-12-23).
     await expect(page.getByRole('heading', { level: 1, name: /^Nhạc điện tử: / })).toHaveCount(1);
-    const size = page.viewportSize()!;
     for (const [width, height] of [[390, 844], [390, 664], [360, 640]]) {
       await page.setViewportSize({ width, height });
-      const [last, bar] = [await map.getByRole('listitem').last().getByRole('link').boundingBox(), await page.locator('.kd-tabbar').boundingBox()];
+      await page.evaluate(() => scrollTo(0, 0));
+      const [last, bar] = [await links.last().boundingBox(), await page.locator('.kd-tabbar').boundingBox()];
       expect(last!.y + last!.height, `${width}×${height}`).toBeLessThanOrEqual(bar!.y);
     }
-    await page.setViewportSize(size);
-
     // How a point plays its branch's classic: anthem.spec.ts.
-    const family = page.getByRole('region', { name: 'Phả hệ' });
-    expect(await family.getByRole('heading', { level: 3 }).allTextContents()).toEqual(['1970s', '1980s', '1990s', '2000s', '2010s']);
-    const jungle = family.getByRole('link', { name: 'Jungle London Drum & bass, sinh ra từ Electro' });
-    await expect(jungle).toHaveAttribute('href', '/edm/drum-and-bass');
-    await expect(family.getByRole('link')).toHaveCount(14);
-    // Every line into a genre is drawn: house and techno into trance.
-    await expect(family.getByRole('listitem').filter({ has: page.locator('a[href="/edm/trance"]') }).last().locator('path')).toHaveCount(2);
     expect(problems).toEqual([]);
   });
 
-  test('the blog’s drawings come first, then its posts, and a link to a category opens on the posts', async ({ page }) => {
-    const top = (name: string) => page.getByRole('region', { name }).evaluate((el) => el.getBoundingClientRect().top + scrollY);
-    const posts = page.locator('#posts');
-    const postsTop = () => posts.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  test('the tree and the course come first, then the posts, and a link to a category opens on the posts', async ({ page }) => {
+    const top = (name: string) => page.getByRole('region', { name, exact: true }).evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    const postsTop = () => page.locator('#posts').evaluate((el) => el.getBoundingClientRect().top + scrollY);
     await page.setViewportSize({ width: 1280, height: 900 });
     const problems = await open(page, '/blog');
-    expect(await top('Bản đồ âm thanh')).toBe(await top('Phả hệ'));
-    expect(await postsTop()).toBeGreaterThan(await top('Phả hệ'));
-    expect(await top('Các nhánh, từ chậm đến nhanh')).toBeGreaterThan(await postsTop());
-    // A phone reaches the posts right after the map; the family tree follows them.
+    expect(await top('Cây EDM')).toBe(await top('Học các dòng nhạc'));
+    expect(await postsTop()).toBeGreaterThan(await top('Học các dòng nhạc'));
     await page.setViewportSize({ width: 390, height: 844 });
-    expect(await postsTop()).toBeGreaterThan(await top('Bản đồ âm thanh'));
-    expect(await postsTop()).toBeLessThan(await top('Phả hệ'));
+    expect(await top('Học các dòng nhạc')).toBeGreaterThan(await top('Cây EDM'));
+    expect(await postsTop()).toBeGreaterThan(await top('Học các dòng nhạc'));
     await open(page, '/blog?category=news');
     await expect(page.getByRole('tab', { name: /^Tin tức/ })).toBeInViewport();
     expect(problems).toEqual([]);
