@@ -26,13 +26,17 @@ describe('the tree', () => {
     for (const b of BRANCHES) assert.match(b.key, /^[a-z]+(-[a-z]+)*$/);
   });
 
-  it('gives every branch one classic, a YouTube video with its why and three things to hear in both languages', () => {
+  it('gives every branch one classic, a YouTube video and an Apple Music preview with its why and three things to hear in both languages', () => {
     assert.deepEqual(Object.keys(ANTHEMS).sort(), BRANCHES.map((b) => b.key).sort());
     const ids = new Set<string>();
     for (const [key, t] of Object.entries(ANTHEMS)) {
       assert.match(t.youtube, /^[\w-]{11}$/, key);
       assert.ok(!ids.has(t.youtube), `${key}: the same video twice`);
       ids.add(t.youtube);
+      assert.match(t.preview, /^https:\/\/audio-ssl\.itunes\.apple\.com\/itunes-assets\/.+\.m4a$/, key);
+      assert.ok(!ids.has(t.preview), `${key}: the same preview twice`);
+      ids.add(t.preview);
+      assert.match(t.apple, /^https:\/\/geo\.music\.apple\.com\/album\/\d+\?i=\d+$/, key);
       assert.ok(t.year >= 1970 && t.year <= 2026, key);
       assert.ok(t.why.en && t.why.vi, key);
       assert.equal(t.listen.length, 3, key);

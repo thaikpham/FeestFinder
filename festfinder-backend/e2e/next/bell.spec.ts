@@ -71,19 +71,12 @@ test('the bell counts the unread notifications, opens the recent ones and return
   await context.close();
 });
 
-test('on a phone the bell sits above the tab bar and clear of the install pill', async ({ browser }) => {
+test('on a phone the bell sits above the tab bar', async ({ browser }) => {
   const { context, page, problems } = await fanOn(browser, { viewport: { width: 320, height: 640 }, phone: true });
-  await expect(page.locator('.kd-install-fab')).toBeVisible();
-
   const b = await bell(page).boundingBox();
-  const p = await page.locator('.kd-install-fab').boundingBox();
   const tabs = await page.getByRole('navigation', { name: 'Chính', exact: true }).boundingBox();
   expect(b && tabs, 'the bell and the tab bar are on the page').toBeTruthy();
   expect(Math.round(b!.y + b!.height), 'the bell clears the tab bar').toBeLessThanOrEqual(Math.round(tabs!.y) + 1);
-
-  // The pill (left) and the bell (right) never overlap, at 320px as at 390px.
-  const overlap = p!.x < b!.x + b!.width && b!.x < p!.x + p!.width && p!.y < b!.y + b!.height && b!.y < p!.y + p!.height;
-  expect(overlap, 'the pill and the bell do not overlap').toBe(false);
   expect(problems).toEqual([]);
   await context.close();
 });

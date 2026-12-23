@@ -1,7 +1,7 @@
 'use client';
 /**
  * The page's room (owner, 2026-10-20 on a phone; 2026-12-11 on every width and every page):
- * - Scrolling down slides the nav on top away (on a phone the tab bar, the bell and the install pill
+ * - Scrolling down slides the nav on top away (on a phone the tab bar and the bell
  *   below too, and the event page's "Mua vé" bar drops to the bottom edge, still within reach; in a
  *   back office, its menu bar under 900px); scrolling up, the top of the page or a focus inside the
  *   frame brings it back. `<html data-chrome-away>`, read by kd.css; transforms only, so nothing on

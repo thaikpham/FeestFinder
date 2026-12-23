@@ -22,7 +22,7 @@ import { LIST } from './copy';
 import { boxOf, PAD, zoomOver, pinText, type Place } from './map-board';
 import { isLive, stampOf } from './stamp';
 
-/** The card over the map, above the week strip: a night's, or a place's nights. On a phone it lies over the bell and the install pill. */
+/** The card over the map, above the week strip: a night's, or a place's nights. On a phone it lies over the bell. */
 const CARD = 'kd-map-card kd-glass absolute left-4 w-[min(380px,calc(100%-32px))] rounded-org p-3';
 
 export function HomeMap({ lang, events, now, places, onReady, focus }: {

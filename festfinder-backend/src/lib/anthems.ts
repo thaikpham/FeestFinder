@@ -5,7 +5,8 @@ import { L, type Localized } from './i18n.ts';
  * defined the branch, for a newcomer's first listen): a YouTube video checked through YouTube's
  * oEmbed when it was chosen (playable embedded, on the artist's, the label's or YouTube's own
  * "Topic" channel), the year it came out, one line on why it matters and three things to listen
- * for. The site plays it with YouTube's privacy-enhanced player, loaded only on play.
+ * for. The site plays the record's official 30-second preview from Apple Music (owner, 2026-12-23:
+ * the sound alone, no player on the page) and links to the whole record there and on YouTube.
  */
 
 export interface Anthem {
@@ -15,14 +16,35 @@ export interface Anthem {
   year: number;
   /** The channel the video is on, as YouTube's oEmbed named it. */
   channel: string;
+  /** The preview's address and the record's page (the visitor's own store): the iTunes Search API's `previewUrl`, collection and track. */
+  preview: string;
+  apple: string;
   why: Localized;
   listen: [Localized, Localized, Localized];
 }
 
-const a = (youtube: string, artist: string, title: string, year: number, channel: string, why: Localized, listen: [Localized, Localized, Localized]): Anthem =>
+/** The same records on Apple Music: album, song, the preview's file. */
+const APPLE: Record<string, [album: number, song: number, file: string]> = {
+  retro: [1442959303, 1442959426, 'AudioPreview221/v4/f6/f2/f0/f6f2f08a-a788-a354-b5ed-b4a71f8a58da/mzaf_11155681679719877923.plus.aac.p.m4a'],
+  downtempo: [724338637, 724339232, 'AudioPreview211/v4/68/67/a1/6867a113-43ec-aac0-4e43-bfee3d1854fe/mzaf_17204599566585900398.plus.aac.p.m4a'],
+  dubstep: [1790762163, 1790762168, 'AudioPreview221/v4/52/6a/8f/526a8f33-b381-cf50-02f7-b6a36e700f81/mzaf_1577837983957886350.plus.aac.p.m4a'],
+  hardcore: [1749458295, 1749458296, 'AudioPreview221/v4/ed/af/3f/edaf3f08-b49b-8f5b-0e8f-98e62dad9c2e/mzaf_4757665444874481788.plus.aac.p.m4a'],
+  psytrance: [218164864, 218164870, 'AudioPreview211/v4/07/da/aa/07daaa89-d563-d1d9-ff8f-a1bd9ba0f03d/mzaf_8703547195533006928.plus.aac.p.m4a'],
+  'drum-and-bass': [1420032783, 1420032789, 'AudioPreview221/v4/f8/53/11/f8531121-7185-6809-b5ef-b77951dc3258/mzaf_1283873732990396984.plus.aac.p.m4a'],
+  trance: [1793815902, 1793816548, 'AudioPreview211/v4/a4/49/cd/a449cd6c-1909-5589-24ad-fdf5c14f75f4/mzaf_6873707031600902325.plus.aac.p.m4a'],
+  hardstyle: [922000081, 922000128, 'AudioPreview115/v4/d0/5d/8a/d05d8ae7-3593-4709-54db-354d024ade10/mzaf_2552424359087927505.plus.aac.p.m4a'],
+  house: [1601915261, 1601915277, 'AudioPreview221/v4/ef/1e/76/ef1e760b-d9fa-9f98-6a76-001eb21cb0cc/mzaf_6202926362838529049.plus.aac.p.m4a'],
+  techno: [1808928565, 1808928566, 'AudioPreview211/v4/3f/2b/5d/3f2b5dfc-2662-9976-ebb7-e85d22c50a29/mzaf_11144074066125995399.plus.aac.p.m4a'],
+  breaks: [1604623461, 1604623462, 'AudioPreview211/v4/5a/ca/f6/5acaf69b-fa0e-3552-c28c-bc7e722f9415/mzaf_11389983388712002935.plus.aac.p.m4a'],
+  'global-bass': [1610271095, 1610271654, 'AudioPreview221/v4/97/80/51/978051f8-715f-d2b0-f1e2-5eee1cc7692b/mzaf_9072872952908594495.plus.aac.p.m4a'],
+  'uk-garage': [1640046952, 1640047218, 'AudioPreview211/v4/6b/87/33/6b873365-a081-9e57-e1c0-d72faec71cf4/mzaf_13690149273985296828.plus.aac.p.m4a'],
+  'future-bass': [1694806068, 1694806072, 'AudioPreview211/v4/46/bd/40/46bd40e2-f010-be1e-b55b-ba997c4320e0/mzaf_14755601006715675841.plus.aac.p.m4a'],
+};
+
+const a = (youtube: string, artist: string, title: string, year: number, channel: string, why: Localized, listen: [Localized, Localized, Localized]): Omit<Anthem, 'preview' | 'apple'> =>
   ({ youtube, artist, title, year, channel, why, listen });
 
-export const ANTHEMS: Record<string, Anthem> = {
+const RECORDS: Record<string, ReturnType<typeof a>> = {
   downtempo: a('VLRa4nvkTy4', 'Massive Attack', 'Unfinished Sympathy', 1991, 'Massive Attack - Topic',
     L('Bristol, 1991: strings, a slow hip-hop break and Shara Nelson’s voice. The blueprint of trip hop.', 'Bristol, 1991: dàn dây, nhịp hip-hop chậm và giọng Shara Nelson. Bản thiết kế của trip hop.'),
     [L('The string section carrying the whole song', 'Dàn dây gánh cả bài'), L('A slow, heavy break instead of a four-on-the-floor kick', 'Nhịp break chậm và nặng thay cho kick đều bốn phách'), L('A soul vocal sung over the beat, not on it', 'Giọng soul bay trên nhịp chứ không bám nhịp')]),
@@ -66,3 +88,8 @@ export const ANTHEMS: Record<string, Anthem> = {
     L('Goldie, 1994: fast jungle breakbeats under Diane Charlemagne’s soul vocal. A landmark.', 'Goldie, 1994: breakbeat jungle nhanh dưới giọng soul của Diane Charlemagne. Một cột mốc.'),
     [L('Breakbeats chopped and played fast', 'Breakbeat cắt nhỏ chơi nhanh'), L('A deep bassline moving at half the speed of the drums', 'Bassline sâu đi chậm bằng nửa trống'), L('Strings and a soul vocal floating over it', 'Dàn dây và giọng soul trôi phía trên')]),
 };
+
+export const ANTHEMS: Record<string, Anthem> = Object.fromEntries(Object.entries(RECORDS).map(([key, r]) => {
+  const [album, song, file] = APPLE[key];
+  return [key, { ...r, preview: `https://audio-ssl.itunes.apple.com/itunes-assets/${file}`, apple: `https://geo.music.apple.com/album/${album}?i=${song}` }];
+}));
