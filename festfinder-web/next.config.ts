@@ -138,6 +138,8 @@ const config: NextConfig = {
       // while it is checked. Not immutable: the names stay the same when they are upgraded.
       { source: '/ui/vendor/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] },
       { source: '/ui/map/ff-map.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] },
+      // The logo, the badges and the icons: a day without asking, then served while they are checked.
+      ...['/kd/:path*', '/icons/:path*', '/ui/assets/:path*'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] })),
       // The map's glyphs are one font, cut once.
       { source: '/ui/map/glyphs/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=2592000' }] },
       // Noto Sans JP (scripts/fonts-css.ts): file names change only with the package version.

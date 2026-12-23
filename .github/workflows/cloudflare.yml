@@ -95,3 +95,9 @@ jobs:
           MAP_OVERVIEW_URL: ${{ vars.MAP_OVERVIEW_URL }}
           MAP_GLYPHS_URL: ${{ vars.MAP_GLYPHS_URL }}
         run: npm ci --no-audit --no-fund && npm run cf:deploy
+
+      # A new build has only the pages built ahead: the rest render now, not on their first visit.
+      - name: Open every page once
+        if: inputs.deploy != 'api'
+        working-directory: festfinder-web
+        run: sleep 15 && node scripts/warm-pages.ts https://feestfinder.com
