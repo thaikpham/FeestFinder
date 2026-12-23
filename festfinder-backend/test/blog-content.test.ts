@@ -105,6 +105,25 @@ describe('blog content packs: written once in the repository, edited by the team
     assert.equal(pages.find((p) => p.path === '/blog')?.langs, 'every');
   });
 
+  it('gives every branch of the EDM tree its guide once the team publishes them, even one with no style of its own', async () => {
+    const guides = async () => {
+      const { branches } = (await env.as().get('/styles')).body as { branches: { key: string; guide: { slug: string } | null }[] };
+      return new Map(branches.map((b) => [b.key, b.guide?.slug ?? null]));
+    };
+    const seven = ['downtempo', 'retro', 'global-bass', 'breaks', 'future-bass', 'uk-garage', 'hardcore'];
+    const before = await guides();
+    for (const key of seven) assert.equal(before.get(key), null, `${key} waits for the team`);
+    for (const p of posts.filter((x) => x.key.startsWith('edm-genres/'))) {
+      const { id, status } = (await env.ctx.db.query<{ id: string; status: string }>('select id, status from blog_posts where import_key = $1', [p.key])).rows[0];
+      if (status !== 'published') assert.equal((await env.as(admin).post(`/admin/posts/${id}/decision`, { action: 'approve' })).body.status, 'published');
+    }
+    const found = await guides();
+    for (const key of seven) assert.equal(found.get(key), key);
+    // The guides that were there keep their branches, and no branch is left without one.
+    assert.deepEqual([found.get('techno'), found.get('drum-and-bass')], ['techno', 'drum-and-bass']);
+    assert.deepEqual([...found].filter(([, slug]) => !slug), []);
+  });
+
   it('reads a DJ lesson’s steps as a HowTo and the glossary’s tables as a DefinedTermSet, under the course’s pillar', async () => {
     for (const slug of ['hoc-dj-tu-so-0', 'beatmatch-bang-tai', 'thuat-ngu-dj']) {
       const id = (await env.ctx.db.query<{ id: string }>('select id from blog_posts where slug = $1', [slug])).rows[0].id;

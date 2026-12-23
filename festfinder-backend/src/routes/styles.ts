@@ -47,8 +47,8 @@ export default async function styleRoutes(app: FastifyInstance) {
     const now = ctx.clock.now();
     const [{ today, rows }, guides] = await Promise.all([
       comingNightStyles(ctx.db, now),
-      many<{ slug: string; title: unknown; styles: string[] }>(ctx.db,
-        `select slug, title, styles from blog_posts where status = 'published' and category = 'styles' and cardinality(styles) > 0 order by published_at`),
+      many<{ slug: string; title: unknown; styles: string[]; import_key: string | null }>(ctx.db,
+        `select slug, title, styles, import_key from blog_posts where status = 'published' and category = 'styles' and (cardinality(styles) > 0 or import_key is not null) order by published_at`),
     ]);
     const perStyle = new Map<string, number>();
     for (const r of rows) for (const s of new Set(r.styles)) perStyle.set(s, (perStyle.get(s) ?? 0) + 1);
@@ -58,7 +58,10 @@ export default async function styleRoutes(app: FastifyInstance) {
       branches: BRANCHES.map((b) => {
         const mine = rows.filter((r) => r.styles.some((s) => b.styles.includes(s)));
         // The guide of the branch's lead style first, else one whose first style is in the branch.
-        const guide = guides.find((g) => g.styles[0] === b.styles[0]) ?? guides.find((g) => b.styles.includes(g.styles[0])) ?? null;
+        // A branch with no style of its own (downtempo) is found by its guide's key in the pack.
+        const guide = b.styles.length
+          ? guides.find((g) => g.styles[0] === b.styles[0]) ?? guides.find((g) => b.styles.includes(g.styles[0])) ?? null
+          : guides.find((g) => g.import_key === `edm-genres/${b.key}`) ?? null;
         return {
           key: b.key, label: b.label, bpm: b.bpm, desc: b.desc,
           // Its place on the sound map and in the family tree (lib/lineage.ts).
