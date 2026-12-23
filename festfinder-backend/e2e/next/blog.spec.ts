@@ -130,9 +130,11 @@ test('the team approves the waiting editorial posts in one go, and the blog show
  * phone). GET /posts lists cards and the page sends each card's words in its language: 18.1 KB here
  * with the editorial packs approved above (the local preview's /blog went from 53 to 18), rounded up.
  * 2026-12-16: the page opens with the EDM tree's two drawings and ends with its fourteen branches
- * (owner; they were /edm, a page of their own): 28.0 KB. Only goes down.
+ * (owner; they were /edm, a page of their own): 28.0 KB.
+ * 2026-12-23: every post's title and link stand in the index at the end, for crawlers (owner):
+ * 33.9 KB with 62 posts, about 0.1 KB a post. Only goes down but for new posts.
  */
-const BLOG_HTML_KB = 29;
+const BLOG_HTML_KB = 35;
 
 test('the list sends only what its cards draw, its pictures wait under the drawings, and "Tải thêm" adds the next', async ({ page }) => {
   const html = await (await page.request.get('/blog')).text();

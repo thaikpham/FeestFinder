@@ -64,10 +64,10 @@ function PostIndex({ posts, lang }: { posts: PostList['items']; lang: Lang }) {
         {CATEGORIES.map((k) => ({ k, list: posts.filter((p) => p.category.key === k) })).filter((x) => x.list.length).map(({ k, list }) => (
           <section key={k} aria-label={C[k]} className="flex flex-col gap-2">
             <h3 className="kd-hs">{C[k]}</h3>
-            <ul className="grid grid-cols-1 gap-x-8 tab:grid-cols-2 wide:grid-cols-3">
+            <ul className="kd-post-index">
               {list.map((p) => {
                 const l = readIn(p, lang);
-                return <li key={p.slug}><a href={inLang(`/blog/${enc(p.slug)}`, lang)} lang={l === lang ? undefined : l} className="kd-lrow kd-s text-fg-2 hover:text-fg-1">{say(p.title, l)}</a></li>;
+                return <li key={p.slug}><a href={inLang(`/blog/${enc(p.slug)}`, lang)} lang={l === lang ? undefined : l}>{say(p.title, l)}</a></li>;
               })}
             </ul>
           </section>
