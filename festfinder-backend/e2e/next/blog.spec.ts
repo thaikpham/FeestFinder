@@ -133,8 +133,9 @@ test('the team approves the waiting editorial posts in one go, and the blog show
  * (owner; they were /edm, a page of their own): 28.0 KB.
  * 2026-12-23: every post's title and link stand in the index at the end, for crawlers (owner):
  * 33.9 KB with 62 posts, about 0.1 KB a post. Only goes down but for new posts.
+ * 2026-12-23: seven more genre guides, 0.07 KB a row in that index: 35.03 KB on CI with 70 posts.
  */
-const BLOG_HTML_KB = 35;
+const BLOG_HTML_KB = 36;
 
 test('the list sends only what its cards draw, its pictures wait under the tree, and "Tải thêm" adds the next', async ({ page }) => {
   const html = await (await page.request.get('/blog')).text();
