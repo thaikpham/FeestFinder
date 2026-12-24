@@ -1,8 +1,8 @@
 /**
  * The EDM genre guides (owner, 2026-10-20, from the "EDM Genre Knowledge Base" handoff): a guide to
  * EDM itself and its nine main genres under it, then (2026-12-23) one for each branch of the EDM
- * tree that had none (lib/branches.ts: downtempo, retro, global bass, breaks, future bass, UK garage,
- * hardcore), keyed `edm-genres/<branch>`. All in Vietnamese and English, each with quick facts, five
+ * tree that had none of its own (lib/branches.ts: downtempo, retro, global bass, breaks, future bass,
+ * UK garage, hardcore, house), keyed `edm-genres/<branch>`. All in Vietnamese and English, each with quick facts, five
  * artists, five tracks checked through YouTube's oEmbed, sub-genres, a comparison, questions and
  * answers, and the sources it rests on.
  */
@@ -18,6 +18,7 @@ import { futureBass } from './future-bass.ts';
 import { globalBass } from './global-bass.ts';
 import { hardcore } from './hardcore.ts';
 import { hardstyle } from './hardstyle.ts';
+import { house } from './house.ts';
 import { mainstageEdm } from './mainstage-edm.ts';
 import { psytrance } from './psytrance.ts';
 import { retro } from './retro.ts';
@@ -32,6 +33,6 @@ export const edmGenres: BlogPack = {
   byline: 'FeestFinder',
   posts: [edm, ...[
     techno, trance, psytrance, hardstyle, dubstep, drumAndBass, bassHouse, mainstageEdm, bounce,
-    downtempo, retro, globalBass, breaks, futureBass, ukGarage, hardcore,
+    downtempo, retro, globalBass, breaks, futureBass, ukGarage, hardcore, house,
   ].map(under)],
 };
