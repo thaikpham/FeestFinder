@@ -11,9 +11,9 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // Run next to the API's database (Supabase in Tokyo) rather than next to each visitor: a page
-  // makes several reads from the API and one round trip each way is cheaper than many.
-  "placement": { "mode": "smart" },
+  // No "placement": the Worker runs where the visitor's request arrives, beside the pages that data
+  // centre keeps (src/edge/page-cache.ts). Smart Placement moved it to Los Angeles on 2026-12-23,
+  // after a deploy's warm-up from GitHub: +330 ms on every page for a visitor in Asia, until it moved again.
   "observability": { "enabled": true },
   "vars": {
     // src/proxy.ts signs what it forwards with the visitor's address from CF-Connecting-IP

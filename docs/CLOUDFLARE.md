@@ -153,6 +153,6 @@ Trạng thái: **đã làm ngày 2026-12-07** (bước 1–4). Đường lui hi�
 - **Bản preview theo nhánh** như Vercel chưa có. Có thể làm sau bằng `wrangler versions upload` hoặc một môi trường `staging` trong wrangler.
 - **Container khởi động lạnh** vài giây sau khi ngủ (`sleepAfter = 15m`). pg_cron gọi mỗi phút nên thực tế container luôn thức. `API_INSTANCES` (mặc định 2) chia tải; giới hạn tần suất (rate limit) tính riêng từng container.
 - **Biến môi trường và secret đến container lúc nó khởi động:** deploy hoặc `wrangler secret put` đổi tên instance (theo phiên bản Worker và băm các biến, secret), nên yêu cầu sau đó chạy trên container có env mới; container cũ không còn nhận yêu cầu và tắt sau 15 phút không có yêu cầu.
-- **Vị trí:** container được gợi ý chạy ở châu Á–Thái Bình Dương (`API_LOCATION=apac`), gần Supabase Tokyo; site dùng Smart Placement.
+- **Vị trí:** container được gợi ý chạy ở châu Á–Thái Bình Dương (`API_LOCATION=apac`), gần Supabase Tokyo; site chạy ngay ở nơi yêu cầu của người xem đi vào (không đặt `placement`: Smart Placement từng đưa site sang Los Angeles, 2026-12-23).
 - **Chi phí:** Workers Paid $5/tháng + Containers tính theo thời gian chạy (instance `standard-1`: 1/2 vCPU, 4 GiB) + R2/D1 (gần như miễn phí ở quy mô này). Xem bảng giá Cloudflare trước khi chuyển.
 - Chạy thử site trên Workers ở máy: chạy API (`bash scripts/preview.sh` hoặc `npm run dev` trong `festfinder-backend`), chép `festfinder-web/.dev.vars.example` thành `.dev.vars`, rồi `npm run cf:preview` trong `festfinder-web`.
