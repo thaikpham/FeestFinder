@@ -1,7 +1,7 @@
 /**
  * The pictures of the EDM genre guides: Wikimedia Commons files under free licences, each with
  * its author and licence, credited where it is shown (checked 2026-10-20: every address answered
- * with an image; the seven branch guides', downtempo to hardcore, on 2026-12-23). Covers are
+ * with an image; the branch guides', downtempo to hardcore and house, on 2026-12-23). Covers are
  * landscape, 1600 px wide or more.
  */
 import type { Localized } from '../../../lib/i18n.ts';
@@ -76,16 +76,24 @@ export const MEDIA = {
     { url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Angerfist_%2817%29.JPG/1920px-Angerfist_%2817%29.JPG', page: 'https://commons.wikimedia.org/wiki/File:Angerfist_%2817%29.JPG', author: 'JoeJoeJoe93', license: 'CC BY-SA 3.0' },
     { url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Masters_of_Hardcore_2017_-_The_Skull_Dynasty.jpg/1920px-Masters_of_Hardcore_2017_-_The_Skull_Dynasty.jpg', page: 'https://commons.wikimedia.org/wiki/File:Masters_of_Hardcore_2017_-_The_Skull_Dynasty.jpg', author: 'KaiKnight2', license: 'CC BY-SA 4.0' },
   ],
+  'house': [
+    { url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Spring_Awakening_Music_Festival%2C_Chicago_6_14_2015_%2820388258115%29.jpg/1920px-Spring_Awakening_Music_Festival%2C_Chicago_6_14_2015_%2820388258115%29.jpg', page: 'https://commons.wikimedia.org/wiki/File:Spring_Awakening_Music_Festival,_Chicago_6_14_2015_%2820388258115%29.jpg', author: 'swimfinfan', license: 'CC BY-SA 2.0' },
+    { url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Frankie_Knuckles_%40_ADE_2012.jpg/1920px-Frankie_Knuckles_%40_ADE_2012.jpg', page: 'https://commons.wikimedia.org/wiki/File:Frankie_Knuckles_@_ADE_2012.jpg', author: 'deepstereo', license: 'CC BY 2.0' },
+  ],
 } satisfies Record<string, Media[]>;
 
 /** The credit a picture carries: its author, linked to its page on Commons, and its licence. */
 export const credit = (m: Media, lang: 'vi' | 'en') => `${lang === 'vi' ? 'Ảnh' : 'Photo'}: [${m.author}](${m.page}) · ${m.license} · Wikimedia Commons`;
 
-/** A picture in a post's words, its caption ending with its credit (web/blog/body.tsx draws it). */
+/**
+ * A picture in a post's words, its caption ending with its credit (web/blog/body.tsx draws it). The
+ * caption sits between straight quotes, so a title quoted inside it takes curly ones: a straight one
+ * would end the caption early and the page would print the whole mark as words.
+ */
 export const figure = (m: Media, alt: Localized, caption: Localized, lang: 'vi' | 'en') =>
-  `![${alt[lang]}](${m.url} "${caption[lang]} · ${credit(m, lang)}")`;
+  `![${alt[lang]}](${m.url} "${caption[lang].replace(/"([^"]*)"/g, '“$1”')} · ${credit(m, lang)}")`;
 
-/** An English Wikipedia article (each one checked to exist on 2026-10-20, the seven branch guides' on 2026-12-23). */
+/** An English Wikipedia article (each one checked to exist on 2026-10-20, the branch guides' on 2026-12-23). */
 export const wiki = (title: string) => `https://en.wikipedia.org/wiki/${title.replace(/ /g, '_').replace(/\(/g, '%28').replace(/\)/g, '%29')}`;
 /** The site's list of upcoming nights in a style, in the post's language. */
 export const nights = (style: string, lang: 'vi' | 'en') => `/?style=${style}${lang === 'en' ? '&lang=en' : ''}`;

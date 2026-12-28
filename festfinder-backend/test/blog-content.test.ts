@@ -54,6 +54,8 @@ describe('blog content packs: written once in the repository, edited by the team
       for (const l of ['vi', 'en'] as const) {
         for (const m of p.body[l].matchAll(/\]\(\/blog\/([a-z0-9-]+)/g)) assert.ok(slugs.has(m[1]), `${p.slug} links to /blog/${m[1]}`);
         for (const m of p.body[l].matchAll(/!\[[^\]]*\]\((\S+)/g)) assert.match(m[1], /^https:\/\/(upload|thumb)\.wikimedia\.org\//, `${p.slug} picture`);
+        // The mark the page draws as a picture (IMG in kd/web/blog/body.tsx): a quote inside a caption would print it as words.
+        for (const line of p.body[l].split(/\r?\n/)) if (line.startsWith('![')) assert.match(line, /^!\[([^\]]*)\]\((https:\/\/\S+?)(?:\s+"([^"]*)")?\)$/, `${p.slug} ${l} picture and caption`);
       }
     }
   });
@@ -121,6 +123,8 @@ describe('blog content packs: written once in the repository, edited by the team
     for (const key of seven) assert.equal(found.get(key), key);
     // The guides that were there keep their branches, and no branch is left without one.
     assert.deepEqual([found.get('techno'), found.get('drum-and-bass')], ['techno', 'drum-and-bass']);
+    // House has a guide of its own: a sub-genre's (bass house, bounce) no longer stands in for it.
+    assert.equal(found.get('house'), 'house');
     assert.deepEqual([...found].filter(([, slug]) => !slug), []);
   });
 
