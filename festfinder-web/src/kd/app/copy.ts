@@ -280,6 +280,7 @@ export const APP = {
   chZalo: { en: 'Zalo', vi: 'Zalo' },
   chEmail: { en: 'Email', vi: 'Email' },
   pushOff: { en: 'This browser cannot show notifications', vi: 'Trình duyệt này không hiện được thông báo' },
+  pushSoon: { en: 'Push notifications are not available yet', vi: 'Thông báo đẩy chưa dùng được' },
   pushDenied: { en: 'Notifications are blocked in the browser settings', vi: 'Thông báo đang bị chặn trong cài đặt trình duyệt' },
   // plans and chat
   plan: { en: 'Group plan', vi: 'Kế hoạch nhóm' },

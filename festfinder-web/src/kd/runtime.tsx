@@ -185,17 +185,17 @@ export function KdProvider({ lang, children }: { lang: Lang; children: ReactNode
   const runIntent = useCallback(async (i: Intent | null) => {
     if (!i) return;
     if (i.kind === 'save') {
-      await FF.fire(FF.put('/me/saves/' + i.id));
+      await FF.fire(FF.put('/me/saves/' + i.id).then(() => FF.track('save')));
       setSaved((prev) => new Set(prev).add(i.id));
       toast(C.saved);
     } else if (i.kind === 'follow-org') {
-      await FF.fire(FF.put('/me/follows/organizers/' + i.id));
+      await FF.fire(FF.put('/me/follows/organizers/' + i.id).then(() => FF.track('follow', { kind: 'org' })));
       setFollows((prev) => new Map(prev).set('org:' + i.id, true));
     } else if (i.kind === 'follow-artist') {
-      await FF.fire(FF.put('/me/follows/artists/' + encodeURIComponent(i.name)));
+      await FF.fire(FF.put('/me/follows/artists/' + encodeURIComponent(i.name)).then(() => FF.track('follow', { kind: 'artist' })));
       setFollows((prev) => new Map(prev).set('art:' + i.name, true));
     } else if (i.kind === 'follow-person') {
-      await FF.fire(FF.put('/me/follows/people/' + i.id));
+      await FF.fire(FF.put('/me/follows/people/' + i.id).then(() => FF.track('follow', { kind: 'person' })));
       setFollows((prev) => new Map(prev).set('person:' + i.id, true));
     } else if (i.kind === 'go') {
       location.assign(i.href);
@@ -262,14 +262,14 @@ export function KdProvider({ lang, children }: { lang: Lang; children: ReactNode
       const next = on ? [id, ...kept] : kept.filter((x) => x !== id);
       keepDeviceSaves(next);
       setSaved(new Set(next));
-      if (on) toast(C.saved, { label: C.signIn, run: () => setSheet({ note: C.gateSave }) });
+      if (on) { FF.track('save'); toast(C.saved, { label: C.signIn, run: () => setSheet({ note: C.gateSave }) }); }
       return on;
     }
     const on = !saved.has(id);
     setSaved((prev) => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
     try {
       await (on ? FF.put('/me/saves/' + id) : FF.del('/me/saves/' + id));
-      if (on) askShare();
+      if (on) { FF.track('save'); askShare(); }
       return on;
     } catch (e) {
       setSaved((prev) => { const n = new Set(prev); if (on) n.delete(id); else n.add(id); return n; });
@@ -286,6 +286,7 @@ export function KdProvider({ lang, children }: { lang: Lang; children: ReactNode
     const path = key === 'org' ? '/me/follows/organizers/' + id : key === 'person' ? '/me/follows/people/' + id : '/me/follows/artists/' + encodeURIComponent(id);
     try {
       await (on ? FF.put(path) : FF.del(path));
+      if (on) FF.track('follow', { kind: key === 'art' ? 'artist' : key });
       return on;
     } catch (e) {
       setFollows((prev) => new Map(prev).set(k, !on));

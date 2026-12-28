@@ -70,7 +70,7 @@ A 30-minute review every second week. Read the same numbers each time, against t
 
 | Number | Where | Read as |
 | --- | --- | --- |
-| List → event → ticket | PostHog funnel: `page_view` (path `/`) → `card_open` → `event_view` → `ticket_click`, per person, within a day | each step's conversion; the canvas's goal is +15% after four weeks |
+| List → event → ticket | PostHog funnel: `card_open` (by `surface`: map, timeline, calendar, shelf, flagship) → `event_view` → `ticket_click`, per person, within a day (the site sends no `page_view`) | each step's conversion; the canvas's goal is +15% after four weeks |
 | Ways in | PostHog: `nav_click` broken down by `kind` and `surface` | no destination at zero (Dự án was the worry) |
 | Draft → submit | PostHog: `wizard_step` with `kind` `basics` → `submitted`, broken down by `role` (`guest`, `organizer`) | the share that sends; where people stop (`when`, `tickets`, `review`, `signin`) |
 | Review time | Console → Số liệu: "Đã duyệt" (median minutes from submission to decision) and the promise kept (`withinPromise`, 7 days against the 7 before) | going down |

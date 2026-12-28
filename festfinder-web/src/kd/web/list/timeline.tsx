@@ -80,7 +80,7 @@ export function Timeline({ lang, title, rows, today, now, show, onMore, onFocus 
 
   let count = 0, nextAd = FEED_EVERY;
   return (
-    <section id="nights" aria-labelledby="nights-h" className="kd-wrap flex scroll-mt-20 flex-col gap-6 pt-14">
+    <section id="nights" data-from="timeline" aria-labelledby="nights-h" className="kd-wrap flex scroll-mt-20 flex-col gap-6 pt-14">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h2 id="nights-h" className="kd-d2 first-letter:uppercase">{title}</h2>
         <span className="kd-m">{T.timeline}</span>

@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { chooseLang, signInWith, watch } from '../checks.ts';
+import { chooseLang, measured, signInWith, watch } from '../checks.ts';
 
 /*
  * The event page in Kính đêm (festfinder-web/src/kd/web/event): what the removed API
@@ -61,6 +61,37 @@ test.describe('the event page', () => {
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href')).filter((h) => /theme\.css|screens_/.test(h ?? '')))).toEqual([]);
     expect(problems).toEqual([]);
+  });
+
+  test('a night that is over: its cover is dimmed but opaque, so the date poster under it never shows through', async ({ page }) => {
+    // No demo night has both a cover and a past date: the team lists one, taken down after.
+    await signInWith(page, ADMIN);
+    const org = (await (await page.request.get('/admin/organizers?q=Ravolution')).json()).items[0];
+    const made = await page.request.post('/admin/events', { data: { organizerId: org.id, title: 'Over And Covered', city: 'ho-chi-minh', venueName: 'The Deck', address: '38 Nguyễn Ư Dĩ, Thảo Điền', startsOn: '2026-09-11', startTime: '22:00', endTime: '03:00', entryMode: 'free', styles: ['techno'], coverUrl: 'https://img.example/over.png', publish: true } });
+    expect(made.ok(), await made.text()).toBeTruthy();
+    const ev = (await made.json()) as { id: string; slug: string };
+    try {
+      await open(page, '/e/' + ev.slug);
+      const cover = page.locator('.kd-art-hero.kd-off img.kd-cover');
+      await expect(cover).toHaveCount(1);
+      await expect(cover).toHaveCSS('opacity', '1');
+      await expect(cover).toHaveCSS('filter', 'brightness(0.4) grayscale(1)');
+      await expect(page.locator('.kd-art-hero .kd-art-p')).toHaveCount(1);
+    } finally {
+      await page.request.post(`/admin/events/${ev.id}/status`, { data: { action: 'take_down' } });
+    }
+  });
+
+  test('a heart is counted when it goes on, signed out too, and not when it comes off', async ({ page }) => {
+    const sent = await measured(page);
+    await open(page, '/e/ravo-warmup');
+    const heart = page.getByRole('button', { name: /^(Lưu sự kiện|Đã lưu)$/ }).first();
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => sent('save', 'path')).toEqual([{ path: '/e/ravo-warmup' }]);
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'false');
+    expect(sent('save', 'path')).toHaveLength(1);
   });
 
   test('opens in English at ?lang=en and keeps it in the address', async ({ page }) => {

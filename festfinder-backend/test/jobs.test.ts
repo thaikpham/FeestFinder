@@ -104,6 +104,45 @@ describe('background jobs', () => {
     assert.deepEqual(set.map((s) => s.title.en), ['DJ Mie at 18:00']);
   });
 
+  it('a saved night’s reminder says the day it is read on, and is never written in quiet hours', async () => {
+    const user = await one<any>(env.ctx.db, `select id from users where email = 'minh@example.com'`);
+    const token = 'reminder-day-device';
+    await env.ctx.db.query(`insert into devices (token, user_id, platform) values ($1, $2, 'ios')`, [token, user.id]);
+    /** The demo festival moved to these times, saved, with no reminder yet. */
+    const night = async (starts: string, city = 'ho-chi-minh') => {
+      await env.ctx.db.query(`update events set starts_at = $2, ends_at = $2::timestamptz + interval '6 hours', city = $3 where id = $1`, [env.ids.event.ravo, starts, city]);
+      await env.ctx.db.query('insert into saves (user_id, event_id) values ($1, $2) on conflict do nothing', [user.id, env.ids.event.ravo]);
+      await env.ctx.db.query('delete from notifications where user_id = $1 and dedupe_key = $2', [user.id, `saved-reminder:${env.ids.event.ravo}`]);
+      await env.ctx.db.query('delete from outbox where address = $1', [token]);
+    };
+    const told = async (at: string) => {
+      env.clock.set(at);
+      await jobs.reminders(env.ctx);
+      const row = await one<any>(env.ctx.db, 'select title from notifications where user_id = $1 and dedupe_key = $2', [user.id, `saved-reminder:${env.ids.event.ravo}`]);
+      const push = await one<any>(env.ctx.db, `select payload, not_before from outbox where address = $1 and template = 'saved_reminder'`, [token]);
+      assert.equal(!!push, !!row, 'the row in the app and the push go together');
+      if (push) {
+        assert.equal(push.payload.title.vi, row.title.vi);
+        assert.ok(new Date(push.not_before) <= env.clock.now(), 'the push leaves at once, on the day it names');
+      }
+      return row ? [row.title.en.split(':')[0], row.title.vi.split(':')[0]] : null;
+    };
+
+    // The evening before, then the same day (someone who saved it that afternoon).
+    await night('2026-10-10T20:00:00+07:00');
+    assert.deepEqual(await told('2026-10-09T20:30:00+07:00'), ['Tomorrow', 'Ngày mai']);
+    await night('2026-10-10T20:00:00+07:00');
+    assert.deepEqual(await told('2026-10-10T17:00:00+07:00'), ['Today', 'Hôm nay']);
+    // Doors at 23:00: a day out is inside quiet hours, so it waits for the morning and says "Today".
+    await night('2026-10-10T23:00:00+07:00');
+    assert.equal(await told('2026-10-09T23:00:00+07:00'), null);
+    assert.equal(await told('2026-10-10T07:59:00+07:00'), null);
+    assert.deepEqual(await told('2026-10-10T08:00:00+07:00'), ['Today', 'Hôm nay']);
+    // The day is the city's: at 22:30 in Vietnam it is already the 10th in Tokyo.
+    await night('2026-10-10T21:00:00+09:00', 'tokyo');
+    assert.deepEqual(await told('2026-10-09T22:30:00+07:00'), ['Today', 'Hôm nay']);
+  });
+
   it('lets only one instance run a job at a time', async () => {
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });

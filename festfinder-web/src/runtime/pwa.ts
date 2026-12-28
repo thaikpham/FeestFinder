@@ -97,6 +97,8 @@ export type PushResult = 'on' | 'denied' | 'unsupported' | 'unconfigured';
 /** Ask for notifications and register this browser as one of the person's devices. */
 export async function enablePush(): Promise<PushResult> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
+  // A tap before the key fetched ahead has arrived waits for it.
+  vapidKey ??= (await FF.maybe(FF.get('/push/public-key'), { key: null }) as { key: string | null }).key;
   if (!vapidKey) return 'unconfigured';
   const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') return 'denied';

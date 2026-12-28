@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { closest } from '../../../festfinder-web/src/kd/map/closest.ts';
-import { watch } from '../checks.ts';
+import { measured, watch } from '../checks.ts';
 
 /*
  * The home page (festfinder-web/src/kd/web/list HomePage, owner 2026-12-11: the map is the home page;
@@ -105,6 +105,36 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
     expect(problems).toEqual([]);
+  });
+
+  test('a night opened from the home page is counted by where it was opened: the first step of the funnel', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const sent = await measured(page);
+    const opened: { slug: string; surface: string }[] = [];
+    /** One more opening, and only one, since the last check. */
+    const counted = async (slug: string, surface: string) => {
+      opened.push({ slug, surface });
+      await expect.poll(() => sent('card_open', 'slug', 'surface')).toEqual(opened);
+    };
+    const here = () => decodeURIComponent(new URL(page.url()).pathname.slice(3));
+
+    await open(page, '/');
+    await rows(page).first().click();
+    await expect(page).toHaveURL(/\/e\//);
+    await counted(here(), 'timeline');
+
+    // A stamp opens its card, which is not the page yet; the card's button is.
+    await open(page, '/');
+    await night(page, 'Ravolution Warm-up').click();
+    await page.getByRole('dialog', { name: /Ravolution Warm-up/ }).getByRole('link', { name: 'Xem chi tiết' }).click();
+    await expect(page).toHaveURL(/\/e\/ravo-warmup$/);
+    await counted('ravo-warmup', 'calendar');
+
+    await open(page, '/');
+    await list(page).getByRole('button', { name: /HOZO Super Fest/ }).first().click();
+    await page.getByRole('region', { name: 'Bản đồ sự kiện' }).getByRole('link', { name: 'Xem chi tiết' }).click({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/e\/hozo$/);
+    await counted('hozo', 'map');
   });
 
   test('on a phone a day is one tap, listing its nights', async ({ page }) => {

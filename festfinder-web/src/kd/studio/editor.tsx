@@ -410,7 +410,7 @@ export function EventEditor({ id }: { id: string }) {
           </Block>
 
           <Block title={T.sMedia} aside={tag('media')} id="edMedia">
-            <Upload lang={lang} kind="cover" label={T.fCover} hint={T.fCoverHint} value={f.coverUrl} onChange={(v) => set({ coverUrl: v })} />
+            <Upload lang={lang} kind="cover" label={T.fCover} hint={T.fCoverHint} value={f.coverUrl} onChange={(v) => set({ coverUrl: v })} required />
             <Upload lang={lang} kind="logo" label={T.fLogo} hint={T.fLogoHint} value={f.logoUrl} onChange={(v) => set({ logoUrl: v })} required />
             <div className={grid}>
               {field('edPage', T.fEventUrl, <Input id="edPage" type="url" inputMode="url" placeholder={T.fEventUrlPh} invalid={!!errors.eventUrl} value={f.eventUrl} onChange={(e) => set({ eventUrl: e.target.value })} />, errors.eventUrl)}

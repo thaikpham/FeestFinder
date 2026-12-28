@@ -229,6 +229,8 @@ function PrefsMatrix({ lang }: { lang: Lang }) {
     // Push needs the browser's permission, asked inside the tap.
     if (ch === 'push' && on) {
       const r = await enablePush();
+      // The server has no push key: no device of theirs would get one, so the switch stays off.
+      if (r === 'unconfigured') { kd.toast(T.pushSoon); return; }
       if (r === 'denied') kd.toast(T.pushDenied);
       else if (r === 'unsupported') kd.toast(T.pushOff);
     }

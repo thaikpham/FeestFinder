@@ -73,7 +73,8 @@ export function monogram(title: string): string {
  * Event art: the cover when there is one; under it (and alone without one) a text tile, the name
  * set large with `meta` (a style, a day) beneath, or a monogram when the tile is under 160px wide;
  * on a page that names the event beside it, a poster of its date instead (`poster`).
- * No shapes and no gradients stand in for a picture. `off` dims it (sold out, past, not chosen).
+ * No shapes and no gradients stand in for a picture. `off` dims it (sold out, past, not chosen); the
+ * picture stays opaque, so the tile's words never show through it.
  */
 export function Art({ family, cover, off, className, style, children, alt = '', title, kicker, meta, poster, layout = 'card', eager = false, later = false, fit }: {
   family: Family; cover?: string | null; off?: boolean; className?: string; style?: CSSProperties; children?: ReactNode; alt?: string;
@@ -111,7 +112,7 @@ export function Art({ family, cover, off, className, style, children, alt = '', 
         </>
       ) : null}
       {cover ? (
-        <img src={cover} {...fit?.attrs(cover, !eager)} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : later ? 'low' : undefined} decoding="async" referrerPolicy="no-referrer" className={cx('kd-cover', off && 'opacity-40 grayscale')} style={frameStyle(cover)} />
+        <img src={cover} {...fit?.attrs(cover, !eager)} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : later ? 'low' : undefined} decoding="async" referrerPolicy="no-referrer" className={cx('kd-cover', off && 'brightness-40 grayscale')} style={frameStyle(cover)} />
       ) : null}
       {children}
     </div>

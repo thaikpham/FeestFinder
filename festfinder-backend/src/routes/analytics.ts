@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
 import { deviceOf } from '../services/partners.ts';
-import { CLIENT_EVENTS, personId } from '../services/analytics.ts';
+import { CLIENT_EVENTS, optedOut, personId } from '../services/analytics.ts';
 import { recordVital } from '../services/web-signals.ts';
 
 /*
@@ -24,7 +24,7 @@ export default async function analyticsRoutes(app: FastifyInstance) {
 
   app.post('/analytics/collect', { bodyLimit: 4096 }, async (req, reply) => {
     reply.code(204).header('cache-control', 'no-store');
-    if (req.headers.dnt === '1' || req.headers['sec-gpc'] === '1') return reply.send();
+    if (optedOut(req.headers)) return reply.send();
     if (!deviceOf(req.headers['user-agent'] as string | undefined)) return reply.send();
     // sendBeacon posts text/plain; the body is JSON either way.
     let raw: unknown = req.body;
