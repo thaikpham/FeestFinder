@@ -326,7 +326,7 @@ export function Wizard() {
                   <TextArea id="evDesc" rows={3} value={f.description} placeholder={T.fDescPh} maxLength={4000} onChange={(e) => set({ description: e.target.value })} />
                 </div>
                 <Lineup lang={lang} value={f.lineup} onChange={(lineup) => set({ lineup })} />
-                <Upload lang={lang} kind="cover" label={T.fCover} hint={T.fCoverHint} value={f.coverUrl} onChange={(v) => set({ coverUrl: v })} />
+                <Upload lang={lang} kind="cover" label={T.fCover} hint={T.fCoverHint} value={f.coverUrl} onChange={(v) => set({ coverUrl: v })} required />
                 {next(0)}
               </>
             ))}

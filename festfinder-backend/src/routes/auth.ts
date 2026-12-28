@@ -17,6 +17,7 @@ import type { Ctx } from '../context.ts';
 import type { Queryable } from '../db/index.ts';
 import type { OAuthKind } from '../services/oauth.ts';
 import { personasOf } from '../services/roles.ts';
+import { optedOut, personId } from '../services/analytics.ts';
 
 const OTP_TTL_MS = 10 * 60_000;
 const OTP_RESEND_MS = 30_000;
@@ -129,6 +130,11 @@ export default async function authRoutes(app: FastifyInstance) {
     return { token, expiresAt, created, user: publicUser(user, method, ctx) };
   };
 
+  /** A new account, counted once it exists: how it was made, never who (services/analytics.ts). */
+  const signedUp = (req: FastifyRequest, user: { id: string; created: boolean }, kind: string) => {
+    if (user.created && !optedOut(req.headers)) void ctx.analytics.capture('signed_up', personId(user.id), { kind });
+  };
+
   const kick = () => inBackground(deliverDue(ctx.db, ctx.clock, ctx.transport), (e) => ctx.log(`otp delivery failed: ${e}`));
 
   // Password guessing: 10 failures per identifier (or per IP) in 15 minutes, then wait.
@@ -190,6 +196,7 @@ export default async function authRoutes(app: FastifyInstance) {
     const now = ctx.clock.now();
     if (ch.channel === 'email') {
       const user = await signInByEmail(ch.identifier);
+      signedUp(req, user, 'email');
       return issue(reply, user.id, user.created, 'email');
     }
     // How the account was made: 'sms' proves the number only; Zalo and WhatsApp also link the app.
@@ -207,6 +214,7 @@ export default async function authRoutes(app: FastifyInstance) {
       }
       return { id: created!.id, created: true };
     });
+    signedUp(req, user, method);
     return issue(reply, user.id, user.created, 'phone');
   });
 
@@ -227,6 +235,7 @@ export default async function authRoutes(app: FastifyInstance) {
       return back({ auth_error: e instanceof AppError ? e.code : 'otp_wrong' });
     }
     const user = await signInByEmail(ch.identifier);
+    signedUp(req, user, 'email');
     const { token, expiresAt } = await createSession(ctx.db, ctx.clock.now(), { kind: 'user', userId: user.id, method: 'email' });
     setSessionCookie(ctx, reply, token, expiresAt);
     return back({ auth: 'email', via: user.created ? 'signup' : 'signin' });
@@ -256,6 +265,7 @@ export default async function authRoutes(app: FastifyInstance) {
       const u = await one<any>(q, `insert into users (email, password_hash, signup_method, created_at, email_verified_at) values ($1,$2,'email',$3,$3) returning id`, [t.email, hash, now]);
       return { id: u!.id, created: true };
     });
+    signedUp(req, result, 'email');
     return issue(reply, result.id, result.created, 'email');
   });
 
@@ -369,6 +379,7 @@ export default async function authRoutes(app: FastifyInstance) {
     try {
       const done = await completeOAuth(provider, q.code, st, siteOf(req));
       if (done.userId) {
+        signedUp(req, { id: done.userId, created: done.via === 'signup' }, provider);
         const { token, expiresAt } = await createSession(ctx.db, ctx.clock.now(), { kind: 'user', userId: done.userId, method: provider });
         setSessionCookie(ctx, reply, token, expiresAt);
       }

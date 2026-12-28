@@ -10,7 +10,7 @@
  * chosen chip again goes back to them). A search also names up to three artists, a row of links under
  * those chips. A night's pin button in the timeline flies the map to it.
  */
-import { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { XIcon } from '@phosphor-icons/react/ssr';
 import dynamic from 'next/dynamic';
@@ -39,6 +39,17 @@ function MapFilter({ label, n, on, lang, onClick }: { label: string; n: number; 
   const word = fill(pick(LIST, lang).nNights, { n }).replace(String(n), '').trim();
   return <button type="button" aria-pressed={on} className="kd-map-filter" onClick={onClick}>{label} · {n}<span className="sr-only"> {word}</span></button>;
 }
+/**
+ * A night's page opened from the home page, by where (`card_open`: the first step of the list → event →
+ * ticket funnel): the highlight (`data-surface`), the map, the timeline, or a stamp's card in the
+ * calendar (`data-from`). A stamp itself opens that card, not the page, so it does not count.
+ */
+const openNight = (ev: MouseEvent) => {
+  const a = (ev.target as Element).closest('a[href]');
+  const slug = a?.getAttribute('href')?.match(/^\/e\/([^/?#]+)/)?.[1];
+  const from = slug && a?.closest<HTMLElement>('[data-surface], [data-from]')?.dataset;
+  if (from) FF.track('card_open', { slug: decodeURIComponent(slug), surface: from.surface ?? from.from });
+};
 /** Nights the timeline draws at first, and adds on each "Xem thêm". */
 const PAGE = 24;
 
@@ -164,10 +175,11 @@ export function Dashboard({ lang, heading, events, today, city, styles, branches
   const timeline = useMemo(() => (nightsRows.length ? <Timeline lang={lang} title={nightsTitle} rows={nightsRows} today={today} now={now} show={show} onMore={() => setShow((n) => n + PAGE)} onFocus={toMap} /> : null), [lang, nightsTitle, nightsRows, today, now, show, toMap]);
   const calendar = useMemo(() => <Calendar lang={lang} events={shown} today={today} now={now} city={city} siteUrl={siteUrl} />, [lang, shown, today, now, city, siteUrl]);
   return (
-    <main id="main" className="flex flex-1 flex-col pb-16 tab:pb-24">
+    <main id="main" className="flex flex-1 flex-col pb-16 tab:pb-24" onClickCapture={openNight}>
       <div className="relative">
         <section
           id="map"
+          data-from="map"
           aria-label={T.mapLabel}
           className="kd-home-map relative scroll-mt-14 overflow-hidden bg-map desk:scroll-mt-16"
           onPointerEnter={wake} onPointerDown={wake} onTouchStart={wake} onWheel={wake} onFocus={wake}

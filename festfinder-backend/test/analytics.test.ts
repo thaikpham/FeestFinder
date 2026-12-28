@@ -1,7 +1,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, type TestEnv } from './helpers.ts';
-import { emailUser } from './people.ts';
+import { emailUser, googleUser, phoneUser } from './people.ts';
 import { cleanProps, MemoryAnalytics, NoopAnalytics, personId } from '../src/services/analytics.ts';
 
 const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130';
@@ -45,6 +45,44 @@ describe('analytics', () => {
     // How fast pages are for real people (design v2 phase 7): the metric, its value and its rating.
     await collect({ name: 'web_vital', anonId: 'abcdef0123456789abcd', props: { path: '/e/ravo', kind: 'LCP', value: 1834, rating: 'good' } });
     assert.deepEqual(sink.events.at(-1), { event: 'web_vital', distinctId: 'a_abcdef0123456789abcd', props: { path: '/e/ravo', kind: 'LCP', value: 1834, rating: 'good' } });
+    // A heart on a night and a new follow (customer journey review, 2026-12-28).
+    await collect({ name: 'save', anonId: 'abcdef0123456789abcd', props: { path: '/e/ravo' } });
+    assert.deepEqual(sink.events.at(-1), { event: 'save', distinctId: 'a_abcdef0123456789abcd', props: { path: '/e/ravo' } });
+    await collect({ name: 'follow', anonId: 'abcdef0123456789abcd', props: { path: '/a/slimv', kind: 'artist' } });
+    assert.deepEqual(sink.events.at(-1), { event: 'follow', distinctId: 'a_abcdef0123456789abcd', props: { path: '/a/slimv', kind: 'artist' } });
+  });
+
+  it('counts a new account once, by how it was made, whichever way in it took', async () => {
+    const signUps = () => sink.events.filter((e) => e.event === 'signed_up');
+    const idOf = async (where: string, v: string) => personId((await env.ctx.db.query<any>(`select id from users where ${where} = $1`, [v])).rows[0].id);
+    let n = signUps().length;
+    const added = () => { const out = signUps().slice(n); n = signUps().length; return out; };
+
+    await emailUser(env, 'counted@example.com');
+    assert.deepEqual(added(), [{ event: 'signed_up', distinctId: await idOf('email', 'counted@example.com'), props: { kind: 'email' } }]);
+    env.clock.advance(61_000);
+    await emailUser(env, 'counted@example.com');
+    assert.deepEqual(added(), [], 'signing in again is not a sign-up');
+
+    // The one-tap link in the email.
+    const start = await env.as().post('/auth/otp/start', { channel: 'email', identifier: 'link@example.com' });
+    await env.as().get(`/auth/email/${start.body.challengeId}/${start.body.devCode}`);
+    assert.deepEqual(added(), [{ event: 'signed_up', distinctId: await idOf('email', 'link@example.com'), props: { kind: 'email' } }]);
+
+    await phoneUser(env, '0909777001');
+    assert.deepEqual(added().map((e) => e.props), [{ kind: 'zalo' }]);
+    assert.ok(await googleUser(env, 'mock:g-counted:Counted'));
+    assert.deepEqual(added().map((e) => e.props), [{ kind: 'google' }]);
+    assert.ok(await googleUser(env, 'mock:g-counted:Counted'));
+    assert.deepEqual(added(), []);
+
+    // Do Not Track and Global Privacy Control hold here too.
+    for (const [header, email] of [['dnt', 'dnt@example.com'], ['sec-gpc', 'gpc@example.com']]) {
+      const s = await env.as().post('/auth/otp/start', { channel: 'email', identifier: email });
+      const v = await env.call('POST', '/auth/otp/verify', { body: { challengeId: s.body.challengeId, code: s.body.devCode }, headers: { [header]: '1' } });
+      assert.equal(v.body.created, true);
+    }
+    assert.deepEqual(added(), []);
   });
 
   it('knows a signed-in person only by a hash, and records server events the same way', async () => {

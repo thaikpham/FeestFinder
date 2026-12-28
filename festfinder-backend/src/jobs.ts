@@ -1,7 +1,8 @@
 import type { Ctx } from './context.ts';
 import { many, one, type Db } from './db/index.ts';
 import { L } from './lib/i18n.ts';
-import { vnTime } from './lib/time.ts';
+import { timezoneOf } from './lib/places.ts';
+import { dateIn, inQuietHours, vnTime } from './lib/time.ts';
 import { deliverDue } from './services/messaging.ts';
 import { notifyUser } from './services/notify.ts';
 import { dispatchAnnouncement } from './routes/organizer/audience.ts';
@@ -43,18 +44,24 @@ export const jobs = {
     return rows.length;
   },
 
-  /** Saved events a day out and picked sets 15 minutes out. */
+  /**
+   * Saved events a day out and picked sets 15 minutes out. A saved night's reminder names the day it is
+   * read on, by its city's date, so none is written in quiet hours: a push queued at 23:00 would arrive
+   * at 08:00 saying "Tomorrow" on the day itself. The first pass after 08:00 sends them.
+   */
   async reminders(ctx: Ctx) {
     const now = ctx.clock.now();
     let sent = 0;
-    const saved = await many<any>(ctx.db,
-      `select s.user_id, e.id, e.title, e.start_time, e.venue_name from saves s join events e on e.id = s.event_id
+    const saved = inQuietHours(now) ? [] : await many<any>(ctx.db,
+      `select s.user_id, e.id, e.title, e.start_time, e.starts_at, e.city, e.venue_name from saves s join events e on e.id = s.event_id
         where e.status = 'live' and e.starts_at between $1 and $2`, [now, new Date(now.getTime() + 24 * 3600_000)]);
     for (const r of saved) {
+      const zone = timezoneOf(r.city);
+      const day = dateIn(now, zone) === dateIn(new Date(r.starts_at), zone) ? L('Today', 'Hôm nay') : L('Tomorrow', 'Ngày mai');
       await ctx.db.tx(async (q) => {
         if (await notifyUser(q, now, {
           userId: r.user_id, topic: 'saved', kind: 'saved_reminder', dedupeKey: `saved-reminder:${r.id}`,
-          title: L(`Tomorrow: ${r.title}`, `Ngày mai: ${r.title}`),
+          title: L(`${day.en}: ${r.title}`, `${day.vi}: ${r.title}`),
           body: L(`Doors ${r.start_time} · ${r.venue_name}`, `Mở cửa ${r.start_time} · ${r.venue_name}`),
           link: { screen: 'event', eventId: r.id },
         })) sent++;

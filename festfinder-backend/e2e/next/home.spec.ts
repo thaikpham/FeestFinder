@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { watch } from '../checks.ts';
+import { measured, watch } from '../checks.ts';
 
 /*
  * The home page is the map (owner, 2026-12-11; festfinder-web/src/kd/web/list): no "Khám phá" or
@@ -231,6 +231,13 @@ test('the first picture is fetched first, and a filtered address never paints th
     expect(seen.highlight, 'the highlight was drawn').toBe(false);
     expect(seen.shift).toBeLessThanOrEqual(0.05);
     expect(problems).toEqual([]);
+
+    // A night opened from the shelf is counted as the shelf's (the funnel's first step).
+    const sent = await measured(page);
+    await open(page);
+    await page.locator('[data-surface="shelf"] a.kd-ev-title').first().click();
+    await expect(page).toHaveURL(new RegExp('/e/' + ev.slug + '$'));
+    await expect.poll(() => sent('card_open', 'slug', 'surface')).toEqual([{ slug: ev.slug, surface: 'shelf' }]);
   } finally {
     await page.request.put(`/admin/shelves/${shelf.id}/items`, { data: { eventIds: shelf.items.map((i) => i.id) } });
     await page.request.patch(`/admin/shelves/${shelf.id}`, { data: { enabled: shelf.enabled, sponsored: shelf.sponsored, startsOn: shelf.startsOn, endsOn: shelf.endsOn } });

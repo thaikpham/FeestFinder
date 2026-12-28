@@ -270,7 +270,7 @@ function EventFacts({ ev, lang }: { ev: HomeEvent; lang: Lang }) {
   const where = [ev.venue, tx(ev.cityLabel, lang)].filter(Boolean).join(' · ');
   const google = googleCalendarUrl(calendarFields({ ...ev, venue: { name: ev.venue }, description: null }, lang, location.origin), kd.user?.email);
   return (
-    <div className="flex flex-col gap-3 pr-8">
+    <div data-from="calendar" className="flex flex-col gap-3 pr-8">
       <h3 className="kd-hs">{ev.title}</h3>
       <div className="flex flex-col gap-1">
         <span className="kd-s text-fg-2">{whenLong(ev, lang)}{timeRange(ev) ? ` · ${timeRange(ev)}` : ''}</span>

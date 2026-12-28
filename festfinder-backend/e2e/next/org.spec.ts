@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signInWith, watch } from '../checks.ts';
+import { measured, signInWith, watch } from '../checks.ts';
 
 /*
  * The organiser page in Kính đêm (festfinder-web/src/kd/web/org): what the compiled screen
@@ -41,6 +41,7 @@ test.describe('the organiser page', () => {
   });
 
   test('following asks for sign-in, then follows and moves the count', async ({ page }) => {
+    const sent = await measured(page);
     await open(page, '/o/ravoent');
     await page.getByRole('button', { name: 'Theo dõi', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Đăng nhập' })).toBeVisible();
@@ -62,6 +63,8 @@ test.describe('the organiser page', () => {
     await expect.poll(async () => (await (await page.request.get('/organizers/ravoent')).json()).me.following).toBe(true);
     await page.getByRole('button', { name: 'Đang theo dõi' }).click();
     await expect.poll(n).toBe(before);
+    // Counted once: the follow, neither the ask to sign in nor the unfollow.
+    expect(sent('follow', 'kind')).toEqual([{ kind: 'org' }]);
   });
 
   test('the past tab lists what it has run, by year, and opens it', async ({ page }) => {

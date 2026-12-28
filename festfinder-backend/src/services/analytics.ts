@@ -14,9 +14,10 @@ import { sha256 } from '../lib/crypto.ts';
 // nav_click {kind, surface} and card_open {slug, surface} measure the design funnel: list → event → ticket, and which ways in people use;
 // wizard_step {kind: basics|when|tickets|review|signin|submitted|promote, role: guest|organizer} the Studio wizard's draft-to-submit rate;
 // web_vital {kind: LCP|INP|CLS, value, rating: good|needs-improvement|poor} how fast pages are for real people (design v2 phase 7);
-// news_click {source, kind: topic} which publishers and topics of the news feed people open.
-export const CLIENT_EVENTS = ['page_view', 'search', 'directory_filter', 'artist_view', 'event_view', 'ticket_click', 'role_picker_shown', 'share', 'mix_play', 'ride_click', 'nav_click', 'card_open', 'wizard_step', 'web_vital', 'install_prompt', 'install', 'news_click', 'learn_step'] as const;
-/** Events only the server records. */
+// news_click {source, kind: topic} which publishers and topics of the news feed people open;
+// save {} and follow {kind: org|artist|person} a heart put on a night (signed out too, where it stays on the device) and a new follow.
+export const CLIENT_EVENTS = ['page_view', 'search', 'directory_filter', 'artist_view', 'event_view', 'ticket_click', 'role_picker_shown', 'share', 'mix_play', 'ride_click', 'nav_click', 'card_open', 'wizard_step', 'web_vital', 'install_prompt', 'install', 'news_click', 'learn_step', 'save', 'follow'] as const;
+/** Events only the server records. signed_up {kind: how the account was made: google|email|sms|zalo|wa|fb|ig|tiktok}. */
 export const SERVER_EVENTS = ['role_chosen', 'profile_claimed', 'gig_reported', 'gig_posted', 'gig_applied', 'booking_requested', 'signed_up', 'blog_post_created', 'mix_liked', 'mix_commented', 'feedback_sent', 'agent_call', 'chat_sent'] as const;
 export type AnalyticsEvent = (typeof CLIENT_EVENTS)[number] | (typeof SERVER_EVENTS)[number];
 
@@ -38,6 +39,9 @@ export function cleanProps(props: Record<string, unknown> | undefined): Record<s
   }
   return out;
 }
+
+/** The person's browser asks not to be measured (Do Not Track, Global Privacy Control): the privacy page promises both. */
+export const optedOut = (headers: Record<string, unknown>) => headers.dnt === '1' || headers['sec-gpc'] === '1';
 
 /** A signed-in person, as analytics sees them: not their id, a hash of it. */
 export const personId = (userId: string) => `u_${sha256(`ff-analytics:${userId}`).slice(0, 24)}`;

@@ -49,6 +49,17 @@ test.describe('the app, signed in', () => {
     await expect.poll(async () => (await (await page.request.get('/me/notification-preferences')).json()).matrix.weekly.email).toBe(!was);
   });
 
+  test('push cannot be switched on while the server has no push key: it says so and stays off', async ({ page }) => {
+    // The test API has none (GET /push/public-key answers null), as production has none until its keys are set.
+    await open(page, '/app/settings');
+    const push = page.getByRole('switch', { name: 'Nhà tổ chức bạn theo dõi · Push' });
+    await expect(push).toHaveAttribute('aria-checked', 'false');
+    await push.click();
+    await expect(page.getByRole('status').filter({ hasText: 'Thông báo đẩy chưa dùng được' })).toBeVisible();
+    await expect(push).toHaveAttribute('aria-checked', 'false');
+    expect((await (await page.request.get('/me/notification-preferences')).json()).matrix.orgs.push).toBe(false);
+  });
+
   test('live mode: what is on each stage, and a reminder 10 minutes before a set', async ({ page }) => {
     const problems = await open(page, '/app/live/hozo');
     await expect(page.getByText('Trực tiếp', { exact: true })).toBeVisible();
