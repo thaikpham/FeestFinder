@@ -179,7 +179,7 @@ test('a link prefetches its page once someone reaches for it; only the places as
 
   // A pointer over a night in a day's sheet (a phone's calendar, on the same home page: reloading it would leave the
   // first load's prefetches unanswered): that one page, once (and its path without the query, as Next does).
-  await page.locator('section[aria-labelledby="cal-h"] td button').first().tap();
+  await page.locator('section[aria-labelledby="cal-h"] td:has(a) button').first().tap();
   const first = page.getByRole('dialog').getByRole('link').first();
   const href = (await first.getAttribute('href'))!;
   expect(href).toMatch(/^\/e\/[^?]+\?lang=en$/);

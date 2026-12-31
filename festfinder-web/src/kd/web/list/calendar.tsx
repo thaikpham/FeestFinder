@@ -2,31 +2,41 @@
 /**
  * The home page's calendar (owner, 2026-11-06): Google Calendar's month view. A toolbar (Hôm nay,
  * ‹ ›, the month, "Thêm vào Google Calendar", which subscribes Google Calendar to /calendar.ics),
- * then the weeks, Monday first. Each day shows its nights as one-line chips (a festival on every day
- * it spans) and "+n" when they do not fit; a chip is the event's link, and a click opens its card
- * beside it (a sheet on a phone, where a tap on the day lists its nights). The nights as a list are
+ * then the weeks, Monday first. It is a perpetual calendar too ("lịch vạn niên", owner, 2026-12-31;
+ * ../../lunar.ts): each day carries its lunar date and its holiday, the month its lunar months; the
+ * month's name opens a picker of any month from 1900 to 2100, and a day its almanac (./almanac.tsx)
+ * over its nights. Each day shows its nights as stamps (a festival on every day it spans) and "+n"
+ * when they do not fit; a stamp is the event's link, and a click opens its card beside it (a sheet
+ * on a phone, where the whole day is one tap). The nights as a list are
  * the timeline above it (./timeline.tsx, #nights). Dates are calendar days
  * ('YYYY-MM-DD', already in each event's city), counted in UTC so the server and the browser agree.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CalendarPlusIcon, CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react/ssr';
-import { fill, INTL, pick, tx, type Lang } from '../../copy';
+import dynamic from 'next/dynamic';
+import { CalendarPlusIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react/ssr';
+import { fill, INTL, pick, type Lang } from '../../copy';
 import { cx } from '../../cx';
-import { dayMonth, timeRange, weekdayLong, weekdayShort, whenLong } from '../../format';
+import { dayMonth, weekdayLong, weekdayShort } from '../../format';
 import { KdLink, inLang } from '../../link';
-import { useKd } from '../../runtime';
-import { Button, IconButton, LinkButton, buttonClass } from '../../ui/actions';
+import { FIRST_YEAR, holidaysOf, LAST_YEAR, lunarOf } from '../../lunar';
+import { Button, IconButton, buttonClass } from '../../ui/actions';
 import { Sheet } from '../../ui/sheet';
 import type { Card } from '../../types';
-import { priceLine } from '../price';
-import { calendarFields, googleCalendarUrl } from '../event/calendar';
 import { LIST } from './copy';
+import { holidayName, LUNAR, lunarSpan } from './lunar-copy';
 import { EventStamp, isLive } from './stamp';
 
 /** One night as GET /events/map answers it: what the map and the calendar draw. */
 export type HomeEvent = Pick<Card, 'id' | 'slug' | 'title' | 'genre' | 'styles' | 'startsOn' | 'endsOn' | 'startTime' | 'endTime' | 'startsAt' | 'endsAt' | 'timezone' | 'cityLabel' | 'coverUrl' | 'logoUrl' | 'priceFrom' | 'currency' | 'isFree' | 'priceUnknown' | 'soldOut'> & {
   venue: string | null; lat: number; lng: number; approx: boolean;
 };
+
+// What a day, a night or the month's name opens: loaded with the first one, not with the page.
+const DayAlmanac = dynamic(() => import('./almanac').then((m) => m.DayAlmanac), { loading: () => <div className="h-36" aria-hidden="true" /> });
+const MonthPicker = dynamic(() => import('./almanac').then((m) => m.MonthPicker), { loading: () => <div className="h-56" aria-hidden="true" /> });
+
+const EventFacts = dynamic(() => import('./night-card').then((m) => m.EventFacts), { loading: () => <div className="h-36" aria-hidden="true" /> });
+const DayList = dynamic(() => import('./night-card').then((m) => m.DayList), { loading: () => <div className="h-11" aria-hidden="true" /> });
 
 const DAY = 86_400_000;
 const at = (iso: string) => Date.parse(iso + 'T00:00:00Z');
@@ -113,14 +123,14 @@ export function dayName(day: string, today: string, lang: Lang) {
   return day === today ? T.tonight : day === isoOf(at(today) + DAY) ? T.tomorrow : `${weekdayLong(day, lang)} ${dayMonth(day, lang)}`;
 }
 
-type Open = { kind: 'event'; ev: HomeEvent; from: HTMLElement } | { kind: 'day'; day: string; from: HTMLElement };
+type Open = { from: HTMLElement } & ({ kind: 'event'; ev: HomeEvent } | { kind: 'day'; day: string } | { kind: 'month' });
 
 export function Calendar({ lang, events, today, now, city, siteUrl }: {
   lang: Lang; events: HomeEvent[]; today: string; city?: string; siteUrl: string;
   /** The API's clock in ms (0 on the server): which nights are under way. */
   now: number;
 }) {
-  const T = pick(LIST, lang);
+  const T = pick(LIST, lang), L = pick(LUNAR, lang);
   const [ym, setYm] = useState(today.slice(0, 7));
   const [open, setOpen] = useState<Open | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -132,6 +142,7 @@ export function Calendar({ lang, events, today, now, city, siteUrl }: {
   const inMonth = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
   const weeks = Math.ceil((lead + inMonth) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => isoOf(first + (i - lead) * DAY));
+  const last = `${ym}-${String(inMonth).padStart(2, '0')}`;
   const title = new Intl.DateTimeFormat(INTL[lang], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first);
 
   const feed = new URL('/calendar.ics', siteUrl);
@@ -142,6 +153,17 @@ export function Calendar({ lang, events, today, now, city, siteUrl }: {
   /** A phone shows a sheet; a wider screen a card beside what was clicked. */
   const show = (o: Open) => { setSheet(matchMedia('(max-width: 759px)').matches); setOpen(o); };
   const close = () => { const from = open?.from; setOpen(null); from?.focus(); };
+
+  const label = (o: Open) => (o.kind === 'event' ? o.ev.title : o.kind === 'month' ? L.pickMonth
+    : new Intl.DateTimeFormat(INTL[lang], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(at(o.day)));
+  const body = (o: Open) => (o.kind === 'event' ? <EventFacts ev={o.ev} lang={lang} />
+    : o.kind === 'month' ? <MonthPicker ym={ym} lang={lang} onPick={(next) => { setYm(next); close(); }} />
+    : (
+      <div className="flex flex-col gap-3">
+        <DayAlmanac day={o.day} lang={lang} />
+        {byDay.get(o.day)?.length ? <DayList day={o.day} list={byDay.get(o.day)!} lang={lang} onPick={(ev) => show({ kind: 'event', ev, from: o.from })} /> : null}
+      </div>
+    ));
 
   /** A night's stamp: its link (in the HTML), named by its time and title; a click opens its card. */
   const stamp = (e: HomeEvent, d: string) => (
@@ -164,9 +186,16 @@ export function Calendar({ lang, events, today, now, city, siteUrl }: {
     <section aria-labelledby="cal-h" className="kd-wrap relative flex flex-col gap-4 pt-16">
       <div className="flex flex-wrap items-center gap-2">
         <Button tone="default" size="sm" onClick={() => setYm(today.slice(0, 7))}>{T.today}</Button>
-        <IconButton label={T.prevMonth} onClick={() => setYm((m) => shift(m, -1))}><CaretLeftIcon size={18} aria-hidden="true" /></IconButton>
-        <IconButton label={T.nextMonth} onClick={() => setYm((m) => shift(m, 1))}><CaretRightIcon size={18} aria-hidden="true" /></IconButton>
-        <h2 id="cal-h" className="kd-d3 mr-auto first-letter:uppercase" aria-live="polite" suppressHydrationWarning>{title}</h2>
+        <IconButton label={T.prevMonth} disabled={ym === `${FIRST_YEAR}-01`} onClick={() => setYm((m) => shift(m, -1))}><CaretLeftIcon size={18} aria-hidden="true" /></IconButton>
+        <IconButton label={T.nextMonth} disabled={ym === `${LAST_YEAR}-12`} onClick={() => setYm((m) => shift(m, 1))}><CaretRightIcon size={18} aria-hidden="true" /></IconButton>
+        <div className="mr-auto flex min-w-0 flex-col">
+          <h2 id="cal-h" className="kd-d3" aria-live="polite">
+            <button type="button" className="kd-hit flex items-center gap-2 text-left hover:text-info" title={L.pickMonth} aria-haspopup="dialog" onClick={(e) => show({ kind: 'month', from: e.currentTarget })}>
+              <span className="block first-letter:uppercase" suppressHydrationWarning>{title}</span><CaretDownIcon size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
+            </button>
+          </h2>
+          <p className="kd-s">{lunarSpan(lunarOf(ym + '-01'), lunarOf(last), lang)}</p>
+        </div>
         <a href={subscribe} target="_blank" rel="noopener" className={buttonClass({ tone: 'default', size: 'sm' }, 'gap-2')}>
           <CalendarPlusIcon size={18} aria-hidden="true" />{T.addGoogleCal}
         </a>
@@ -182,13 +211,18 @@ export function Calendar({ lang, events, today, now, city, siteUrl }: {
               {days.slice(w * 7, w * 7 + 7).map((d) => {
                 const list = byDay.get(d) ?? [];
                 const out = d.slice(0, 7) !== ym;
-                const named = `${weekdayLong(d, lang)} ${dayMonth(d, lang)}`;
+                const l = lunarOf(d);
+                const feast = holidaysOf(d, l).map((i) => holidayName(i, lang));
+                const named = [`${weekdayLong(d, lang)} ${dayMonth(d, lang)}`, list.length ? fill(T.nNights, { n: list.length }) : '', fill(L.short, { d: l.d, m: l.m }), ...feast].filter(Boolean).join(', ');
                 return (
                   <td key={d} className="relative border border-line-1 p-0 align-top">
                     <div className="flex h-16 flex-col p-0.5 tab:h-28 tab:p-1">
-                      <div className="flex justify-center pb-0.5">
-                        <span className={cx('kd-num grid size-6 place-items-center rounded-full text-xs', d === today ? 'bg-info font-semibold text-on-accent' : out ? 'text-fg-3' : 'text-fg-1')}>{+d.slice(8)}</span>
+                      <div className="flex items-center justify-between gap-0.5 pb-0.5 tab:pr-1">
+                        <span className={cx('kd-num grid size-6 shrink-0 place-items-center rounded-full text-xs', d === today ? 'bg-info font-semibold text-on-accent' : feast.length ? 'font-semibold text-info' : out ? 'text-fg-3' : 'text-fg-1')}>{+d.slice(8)}</span>
+                        {/* The lunar day; its month too on the first. The first and the fifteenth stand out. */}
+                        <span className={cx('kd-num kd-lunar', (l.d === 1 || l.d === 15) && 'kd-lunar-moon')}>{l.d === 1 ? `1/${l.m}` : l.d}</span>
                       </div>
+                      {feast.length ? <span className="kd-ell hidden px-1 text-xs text-info tab:block">{feast[0]}</span> : null}
                       {list.length ? (
                         <div className="kd-cstamp-box min-h-0 flex-1 max-tab:pointer-events-none">
                           <div className="kd-cstamps" style={{ '--cols': GRID[Math.min(list.length, MAX)][0], '--rows': GRID[Math.min(list.length, MAX)][1] } as CSSProperties}>
@@ -202,10 +236,8 @@ export function Calendar({ lang, events, today, now, city, siteUrl }: {
                         </div>
                       ) : null}
                     </div>
-                    {/* A phone: the whole day is one tap, listing its nights. */}
-                    {list.length ? (
-                      <button type="button" className="absolute inset-0 tab:hidden" aria-label={`${named}, ${fill(T.nNights, { n: list.length })}`} onClick={(ev) => show({ kind: 'day', day: d, from: ev.currentTarget })} />
-                    ) : null}
+                    {/* A day opens its almanac and its nights: its first line on a computer, the whole of it on a phone. */}
+                    <button type="button" className="absolute inset-0 rounded-sm hover:bg-fg-1/5 tab:bottom-auto tab:h-7" aria-label={named} aria-current={d === today ? 'date' : undefined} onClick={(ev) => show({ kind: 'day', day: d, from: ev.currentTarget })} />
                   </td>
                 );
               })}
@@ -215,12 +247,11 @@ export function Calendar({ lang, events, today, now, city, siteUrl }: {
       </table>
 
       {open && sheet ? (
-        <Sheet onClose={close} closeLabel={T.close} title={open.kind === 'event' ? open.ev.title : `${weekdayLong(open.day, lang)} ${dayMonth(open.day, lang)}`}>
-          {open.kind === 'event' ? <EventFacts ev={open.ev} lang={lang} /> : <DayList day={open.day} list={byDay.get(open.day) ?? []} lang={lang} onPick={(ev, from) => show({ kind: 'event', ev, from })} />}
-        </Sheet>
+        <Sheet onClose={close} closeLabel={T.close} title={label(open)}>{body(open)}</Sheet>
       ) : open ? (
-        <Pop from={open.from} onClose={close} label={open.kind === 'event' ? open.ev.title : `${weekdayLong(open.day, lang)} ${dayMonth(open.day, lang)}`} closeLabel={T.close}>
-          {open.kind === 'event' ? <EventFacts ev={open.ev} lang={lang} /> : <DayList day={open.day} list={byDay.get(open.day) ?? []} lang={lang} onPick={(ev, from) => show({ kind: 'event', ev, from })} />}
+        <Pop key={open.kind === 'event' ? open.ev.id : open.kind} from={open.from} onClose={close} label={label(open)} closeLabel={T.close}>
+          {open.kind === 'day' ? <h3 className="kd-hs pr-8 first-letter:uppercase">{label(open)}</h3> : open.kind === 'month' ? <h3 className="kd-hs pr-8">{label(open)}</h3> : null}
+          {body(open)}
         </Pop>
       ) : null}
     </section>
@@ -232,14 +263,22 @@ function Pop({ from, onClose, label, closeLabel, children }: { from: HTMLElement
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    const r = from.getBoundingClientRect(), box = ref.current!.getBoundingClientRect();
-    const host = (ref.current!.offsetParent ?? document.body).getBoundingClientRect();
-    const right = r.right + 8 + box.width <= host.right;
-    setPos({
-      left: (right ? r.right + 8 : Math.max(host.left, r.left - 8 - box.width)) - host.left,
-      top: Math.max(0, Math.min(r.top - host.top, host.height - box.height)),
-    });
-    ref.current!.focus({ preventScroll: true });
+    const el = ref.current!;
+    const place = () => {
+      const r = from.getBoundingClientRect(), box = el.getBoundingClientRect();
+      const host = (el.offsetParent ?? document.body).getBoundingClientRect();
+      const right = r.right + 8 + box.width <= host.right;
+      setPos({
+        left: (right ? r.right + 8 : Math.max(host.left, r.left - 8 - box.width)) - host.left,
+        top: Math.max(0, Math.min(r.top - host.top, host.height - box.height)),
+      });
+    };
+    place();
+    el.focus({ preventScroll: true });
+    // Its content arrives after it (./almanac.tsx, ./night-card.tsx): placed again as it grows, so it stays in the calendar.
+    const grown = new ResizeObserver(place);
+    grown.observe(el);
+    return () => grown.disconnect();
   }, [from]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -260,56 +299,5 @@ function Pop({ from, onClose, label, closeLabel, children }: { from: HTMLElement
       <IconButton label={closeLabel} size="sm" className="absolute right-1 top-1" onClick={onClose}><XIcon size={16} aria-hidden="true" /></IconButton>
       {children}
     </div>
-  );
-}
-
-/** One night's card: when, where, the price, its page and Google Calendar. */
-function EventFacts({ ev, lang }: { ev: HomeEvent; lang: Lang }) {
-  const T = pick(LIST, lang);
-  const kd = useKd();
-  const where = [ev.venue, tx(ev.cityLabel, lang)].filter(Boolean).join(' · ');
-  const google = googleCalendarUrl(calendarFields({ ...ev, venue: { name: ev.venue }, description: null }, lang, location.origin), kd.user?.email);
-  return (
-    <div data-from="calendar" className="flex flex-col gap-3 pr-8">
-      <h3 className="kd-hs">{ev.title}</h3>
-      <div className="flex flex-col gap-1">
-        <span className="kd-s text-fg-2">{whenLong(ev, lang)}{timeRange(ev) ? ` · ${timeRange(ev)}` : ''}</span>
-        {where ? <span className="kd-s text-fg-2">{where}</span> : null}
-        <span className={cx('kd-mb kd-num', ev.isFree && 'text-info')}>{priceLine({ ...ev, entryMode: ev.isFree ? 'free' : 'paid' }, lang)}{ev.soldOut ? ` · ${T.stSold}` : ''}</span>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <LinkButton tone="acc" size="sm" href={inLang('/e/' + ev.slug, lang)}>{T.details}</LinkButton>
-        <a href={google} target="_blank" rel="noopener" className={buttonClass({ tone: 'default', size: 'sm' }, 'gap-2')}>
-          <CalendarPlusIcon size={16} aria-hidden="true" />{T.addOne}
-        </a>
-      </div>
-    </div>
-  );
-}
-
-/** A day's nights, each opening its card. */
-function DayList({ day, list, lang, onPick }: { day: string; list: HomeEvent[]; lang: Lang; onPick: (ev: HomeEvent, from: HTMLElement) => void }) {
-  return (
-    <ul className="flex flex-col">
-      {list.map((e) => (
-        <li key={e.id}>
-          <KdLink
-            href={inLang('/e/' + e.slug, lang)}
-            className="flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-1 hover:bg-surface-2"
-            onClick={(ev) => {
-              if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-              ev.preventDefault();
-              onPick(e, ev.currentTarget);
-            }}
-          >
-            <span className="kd-num kd-s w-12 shrink-0">{e.startsOn === day ? e.startTime : null}</span>
-            <span className="flex min-w-0 flex-col">
-              <span className="kd-ell text-fg-1">{e.title}</span>
-              {e.venue ? <span className="kd-ell kd-s">{e.venue}</span> : null}
-            </span>
-          </KdLink>
-        </li>
-      ))}
-    </ul>
   );
 }

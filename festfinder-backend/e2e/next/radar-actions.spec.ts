@@ -46,7 +46,10 @@ test('"Thêm lịch" fills in the night in the person’s own Google Calendar, a
   const start = new Date(ev.startsAt).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   expect(href.searchParams.get('dates')?.startsWith(start + '/')).toBe(true);
   expect(href.searchParams.get('location')).toContain(ev.venue.name);
-  expect(href.searchParams.get('details')).toContain('/e/ravo');
+  // Everything the listing says goes with it (owner, 2026-12-31).
+  expect(href.searchParams.get('location')).toContain(ev.venue.address);
+  const notes = href.searchParams.get('details')!;
+  for (const said of [ev.lineup.join(', '), '1.200.000', ev.age, '/go/ravo', '/e/ravo']) expect(notes).toContain(said);
   await expect(link).toHaveAttribute('target', '_blank');
   await page.locator('button[aria-label="Lịch khác"]:visible').first().click();
   await expect(page.getByRole('menuitem', { name: 'Lịch Apple, Outlook (.ics)' })).toHaveAttribute('href', `/events/${ev.id}/calendar.ics`);
