@@ -137,6 +137,59 @@ test.describe('the home page: the map, the timeline and the calendar', () => {
     await counted('hozo', 'map');
   });
 
+  test('the card’s "Thêm lịch" takes all the listing says to Google Calendar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const problems = await open(page, '/');
+    const ev = await (await page.request.get('/events/ravo-warmup')).json();
+    await night(page, 'Ravolution Warm-up').click();
+    const link = page.getByRole('dialog', { name: /Ravolution Warm-up/ }).getByRole('link', { name: 'Thêm lịch' });
+    const field = async (key: string) => new URL((await link.getAttribute('href'))!).searchParams.get(key) ?? '';
+    // The event's own answer brings what a stamp does not carry.
+    await expect.poll(() => field('details')).toContain('DJ Mie, Trần Duy, SlimV');
+    expect(await field('text')).toBe(ev.title);
+    expect(await field('location')).toContain(ev.venue.address);
+    for (const said of ['350.000', '18+', '/go/ravo-warmup', '/e/ravo-warmup']) expect(await field('details')).toContain(said);
+    expect(problems).toEqual([]);
+  });
+
+  test('a perpetual calendar: every day its lunar date and holiday, its almanac, and any month from 1900 to 2100', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const problems = await open(page, '/');
+    // September 2026: lunar months 7 and 8 of Bính Ngọ; Trung thu is the 25th.
+    await expect(cal(page).getByText('Âm lịch tháng 7–8 · Bính Ngọ')).toBeVisible();
+    await cal(page).getByRole('button', { name: /25\.09, âm lịch 15\/8, Tết Trung thu/ }).click();
+    const day = page.getByRole('dialog');
+    await expect(day.getByText('Tết Trung thu')).toBeVisible();
+    await expect(day.locator('dl')).toContainText('Bính Ngọ');
+    await expect(day.locator('dl')).toContainText('Thu phân');
+    await expect(day.locator('dl')).toContainText('Giờ hoàng đạo');
+    await page.keyboard.press('Escape');
+    await expect(day).toHaveCount(0);
+
+    // A night chosen from a day's list opens where the day did, and the card stays in the calendar.
+    const saturday = cal(page).getByRole('button', { name: /19\.09, 3 sự kiện/ });
+    await saturday.click();
+    await day.getByRole('link', { name: /Ravolution Music Festival/ }).click();
+    const card = page.getByRole('dialog', { name: /Ravolution Music Festival/ });
+    await expect(card.getByRole('link', { name: 'Thêm lịch' })).toBeVisible();
+    const [box, on, whole] = [(await card.boundingBox())!, (await saturday.boundingBox())!, (await cal(page).boundingBox())!];
+    expect(Math.min(Math.abs(box.x - on.x - on.width), Math.abs(box.x + box.width - on.x))).toBeLessThan(12);
+    expect(box.y + box.height).toBeLessThanOrEqual(whole.y + whole.height + 1);
+    await page.keyboard.press('Escape');
+    await expect(saturday).toBeFocused();
+
+    // The month's name goes to any month: Tết Mậu Thân fell on 29 January 1968 in Vietnam.
+    await cal(page).locator('#cal-h').getByRole('button').click();
+    await page.getByRole('dialog').getByLabel('Năm', { exact: true }).fill('1968');
+    await page.getByRole('dialog').getByRole('button', { name: 'Th1', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(cal(page).locator('#cal-h')).toContainText('1968');
+    await expect(cal(page).getByRole('button', { name: /29\.01, âm lịch 1\/1, Tết Nguyên Đán/ })).toBeVisible();
+    await cal(page).getByRole('button', { name: 'Hôm nay' }).click();
+    await expect(cal(page).getByText('Âm lịch tháng 7–8 · Bính Ngọ')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test('on a phone a day is one tap, listing its nights', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const problems = await open(page, '/');

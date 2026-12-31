@@ -556,6 +556,9 @@
   .kd-cstamps > * { display: block; width: var(--s); height: var(--s); }
   .kd-cstamp-more { display: grid; place-items: center; border-radius: var(--radius-opt); font-size: clamp(9px, calc(var(--s) * 0.32), 15px); font-weight: 600; color: var(--color-fg-2); box-shadow: inset 0 0 0 1px var(--color-line-1); }
   .kd-cstamp-more:hover { color: var(--color-fg-1); }
+  /* A day's lunar date, beside the solar one (kd/lunar.ts); the new and the full moon stand out. */
+  .kd-lunar { font-size: 10px; line-height: 1; color: var(--color-fg-3); white-space: nowrap; }
+  .kd-lunar-moon { color: var(--color-info); }
 
   /* ---- the home page's timeline (web/list/timeline.tsx, owner 2026-12-11) ----
      The date column, a rail of the information colour that fades into a line as the days get further,

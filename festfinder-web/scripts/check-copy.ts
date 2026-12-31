@@ -30,6 +30,8 @@ export const PUBLIC = [
 export const SAME = new Set([
   'English', 'Tiếng Việt', 'Radar', 'm:ss', 'you@example.com', '09xx xxx xxx',
   '48 Lê Lợi, Bến Nghé, Quận 1, TP.HCM', 'Apple Calendar, Outlook (.ics)',
+  // The lunar calendar's stems and branches, romanised (zh, ja and ko write their own), and its patterns.
+  'Jia|Yi|Bing|Ding|Wu|Ji|Geng|Xin|Ren|Gui', 'Zi|Chou|Yin|Mao|Chen|Si|Wu|Wei|Shen|You|Xu|Hai', '{s} {b}', '{z}', '{h}',
 ]);
 
 function* files(p: string): Generator<string> {
