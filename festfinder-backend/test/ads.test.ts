@@ -60,6 +60,36 @@ describe('advertising', () => {
     assert.equal((await ask({})).status, 201);
   });
 
+  it('a night that ends after midnight can be advertised until the morning it ends on, the new year too', async () => {
+    const made = await env.as(organizer).post('/organizer/events', { title: 'NYE Countdown 2027', genre: 'EDM' });
+    const times = await env.as(organizer).patch(`/organizer/events/${made.body.id}`, { startsOn: '2026-12-31', startTime: '21:00', endTime: '04:00' });
+    assert.equal(times.status, 200, JSON.stringify(times.body));
+    await env.ctx.db.query(`update events set status = 'live' where id = $1`, [made.body.id]);
+    const nye = { eventId: made.body.id };
+
+    const listed = (await env.as(organizer).get('/organizer/ads')).body.events.find((e: any) => e.id === made.body.id);
+    assert.equal(listed.startsOn, '2026-12-31');
+    assert.equal(listed.lastDay, '2027-01-01');
+    assert.equal(listed.timezone, 'Asia/Ho_Chi_Minh');
+
+    env.clock.set('2026-12-31T15:00:00+07:00');
+    const then = await env.organizer(); // the first sign-in has run out by December
+    const past = await ask({ ...nye, startsOn: '2026-12-31', endsOn: '2027-01-02' }, then);
+    assert.equal(past.body.error.code, 'after_event');
+    assert.equal(past.body.error.details.lastDay, '2027-01-01');
+    const sent = await ask({ ...nye, startsOn: '2026-12-31', endsOn: '2027-01-01' }, then);
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    assert.equal(sent.body.endsOn, '2027-01-01');
+    assert.equal((await env.as(then).delete(`/organizer/ads/${sent.body.id}`)).status, 200);
+
+    // Past midnight the night is still on: its last day is today.
+    env.clock.set('2027-01-01T01:00:00+07:00');
+    const late = await ask({ ...nye, startsOn: '2027-01-01', endsOn: '2027-01-01' }, then);
+    assert.equal(late.status, 201, JSON.stringify(late.body));
+    assert.equal((await env.as(then).delete(`/organizer/ads/${late.body.id}`)).status, 200);
+    env.clock.set('2026-09-14T10:00:00+07:00');
+  });
+
   it('the team approves with a reply; the Explore banner runs from the event, within its dates', async () => {
     assert.equal((await env.as(organizer).get('/admin/boosts')).status, 403);
     const queue = await env.as(admin).get('/admin/boosts');

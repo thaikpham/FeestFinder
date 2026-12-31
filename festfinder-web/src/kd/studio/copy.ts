@@ -28,6 +28,7 @@ export const STUDIO = {
   adPlacements: { en: 'Placements', vi: 'Vị trí' },
   adBudget: { en: 'Budget ({c})', vi: 'Ngân sách ({c})' },
   adBudgetHint: { en: 'From {m}', vi: 'Từ {m}' },
+  adErrBudget: { en: 'Enter a budget of at least {m}', vi: 'Nhập ngân sách tối thiểu {m}' },
   adFrom: { en: 'From', vi: 'Từ ngày' },
   adTo: { en: 'To', vi: 'Đến ngày' },
   adNote: { en: 'Note for FeestFinder', vi: 'Ghi chú cho FeestFinder' },

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { PlusIcon } from '@phosphor-icons/react/ssr';
 import { FF } from '@/runtime/ff';
 import { INTL, fill, pick, type Lang, type Pair, tx } from '../copy';
-import { dayMonth, money } from '../format';
+import { dayMonth, money, todayIn } from '../format';
 import { useKd } from '../runtime';
 import { Button } from '../ui/actions';
 import { FieldError, Input, Select, TextArea } from '../ui/forms';
@@ -28,7 +28,7 @@ interface Request {
   event: { id: string; slug: string; title: string; startsOn: string | null }; placements: Keyed[];
   budget: number | null; currency: string; startsOn: string | null; endsOn: string | null; message: string | null; reply: string | null;
 }
-interface Eligible { id: string; title: string; status: string; startsOn: string | null; endsOn: string | null; cityLabel: Pair | null }
+interface Eligible { id: string; title: string; status: string; startsOn: string | null; lastDay: string | null; timezone: string; cityLabel: Pair | null }
 interface Data { items: Request[]; events: Eligible[]; placements: Keyed[]; minBudget: number; currency: string }
 
 const TONE: Record<Request['status'], StatusTone> = { open: 'warn', approved: 'ok', done: 'ok', declined: 'bad', withdrawn: 'none' };
@@ -80,25 +80,31 @@ export function StudioAds() {
 function AskDrawer({ lang, data, eventId, onClose, onSent }: { lang: Lang; data: Data; eventId: string; onClose: () => void; onSent: () => void }) {
   const T = pick(STUDIO, lang);
   const kd = useKd();
-  const today = new Date(Date.now() + FF.clockOffset).toISOString().slice(0, 10);
   const [ev, setEv] = useState(data.events.some((e) => e.id === eventId) ? eventId : data.events[0]?.id ?? '');
   const [places, setPlaces] = useState<string[]>(['featured']);
   const [budget, setBudget] = useState('');
-  const [from, setFrom] = useState(today);
+  const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
+  const [budgetErr, setBudgetErr] = useState('');
   const [busy, setBusy] = useState(false);
   const chosen = data.events.find((e) => e.id === ev);
-  const lastDay = chosen?.endsOn ?? chosen?.startsOn ?? undefined;
+  // The event's own days: today in its city, up to the day it ends there (the API's lastDay).
+  const today = chosen ? todayIn(chosen.timezone, FF.now()) : '';
+  const lastDay = chosen?.lastDay ?? undefined;
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
+    const amount = Number(budget) || 0;
+    const low = amount < data.minBudget;
+    setBudgetErr(low ? fill(T.adErrBudget, { m: money(data.minBudget, data.currency, lang) }) : '');
+    if (low) { document.getElementById('ad-budget')?.focus(); return; }
     setBusy(true);
     try {
       const out = await FF.post('/organizer/ads', {
-        eventId: ev, placements: places, budget: Number(budget.replace(/\D/g, '')) || 0, startsOn: from, endsOn: to || lastDay, message: note.trim() || undefined,
+        eventId: ev, placements: places, budget: amount, startsOn: from || today, endsOn: to || lastDay, message: note.trim() || undefined,
       });
       kd.toast(FF.text(out.message, lang));
       onSent();
@@ -125,12 +131,12 @@ function AskDrawer({ lang, data, eventId, onClose, onSent }: { lang: Lang; data:
               </label>
             ))}
           </fieldset>
-          <Field label={fill(T.adBudget, { c: data.currency })} hint={fill(T.adBudgetHint, { m: money(data.minBudget, data.currency, lang) })} htmlFor="ad-budget">
-            <Input id="ad-budget" inputMode="numeric" className="kd-num" value={budget ? Number(budget).toLocaleString(INTL[lang]) : ''}
-              onChange={(e) => setBudget(e.target.value.replace(/\D/g, '').slice(0, 12))} />
+          <Field label={fill(T.adBudget, { c: data.currency })} hint={fill(T.adBudgetHint, { m: money(data.minBudget, data.currency, lang) })} error={budgetErr} htmlFor="ad-budget">
+            <Input id="ad-budget" inputMode="numeric" className="kd-num" invalid={!!budgetErr} value={budget ? Number(budget).toLocaleString(INTL[lang]) : ''}
+              onChange={(e) => { setBudget(e.target.value.replace(/\D/g, '').slice(0, 12)); setBudgetErr(''); }} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={T.adFrom} htmlFor="ad-from"><Input id="ad-from" type="date" min={today} max={lastDay} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+            <Field label={T.adFrom} htmlFor="ad-from"><Input id="ad-from" type="date" min={today} max={lastDay} value={from || today} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field label={T.adTo} htmlFor="ad-to"><Input id="ad-to" type="date" min={from || today} max={lastDay} value={to || lastDay || ''} onChange={(e) => setTo(e.target.value)} /></Field>
           </div>
           <Field label={T.adNote} htmlFor="ad-note"><TextArea id="ad-note" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>

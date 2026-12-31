@@ -138,6 +138,25 @@ test.describe('Studio, signed in', () => {
     expect(problems).toEqual([]);
   });
 
+  test('advertising: the dates run to the morning the night ends on; a budget under the smallest says so', async ({ page }) => {
+    const problems = await open(page, '/studio/ads');
+    const { events } = await (await page.request.get('/organizer/ads')).json();
+    const ravo = events.find((e: { slug: string }) => e.slug === 'ravo');
+    expect(ravo.lastDay > ravo.startsOn, 'it closes after midnight').toBe(true);
+    await page.getByRole('button', { name: 'Yêu cầu quảng cáo' }).click();
+    const form = page.getByRole('dialog', { name: 'Yêu cầu quảng cáo' });
+    await form.getByLabel('Sự kiện').selectOption(ravo.id);
+    await expect(form.getByLabel('Từ ngày')).toHaveValue('2026-09-14');
+    await expect(form.getByLabel('Đến ngày')).toHaveAttribute('max', ravo.lastDay);
+    await expect(form.getByLabel('Đến ngày')).toHaveValue(ravo.lastDay);
+    await form.getByLabel('Ngân sách (VND)').fill('100000');
+    await form.getByRole('button', { name: 'Gửi yêu cầu' }).click();
+    await expect(form.getByRole('alert')).toContainText('Nhập ngân sách tối thiểu');
+    await form.getByLabel('Ngân sách (VND)').fill('500000');
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
   test('announcements: reach before sending, then it is listed', async ({ page }) => {
     await open(page, '/studio/announce');
     await page.getByRole('button', { name: /^Sẽ đi/ }).click();
